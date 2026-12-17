@@ -38,7 +38,7 @@ function downloadFileWithProgress(urlStr, destPath, onProgress, redirectsLeft = 
     if (!urlStr || !urlStr.startsWith('https://')) {
       return reject(new Error('URL de atualização inválida (precisa ser HTTPS).'));
     }
-    const req = https.get(urlStr, { headers: { 'User-Agent': 'AEGIS-Updater/3.3.0' } }, (res) => {
+    const req = https.get(urlStr, { headers: { 'User-Agent': 'AegisSystem-Updater/3.4.0' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         if (redirectsLeft <= 0) return reject(new Error('Muitos redirecionamentos no download.'));
@@ -203,7 +203,7 @@ function createWindow() {
     height: 900,
     minWidth: 960,
     minHeight: 640,
-    title: 'AEGIS — Árvore de Habilidades Circular',
+    title: 'Aegis System — Árvore de Habilidades Circular',
     icon: iconPath,
     backgroundColor: '#020617',
     autoHideMenuBar: true,
@@ -238,7 +238,7 @@ function createWindow() {
 function buildMenu() {
   const template = [
     {
-      label: 'AEGIS',
+      label: 'Aegis System',
       submenu: [
         { role: 'reload', label: 'Recarregar' },
         { role: 'togglefullscreen', label: 'Tela Cheia' },

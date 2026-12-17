@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AEGIS — Download Oficial (Windows, Linux e Android)</title>
-  <meta name="description" content="Baixe o AEGIS — Árvore de Habilidades Circular para Windows, Linux e Android. Contas na nuvem, sincronização entre aparelhos e Ranking Global." />
+  <title>Aegis System — Download Oficial (Windows, Linux e Android)</title>
+  <meta name="description" content="Baixe o Aegis System — Árvore de Habilidades Circular para Windows, Linux e Android. Contas na nuvem, sincronização entre aparelhos e Ranking Global." />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.png" />
   <style>
@@ -378,10 +378,10 @@
 
       <div class="badge-row">
         <span class="badge-dot"></span>
-        <span>Versão mais recente: <span id="hero-version">v3.0.0</span></span>
+        <span>Versão mais recente: <span id="hero-version">v3.4.0</span></span>
       </div>
 
-      <h1>AEGIS</h1>
+      <h1>AEGIS SYSTEM</h1>
       <p class="subtitle">
         Árvore de Habilidades Circular para evoluir <strong>Alma</strong>, <strong>Mente</strong> e <strong>Corpo</strong> com disciplina real, sincronização na nuvem e Ranking Global.
       </p>
@@ -531,7 +531,7 @@
     const GITHUB_REPO = 'AngeloGCC/Aegis';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
-    const FALLBACK_VERSION = '3.0.0';
+    const FALLBACK_VERSION = '3.4.0';
 
     // Fundo estrelado sutil em canvas (renderizado uma única vez)
     function drawBackgroundStars() {
@@ -657,7 +657,7 @@
 
       const ver = info ? info.version : FALLBACK_VERSION;
       document.getElementById('hero-version').textContent = `v${ver}`;
-      document.title = `AEGIS v${ver} — Download Oficial (Windows, Linux e Android)`;
+      document.title = `Aegis System v${ver} — Download Oficial (Windows, Linux e Android)`;
 
       if (info && info.publishedAt) {
         const dt = new Date(info.publishedAt);
@@ -681,9 +681,9 @@
       const primaryMeta = document.getElementById('primary-dl-meta');
 
       const osConfig = {
-        windows: { label: `🪟 Baixar AEGIS v${ver} para Windows`, asset: info?.winExe, hint: 'Instalador oficial .exe • Windows 10/11' },
-        android: { label: `📱 Baixar AEGIS v${ver} para Android`, asset: info?.apk, hint: 'Aplicativo oficial .apk • Android 7.0+' },
-        linux:   { label: `🐧 Baixar AEGIS v${ver} para Linux`, asset: info?.tar || info?.pac || info?.deb, hint: 'Instalador universal .tar.gz • Qualquer distribuição Linux' }
+        windows: { label: `🪟 Baixar Aegis System v${ver} para Windows`, asset: info?.winExe, hint: 'Instalador oficial .exe • Windows 10/11' },
+        android: { label: `📱 Baixar Aegis System v${ver} para Android`, asset: info?.apk, hint: 'Aplicativo oficial .apk • Android 7.0+' },
+        linux:   { label: `🐧 Baixar Aegis System v${ver} para Linux`, asset: info?.tar || info?.pac || info?.deb, hint: 'Instalador universal .tar.gz • Qualquer distribuição Linux' }
       }[os];
 
       primaryLabel.textContent = osConfig.label;

@@ -3,11 +3,11 @@ Unicode True
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 
-!define APP_NAME "AEGIS"
-!define APP_EXE "AEGIS.exe"
-!define APP_VERSION "3.3.0"
-!define APP_VERSION_FULL "3.3.0.0"
-!define APP_PUBLISHER "AEGIS"
+!define APP_NAME "Aegis System"
+!define APP_EXE "Aegis System.exe"
+!define APP_VERSION "3.4.0"
+!define APP_VERSION_FULL "3.4.0.0"
+!define APP_PUBLISHER "Aegis System"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS-RPG"
 
 Name "${APP_NAME}"

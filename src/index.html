@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AEGIS — Árvore de Habilidades Circular</title>
+  <title>Aegis System — Árvore de Habilidades Circular</title>
 
   <!-- Tailwind CSS (local offline) -->
   <script src="./assets/tailwindcss.js"></script>
@@ -356,7 +356,7 @@
           🛡️
         </div>
         <div class="min-w-0">
-          <h1 class="font-rpg text-sm sm:text-lg font-extrabold tracking-wider text-sky-100 leading-tight">AEGIS</h1>
+          <h1 class="font-rpg text-sm sm:text-lg font-extrabold tracking-wider text-sky-100 leading-tight">AEGIS SYSTEM</h1>
           <p class="hidden lg:block text-[11px] text-sky-400/90 tracking-wide">Árvore de Habilidades Circular</p>
         </div>
       </div>
@@ -754,7 +754,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v3.3.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v3.4.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <button onclick="checkForUpdates(true)" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">🔄 Verificar Atualizações</button>
         </div>
@@ -805,7 +805,7 @@
       <div class="w-11 h-1.5 rounded-full bg-slate-600/80"></div>
     </div>
     <div class="flex items-center justify-between mb-3 px-1">
-      <span class="font-rpg text-sm font-bold text-sky-200">Menu AEGIS</span>
+      <span class="font-rpg text-sm font-bold text-sky-200">Aegis System</span>
       <span id="mobile-more-wallet" class="text-xs font-mono-num text-emerald-300 font-bold">🪙 0 pts</span>
     </div>
     <div class="space-y-2">
@@ -866,23 +866,70 @@
   </div>
 
   <!-- =====================================================================
-       TUTORIAL INTERATIVO GUIADO (BASEADO NO MANUAL DO AEGIS)
+       TELA INICIAL NÃO PULÁVEL — CRIAR CONTA / ENTRAR ("BEM-VINDO AO AEGIS!")
        ===================================================================== -->
-  <div id="tutorial-overlay" class="hidden fixed inset-0 z-50 p-3 sm:p-5 pointer-events-none">
-    <div id="tutorial-card" class="pointer-events-auto holo-panel rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl border border-amber-400/45 flex flex-col max-h-[84vh]">
-      <div class="px-4 sm:px-5 py-3 border-b border-slate-800/90 flex items-center justify-between gap-2 bg-slate-950/70">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span id="tutorial-badge" class="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-300 font-mono-num text-[11px] font-bold shrink-0">1 / 8</span>
-          <h3 id="tutorial-title" class="font-rpg text-sm sm:text-base font-bold text-amber-200 truncate">Manual AEGIS</h3>
+  <div id="welcome-gate" class="hidden fixed inset-0 z-[60] bg-[#020617] flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-sm holo-panel rounded-3xl p-6 sm:p-7 border border-sky-400/35 shadow-2xl space-y-5 my-auto">
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-500/15 border border-sky-400/50 flex items-center justify-center text-3xl shadow-lg shadow-sky-500/15">
+          🛡️
         </div>
-        <button type="button" onclick="closeTutorial(true)" class="text-slate-400 hover:text-white text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 shrink-0">Pular ✕</button>
+        <h2 class="font-rpg text-2xl font-extrabold text-sky-100 tracking-wide">Bem-vindo ao Aegis!</h2>
+        <p class="text-xs text-sky-400/90 tracking-widest uppercase font-semibold">Aegis System</p>
       </div>
-      <div id="tutorial-chapters" class="px-4 py-2 border-b border-slate-800/70 flex items-center gap-1 overflow-x-auto bg-slate-950/40"></div>
-      <div id="tutorial-body" class="p-4 sm:p-5 space-y-3 overflow-y-auto text-xs sm:text-[13px] leading-relaxed text-slate-200"></div>
-      <div class="px-4 sm:px-5 py-3 border-t border-slate-800/90 flex items-center justify-between gap-2 bg-slate-950/70">
-        <button id="tutorial-prev" type="button" onclick="prevTutorialStep()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 disabled:opacity-35 disabled:cursor-not-allowed">← Anterior</button>
-        <div id="tutorial-progress-dots" class="hidden sm:flex items-center gap-1.5"></div>
-        <button id="tutorial-next" type="button" onclick="nextTutorialStep()" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">Próximo →</button>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800 text-xs">
+        <button id="wg-tab-signup" type="button" onclick="setWelcomeMode('signup')" class="py-2 rounded-lg font-bold bg-amber-500/25 text-amber-200 border border-amber-400/45">Criar Conta</button>
+        <button id="wg-tab-login" type="button" onclick="setWelcomeMode('login')" class="py-2 rounded-lg font-semibold text-slate-400 hover:text-slate-200">Já tenho conta</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div id="wg-name-wrap">
+          <label class="block text-slate-300 font-semibold mb-1">Nome</label>
+          <input id="wg-name" type="text" maxlength="40" placeholder="Seu nome ou apelido" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">E-mail</label>
+          <input id="wg-email" type="email" placeholder="voce@email.com" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-sky-400" />
+          <p id="wg-email-hint" class="text-[11px] text-slate-400 mt-1">(apenas para recuperação de conta, caso perca a senha)</p>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Senha</label>
+          <input id="wg-password" type="password" placeholder="Mínimo 6 caracteres" onkeydown="if(event.key==='Enter') submitWelcomeGate()" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div id="wg-error" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-[11px] text-rose-200"></div>
+
+        <button id="wg-submit-btn" type="button" onclick="submitWelcomeGate()" class="w-full btn-gold py-3 rounded-xl text-sm font-bold">
+          ✨ Criar Conta e Começar
+        </button>
+
+        <button id="wg-forgot-btn" type="button" onclick="requestPasswordResetFromWelcome()" class="hidden w-full text-center text-[11px] text-sky-400 hover:text-sky-300 pt-1">
+          Esqueci minha senha (enviar recuperação por e-mail)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOUR RÁPIDO POR BALÕES (4 COACHMARKS LEVES — OPÇÃO B)
+       ===================================================================== -->
+  <div id="tutorial-overlay" class="hidden fixed inset-0 z-50 pointer-events-none p-3 sm:p-5">
+    <div id="tutorial-card" class="pointer-events-auto holo-panel rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl border border-amber-400/55 bg-[#081226]/95">
+      <div class="px-4 py-2.5 border-b border-slate-800/80 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="tutorial-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/45 text-amber-300 font-mono-num text-[10px] font-bold shrink-0">1 / 4</span>
+          <h3 id="tutorial-title" class="font-rpg text-xs sm:text-sm font-bold text-amber-200 truncate">Tour Aegis</h3>
+        </div>
+        <button type="button" onclick="closeTutorial(true)" class="text-slate-400 hover:text-white text-[11px] px-2 py-0.5 rounded-lg bg-slate-800/80">Pular</button>
+      </div>
+      <div id="tutorial-body" class="px-4 py-3 text-xs leading-relaxed text-slate-200"></div>
+      <div class="px-4 py-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
+        <button id="tutorial-prev" type="button" onclick="prevTutorialStep()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 disabled:opacity-35">←</button>
+        <div id="tutorial-progress-dots" class="flex items-center gap-1.5"></div>
+        <button id="tutorial-next" type="button" onclick="nextTutorialStep()" class="btn-gold px-3.5 py-1.5 rounded-lg text-[11px] font-bold">Próximo →</button>
       </div>
     </div>
   </div>
@@ -2734,6 +2781,8 @@
       }
 
       window.addEventListener('keydown', e => {
+        const wg = document.getElementById('welcome-gate');
+        if (wg && !wg.classList.contains('hidden')) return;
         const tv = document.getElementById('tutorial-overlay');
         if (tv && !tv.classList.contains('hidden')) {
           if (e.key === 'Escape') { e.preventDefault(); closeTutorial(true); return; }
@@ -3943,6 +3992,15 @@
             <label class="block text-xs text-slate-400 mb-1">Unidade 100% Mensurável</label>
             <input id="m-node-unit" value="sessões" placeholder="min, km, kg, terços, Sim/Não..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
           </div>
+          <details class="rounded-xl bg-slate-900/75 border border-amber-400/25 p-2.5">
+            <summary class="cursor-pointer text-xs font-semibold text-amber-300 select-none">🎯 Marcos de Ascensão (E → S) — opcional</summary>
+            <div class="space-y-1.5 mt-2">
+              <p class="text-[11px] text-slate-400">Defina critérios/marcos objetivos para celebrar cada subida de Rank:</p>
+              ${['E','D','C','B','A','S'].map((letter, i) => `
+                <input id="m-mile-${i}" placeholder="Marco para Rank ${letter} (opcional)" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-1.5 text-xs text-slate-200" />
+              `).join('')}
+            </div>
+          </details>
           <p class="text-[11px] text-slate-400">A curva de XP dos Ranks (F → S) é padronizada e igual para todos no Ranking Global.</p>
           <button onclick="saveNewNode('${trunkId}', '${parentNodeId || ''}', '${kind}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Adicionar à Árvore</button>
         </div>
@@ -3954,10 +4012,12 @@
       if (!name) return showToast('Digite o nome do nó.', 'warn');
       const icon = document.getElementById('m-node-icon').value.trim() || '✨';
       const unit = document.getElementById('m-node-unit').value.trim() || 'sessões';
+      const milestones = [0,1,2,3,4,5].map(i => (document.getElementById(`m-mile-${i}`)?.value || '').trim());
       const trunk = findTrunk(trunkId);
       if (!trunk) return;
       const actualKind = parentNodeId ? 'subbranch' : 'branch';
       const newNode = makeNode(name, unit, null, [], icon, null, actualKind);
+      newNode.milestones = milestones;
       if (parentNodeId) {
         const parent = findNodeInList(trunk.children, parentNodeId);
         if (parent) parent.children.push(newNode);
@@ -4047,6 +4107,14 @@
               <input id="act-unit" value="${escapeHtml(sub.unit || 'min')}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
             </div>
           </div>
+          <details class="rounded-xl bg-slate-900/75 border border-amber-400/25 p-2.5">
+            <summary class="cursor-pointer text-xs font-semibold text-amber-300 select-none">🎯 Marcos de Ascensão (E → S) — opcional</summary>
+            <div class="space-y-1.5 mt-2">
+              ${['E','D','C','B','A','S'].map((letter, i) => `
+                <input id="act-mile-${i}" placeholder="Marco para Rank ${letter} (opcional)" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-1.5 text-xs text-slate-200" />
+              `).join('')}
+            </div>
+          </details>
           <button onclick="saveNewActivity('${trunkId}', '${subbranchId}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Criar Atividade + Tarefa no Check-in</button>
         </div>
       `);
@@ -4067,9 +4135,11 @@
       const grade = parseInt(document.getElementById('act-grade').value, 10) || 0;
       const targetValue = document.getElementById('act-target').value.trim() || '1';
       const unit = document.getElementById('act-unit').value.trim() || 'sessões';
+      const milestones = [0,1,2,3,4,5].map(i => (document.getElementById(`act-mile-${i}`)?.value || '').trim());
 
       const taskId = uid('task');
       const act = makeActivityNode(name, period, unit, targetValue, category, grade, icon, parentActivityId, taskId);
+      act.milestones = milestones;
       sub.children.push(act);
 
       state.tasks.push({
@@ -4723,18 +4793,17 @@
     }
 
     /* =========================================================================
-       15. TUTORIAL INTERATIVO GUIADO (BASEADO NO MANUAL DO AEGIS)
+       15. TOUR RÁPIDO POR BALÕES (4 COACHMARKS LEVES — OPÇÃO B)
        ========================================================================= */
-    const TUTORIAL_SEEN_KEY = 'aegis_tutorial_seen_v1';
+    const TUTORIAL_SEEN_KEY = 'aegis_tutorial_seen_v2';
     let tutorialStepIndex = 0;
     let tutorialSpotlightEl = null;
 
     const TUTORIAL_STEPS = [
       {
-        short: 'Princípios',
-        title: '🛡️ Bem-vindo ao AEGIS — Os 3 Princípios',
-        centered: true,
-        spotlight: null,
+        title: '🌳 Sua Árvore de Habilidades',
+        spotlight: '#tree-viewport',
+        position: 'top-center',
         onEnter: () => {
           switchTab('tree');
           selectedRef = { type: 'core', trunkId: null, nodeId: null };
@@ -4742,285 +4811,43 @@
           focusSelectedNode(true);
           renderInspector();
         },
-        body: `
-          <p class="text-slate-200">
-            O <strong class="text-amber-300">AEGIS</strong> é um sistema de desenvolvimento pessoal que combina uma <strong>árvore de habilidades radial</strong> (inspirada na Árvore de Escudos de <em>Tate no Yuusha</em>), um <strong>ranking de patentes de F a S</strong> e um <strong>motor de economia comportamental</strong> baseado em evidências da psicologia cognitiva.
-          </p>
-          <p class="text-[11px] uppercase tracking-wider text-sky-400 font-semibold pt-1">Antes de usar cada tela, domine os 3 princípios:</p>
-          <div class="space-y-2">
-            <div class="holo-card rounded-xl p-3">
-              <div class="font-semibold text-sky-200">📏 1. Regra do 100% Mensurável</div>
-              <p class="text-slate-300 mt-1">O sistema recusa métricas subjetivas (como "nível de foco" ou "qualidade da meditação"). Tudo o que entra precisa ser <strong>contagem</strong> (terços, páginas, repetições), <strong>tempo cronometrado</strong> (minutos, horas), <strong>marca objetiva</strong> (kg, km, litros) ou <strong>checklist binário (Sim/Não)</strong>.</p>
-              <p class="text-[11px] text-sky-300/90 mt-1"><em>Intenção:</em> eliminar o autoengano e impedir que você "inflacione" seu progresso em dias de empolgação ou se subestime em dias difíceis.</p>
-            </div>
-            <div class="holo-card rounded-xl p-3">
-              <div class="font-semibold text-amber-200">⚖️ 2. Separação entre Carteira e Evolução</div>
-              <p class="text-slate-300 mt-1">O app usa apenas duas medidas simples: <strong>Pontos na Carteira</strong> (recompensas que sustentam sua rotina diária) e <strong>XP de Rank (F → S)</strong> (escala fixa e igual para todos no Ranking Global).</p>
-              <p class="text-[11px] text-amber-300/90 mt-1"><em>Intenção:</em> permitir que hábitos já dominados continuem mantendo sua disciplina sem gerar a ilusão de que você está evoluindo para a maestria.</p>
-            </div>
-            <div class="holo-card rounded-xl p-3">
-              <div class="font-semibold text-emerald-200">🧩 3. Pilares Fixos e Expansão Modular</div>
-              <p class="text-slate-300 mt-1">Os três troncos são fixos e imutáveis — <strong>Alma (peso 4x)</strong>, <strong>Mente (peso 2x)</strong> e <strong>Corpo (peso 1x)</strong> — com escala absoluta de XP (do zero absoluto em <strong>F</strong> até o ápice histórico em <strong>S</strong>). A partir deles, você cria livremente <strong>Ramos → Sub-ramos → Nós de Atividade</strong> (Diário, Semanal, Mensal e Anual).</p>
-            </div>
-          </div>
-        `
+        body: 'Toque em qualquer hexágono para focar. Seus 3 pilares — <strong class="text-amber-300">Alma (4x)</strong>, <strong class="text-sky-300">Mente (2x)</strong> e <strong class="text-emerald-300">Corpo (1x)</strong> — evoluem na escala única <strong>F → S</strong>.'
       },
       {
-        short: '1. Árvore',
-        title: '🌳 1. A Árvore Circular (Tela Principal)',
-        centered: false,
+        title: '💧 Crie & Reclassifique Nós',
         spotlight: '#tree-viewport',
+        position: 'bottom-left',
         onEnter: () => {
           switchTab('tree');
-          selectedRef = { type: 'core', trunkId: null, nodeId: null };
-          renderTree();
-          focusSelectedNode();
-          renderInspector();
-        },
-        body: `
-          <p>A tela principal funciona como o <strong>mapa vivo da sua evolução</strong>, organizado em anéis concêntricos que se expandem do centro para fora:</p>
-          <div class="space-y-2">
-            <div class="holo-card rounded-xl p-2.5">
-              <strong class="text-amber-300">Escudo Central (Rank Global):</strong> exibe sua patente geral (<strong>F a S</strong>) cercada pelo progresso médio dos seus troncos rumo à próxima patente — ativando o <em>Efeito Gradiente de Meta</em> para leitura instantânea sem poluição visual.
-            </div>
-            <div class="holo-card rounded-xl p-2.5">
-              <strong class="text-sky-300">Troncos Radiais (Primeiro Anel):</strong> orbitam ao redor do escudo central (ex.: Alma, Mente, Corpo), exibindo ícone, patente individual (F a S), borda de progresso de XP e o indicador de ascensão (<strong class="text-amber-300">↑</strong>) quando prontos para subir de letra.
-            </div>
-            <div class="holo-card rounded-xl p-2.5">
-              <strong class="text-emerald-300">Ramos, Sub-ramos e Nós de Atividade:</strong> cada tronco abre <strong>Ramos</strong>, que abrem <strong>Sub-ramos</strong>, aos quais se conectam os <strong>Nós de Atividade</strong> (Anual, Mensal, Semanal e Diário). Atividades maiores ficam mais próximas do sub-ramo — e quando ligadas entre si, a menor sai como um ramo da maior!
-            </div>
-            <div class="bg-sky-500/10 border border-sky-400/30 rounded-xl p-2.5 text-[12px]">
-              <strong class="text-sky-200">Navegação:</strong> ao selecionar qualquer hexágono, ele <strong>centraliza automaticamente</strong> e os demais ficam nebulosos (mantendo os ícones visíveis). No PC, use as <strong>setas (↑ ↓ ← →)</strong> ou <strong>digite direto</strong> para buscar; no celular, toque 1 vez para centralizar e 2 vezes (ou no botão inferior) para abrir o Inspetor.
-            </div>
-          </div>
-        `
-      },
-      {
-        short: '2. Inspetor',
-        title: '🔍 2. O Painel Inspetor e a Evolução dos Nós',
-        centered: false,
-        spotlight: '#inspector-panel',
-        onEnter: () => {
-          switchTab('tree');
-          const t = state.trunks[0];
-          const n = t && t.children && t.children[0];
-          if (t && n) {
-            selectedRef = { type: 'node', trunkId: t.id, nodeId: n.id };
-          } else if (t) {
-            selectedRef = { type: 'trunk', trunkId: t.id, nodeId: null };
+          const alma = state.trunks[0];
+          const oracao = alma && alma.children && alma.children[0];
+          const rosario = oracao && oracao.children && oracao.children[1];
+          if (alma && rosario) {
+            selectedRef = { type: 'node', trunkId: alma.id, nodeId: rosario.id };
           }
           renderTree();
-          focusSelectedNode();
+          focusSelectedNode(true);
           renderInspector();
         },
-        body: `
-          <p>Clicar no Escudo Central, em um Tronco ou em qualquer Nó abre o <strong>Painel Inspetor</strong> à direita. É ali que a árvore cresce e é auditada.</p>
-          <div class="holo-card rounded-xl p-3 space-y-1.5">
-            <div class="font-semibold text-amber-300">⬆️ Escala Única de Ranks (F → S) &amp; Ascensão com Marco</div>
-            <p class="text-slate-300">Cada atividade (ou sub-ramo folha) possui uma barra fixa de <strong>XP</strong> igual para todos os jogadores:</p>
-            <ul class="list-disc pl-4 space-y-1 text-slate-300">
-              <li>Ao cumprir suas atividades no <strong>Check-in</strong> (ou direto no Inspetor), o nó acumula XP até 100%.</li>
-              <li>Ao atingir 100%, acende o botão dourado <strong>⬆️ Ascender para o próximo Rank</strong> — confirmando o marco daquele degrau e liberando bônus de pontos na Carteira.</li>
-              <li><strong>Recálculo em Cascata:</strong> quando uma atividade sobe de Rank, o <strong>Sub-ramo</strong>, o <strong>Ramo</strong>, o <strong>Tronco</strong> e o <strong>Rank Global</strong> recalculam-se automaticamente!</li>
-            </ul>
-          </div>
-          <div class="holo-card rounded-xl p-2.5">
-            <strong class="text-orange-300">⚠️ Regra da Ferrugem (&gt;30 dias):</strong><br/>
-            Se um nó Rank E+ ficar mais de 30 dias sem registro, ele enferruja até você revalidar a prática (sem gerar pontos extras).
-          </div>
-        `
+        body: 'Ao focar um ramo ou sub-ramo, aparece o <strong>+</strong> sombreado ao lado para criar sub-ramos ou <strong>Tarefas</strong>. Você também pode usar <strong>🔄 Reclassificar</strong> no Inspetor a qualquer momento.'
       },
       {
-        short: '3. Ranking',
-        title: '🏅 3. Ranking (F a S) e "Efeito Padre Pio"',
-        centered: false,
-        spotlight: '#inspector-panel',
-        onEnter: () => {
-          switchTab('tree');
-          const t = state.trunks[0];
-          if (t) {
-            selectedRef = { type: 'trunk', trunkId: t.id, nodeId: null };
-          }
-          renderTree();
-          focusSelectedNode();
-          renderInspector();
-        },
-        body: `
-          <p>Todos os troncos iniciam no <strong>Rank F (0 XP)</strong> e sobem na escala <strong>F → E → D → C → B → A → S</strong>.</p>
-          <div class="holo-card rounded-xl p-2.5 space-y-1">
-            <strong class="text-amber-300">Barra que Zera &amp; Portão de Ascensão:</strong>
-            <p class="text-slate-300">Cada tronco tem metas crescentes de XP proporcionais ao peso. Ao bater 100% <strong>e</strong> cumprir o <strong>Portão de Ascensão</strong> (ter X nós em determinado nível), você ascende de letra e a barra zera em 0 para o novo patamar.</p>
-          </div>
-          <div class="holo-card rounded-xl p-2.5 space-y-1.5">
-            <strong class="text-sky-300">Regra de Bônus e Decaimento de XP ("Efeito Padre Pio" — Prática Deliberada):</strong>
-            <div class="overflow-x-auto">
-              <table class="w-full text-[11px] border-collapse">
-                <thead>
-                  <tr class="text-left text-slate-400 border-b border-slate-700">
-                    <th class="py-1 pr-2">Tarefa vs. Rank do Tronco</th>
-                    <th class="py-1 pr-2">XP no Rank</th>
-                    <th class="py-1 pr-2">Carteira</th>
-                    <th class="py-1">Papel</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800/80 text-slate-200">
-                  <tr><td class="py-1 pr-2">2+ graus acima</td><td class="py-1 pr-2 text-amber-300 font-bold">200%</td><td class="py-1 pr-2 text-emerald-300 font-bold">150%</td><td class="py-1">Superação extraordinária</td></tr>
-                  <tr><td class="py-1 pr-2">1 grau acima</td><td class="py-1 pr-2 text-sky-300 font-bold">150%</td><td class="py-1 pr-2 text-emerald-300 font-bold">125%</td><td class="py-1">Salto de degrau</td></tr>
-                  <tr><td class="py-1 pr-2">Mesmo grau</td><td class="py-1 pr-2 text-emerald-300 font-bold">100%</td><td class="py-1 pr-2">100%</td><td class="py-1">Crescimento real</td></tr>
-                  <tr><td class="py-1 pr-2">1 grau abaixo</td><td class="py-1 pr-2 text-amber-300 font-bold">50%</td><td class="py-1 pr-2">100%</td><td class="py-1">Confortável</td></tr>
-                  <tr><td class="py-1 pr-2">2+ graus abaixo</td><td class="py-1 pr-2 text-slate-400 font-bold">0%</td><td class="py-1 pr-2">100%</td><td class="py-1">Só manutenção</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div class="holo-card rounded-xl p-2.5 text-[12px]">
-            <strong class="text-amber-200">Rank Generalizado (Hierarquia):</strong> o rank de um Ramo, Tronco ou do Núcleo segue o <strong>maior rank filho</strong> quando a diferença entre filhos for de até 1 degrau (ex.: Inteligência A e Conhecimento B → Mente A). Se a disparidade passar de 1 degrau, calcula-se a <strong>média</strong> entre os filhos!
-          </div>
-        `
-      },
-      {
-        short: '4. Check-in',
-        title: '✅ 4. Check-in Diário (O Motor da Rotina)',
-        centered: false,
+        title: '✅ Check-in, Bônus & Cascata',
         spotlight: '#tab-checkin',
+        position: 'bottom-center',
         onEnter: () => {
           switchTab('checkin');
         },
-        body: `
-          <p>Aqui você registra suas atividades separadas por <strong>Diário, Semanal, Mensal e Anual</strong>, informando o valor real executado. Todo <strong>Nó de Atividade</strong> criado em um Sub-ramo aparece automaticamente aqui!</p>
-          <div class="holo-card rounded-xl p-2.5">
-            <div class="font-semibold text-sky-300 mb-1.5">Três Níveis de Tarefa (Aversão à Perda calibrada):</div>
-            <table class="w-full text-[11px] border-collapse">
-              <thead>
-                <tr class="text-left text-slate-400 border-b border-slate-700">
-                  <th class="py-1 pr-2">Categoria</th>
-                  <th class="py-1 pr-2">Cumprir</th>
-                  <th class="py-1 pr-2">Falhar</th>
-                  <th class="py-1">Função na Rotina</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800/80 text-slate-200">
-                <tr><td class="py-1 pr-2 font-semibold text-sky-300">Âncora</td><td class="py-1 pr-2 text-emerald-300">+5 pts</td><td class="py-1 pr-2 text-rose-300">-10 pts</td><td class="py-1">Inegociáveis curtas (identidade diária)</td></tr>
-                <tr><td class="py-1 pr-2 font-semibold text-amber-300">Bloco de Foco</td><td class="py-1 pr-2 text-emerald-300">+10 pts</td><td class="py-1 pr-2 text-rose-300">-10 pts</td><td class="py-1">Blocos centrais de 20–60 min</td></tr>
-                <tr><td class="py-1 pr-2 font-semibold text-emerald-300">Superação</td><td class="py-1 pr-2 text-emerald-300">+15 pts</td><td class="py-1 pr-2 text-slate-400">0 pts</td><td class="py-1">Bônus voluntário sem punição</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="holo-card rounded-xl p-2.5 space-y-1">
-            <div class="font-semibold text-amber-200">🛡️ Travas de Proteção Psicológica:</div>
-            <ul class="list-disc pl-4 space-y-1 text-slate-300">
-              <li><strong>Duas Contas Separadas:</strong> a Carteira nunca fica negativa (piso 0), mas o <em>Contador de Perdas da Semana</em> registra todas as falhas de segunda a domingo.</li>
-              <li><strong>Teto de Dano Diário (-25 pts):</strong> neutraliza o efeito <em>"já que estraguei tudo"</em> para um dia ruim não derrubar a semana inteira.</li>
-              <li><strong>Modo Força Maior (Congelar Dia):</strong> em doença ou emergência real, congela o dia em 0 ganhos / 0 perdas mediante justificativa.</li>
-            </ul>
-          </div>
-        `
+        body: 'Todas as Tarefas da Árvore aparecem aqui. Cumprir tarefas acima do seu grau dá até <strong class="text-amber-300">200% XP</strong>. Ao bater 100%, clique em <strong>⬆️ Ascender</strong> — e o Sub-ramo, Ramo e Tronco recalculam automaticamente!'
       },
       {
-        short: '5. Domingo',
-        title: '⚖️ 5. Fechamento de Domingo (Consolidação)',
-        centered: false,
-        spotlight: '#tab-sunday',
+        title: '🏆 Ranking Global & Nuvem',
+        spotlight: '#tab-ranking',
+        position: 'bottom-center',
         onEnter: () => {
-          switchTab('sunday');
+          switchTab('ranking');
         },
-        body: `
-          <p>Na noite de domingo, o app avalia o <strong>Contador de Perdas da Semana</strong>, aplica o bônus ou consequência correspondente e zera o contador para a segunda-feira:</p>
-          <div class="holo-card rounded-xl p-2.5 overflow-x-auto">
-            <table class="w-full text-[11px] border-collapse">
-              <thead>
-                <tr class="text-left text-slate-400 border-b border-slate-700">
-                  <th class="py-1 pr-2">Zona</th>
-                  <th class="py-1 pr-2">Perdas</th>
-                  <th class="py-1">O que o App Aciona</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800/80 text-slate-200">
-                <tr>
-                  <td class="py-1.5 pr-2 font-bold text-emerald-300">Verde</td>
-                  <td class="py-1.5 pr-2 font-mono-num">0–20</td>
-                  <td class="py-1.5">Sem punição. Se <strong>&lt; 15 pts</strong>, libera o <strong>Dado (1d6 × 5)</strong> para ganhar +5 a +30 pts extras (<em>Recompensa Variável</em>).</td>
-                </tr>
-                <tr>
-                  <td class="py-1.5 pr-2 font-bold text-amber-300">Amarela</td>
-                  <td class="py-1.5 pr-2 font-mono-num">21–45</td>
-                  <td class="py-1.5"><strong>Custo de Resposta:</strong> retirada de 1 conforto pré-definido (punição negativa calibrada).</td>
-                </tr>
-                <tr>
-                  <td class="py-1.5 pr-2 font-bold text-rose-300">Vermelha</td>
-                  <td class="py-1.5 pr-2 font-mono-num">46–79</td>
-                  <td class="py-1.5"><strong>Custo de Resposta + Sobrecorreção:</strong> tarefa reparadora focada no tronco negligenciado.</td>
-                </tr>
-                <tr>
-                  <td class="py-1.5 pr-2 font-bold text-red-400">Crítica</td>
-                  <td class="py-1.5 pr-2 font-mono-num">80+</td>
-                  <td class="py-1.5"><strong>Contrato Financeiro:</strong> multa pré-combinada com destinatário definido (<em>Contrato de Compromisso</em>).</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5">
-            <strong>Trava de Pré-Compromisso:</strong> defina suas punições <em>antes</em> da semana começar — nunca no calor da culpa ou da preguiça no domingo à noite.
-          </p>
-        `
-      },
-      {
-        short: '6. Loja',
-        title: '🛒 6. Loja de Recompensas e Contratos',
-        centered: false,
-        spotlight: '#tab-shop',
-        onEnter: () => {
-          switchTab('shop');
-        },
-        body: `
-          <p>Aqui você cadastra suas recompensas reais em três faixas e configura antecipadamente os contratos de punição de cada zona:</p>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div class="holo-card rounded-xl p-2.5">
-              <div class="font-bold text-sky-300">Micro (30–40 pts)</div>
-              <p class="text-[11px] text-slate-300 mt-0.5">Pequenos prazeres a cada 1–2 dias (vence o desconto hiperbólico).</p>
-            </div>
-            <div class="holo-card rounded-xl p-2.5">
-              <div class="font-bold text-amber-300">Meso (130–160 pts)</div>
-              <p class="text-[11px] text-slate-300 mt-0.5">Conquistas semanais (livro, passeio, bloco de lazer sem culpa).</p>
-            </div>
-            <div class="holo-card rounded-xl p-2.5">
-              <div class="font-bold text-emerald-300">Macro (600–900 pts)</div>
-              <p class="text-[11px] text-slate-300 mt-0.5">Marcos mensais ou bimestrais de maior valor.</p>
-            </div>
-          </div>
-          <div class="holo-card rounded-xl p-3 space-y-1.5">
-            <div class="font-semibold text-amber-300">✨ Duas Regras de Ouro ao criar sua Loja:</div>
-            <ol class="list-decimal pl-4 space-y-1 text-slate-300">
-              <li><strong>Não sabote um pilar com o prêmio de outro:</strong> evite comida ultraprocessada como prêmio do Corpo, ou rolagem infinita como prêmio de estudo.</li>
-              <li><strong>Evite o Efeito de Superjustificação:</strong> nunca resgate um prêmio logo após rezar ou estudar como "pagamento direto". Resgate sempre no fim do dia ou no fim de semana, como fruto da fidelidade ao plano geral.</li>
-            </ol>
-          </div>
-        `
-      },
-      {
-        short: '7–8. Rotina',
-        title: '⚙️ 7–8. Configurar, Backup & Rotina Sugerida',
-        centered: false,
-        spotlight: '#tab-config',
-        onEnter: () => {
-          switchTab('config');
-        },
-        body: `
-          <div class="holo-card rounded-xl p-2.5 space-y-1">
-            <div class="font-semibold text-sky-300">Regras do Rank Global &amp; Backup JSON:</div>
-            <p class="text-slate-300">Os 3 troncos (Alma 4x, Mente 2x, Corpo 1x) são fixos e imutáveis. Aqui você ativa/desativa a <strong>Hierarquia Ponderada</strong> e a <strong>Trava do Elo Mais Fraco</strong>, restaura o preset clássico ou usa <strong>Exportar / Importar JSON</strong> para guardar cópias de segurança.</p>
-          </div>
-          <div class="holo-card rounded-xl p-3 space-y-1.5 border-amber-400/35">
-            <div class="font-semibold text-amber-300">🗓️ Rotina Sugerida (Para Não Virar Burocracia):</div>
-            <p class="text-[11px] text-slate-400">Um bom sistema precisa consumir menos tempo sendo preenchido do que sendo vivido:</p>
-            <ol class="list-decimal pl-4 space-y-1 text-slate-200">
-              <li><strong>Configuração inicial (1 vez, ~15 min):</strong> ajuste troncos e pesos em <em>Configurar</em>, crie 3 a 6 tarefas mensuráveis (graus F–S), monte sua <em>Loja</em> e feche os <em>Contratos de Punição</em>.</li>
-              <li><strong>Todo dia à noite (2 a 3 min):</strong> abra o <em>Check-in Diário</em>, registre o que cumpriu com valores reais e lance sessões nos nós da Árvore (ou acione <em>Força Maior</em> se necessário).</li>
-              <li><strong>Todo domingo à noite (5 min):</strong> faça o <em>Fechamento de Domingo</em>, role o dado 1d6 se ficou &lt; 15 perdas, confira Provas de Competência / Portões de Ascensão e resgate prêmios da Carteira.</li>
-              <li><strong>Uma vez por mês (10 min):</strong> revise nós próximos da ferrugem, adicione novos sub-ramos e exporte um backup JSON.</li>
-            </ol>
-          </div>
-        `
+        body: 'Curva de XP igual para todos! Sua conta sincroniza <strong>PC e celular</strong> automaticamente e disputa o <strong>Ranking Global</strong>. Dica: no domingo, feche a semana em <strong>⚖️ Domingo</strong>.'
       }
     ];
 
@@ -5036,7 +4863,6 @@
       const card = document.getElementById('tutorial-card');
       const badge = document.getElementById('tutorial-badge');
       const title = document.getElementById('tutorial-title');
-      const chapters = document.getElementById('tutorial-chapters');
       const body = document.getElementById('tutorial-body');
       const prevBtn = document.getElementById('tutorial-prev');
       const nextBtn = document.getElementById('tutorial-next');
@@ -5050,13 +4876,12 @@
         step.onEnter();
       }
 
-      if (step.centered) {
-        overlay.className = 'fixed inset-0 z-50 p-3 sm:p-5 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm';
-        card.className = 'pointer-events-auto holo-panel rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl border border-amber-400/50 flex flex-col max-h-[86vh]';
-      } else {
-        overlay.className = 'fixed inset-0 z-50 p-3 sm:p-5 flex items-end justify-start pointer-events-none';
-        card.className = 'pointer-events-auto holo-panel rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl border border-amber-400/50 flex flex-col max-h-[56vh] sm:max-h-[62vh] bg-slate-950/95';
-      }
+      const posClasses = {
+        'top-center': 'fixed inset-0 z-50 pointer-events-none px-3 pt-16 sm:pt-20 pb-24 flex items-start justify-center',
+        'bottom-left': 'fixed inset-0 z-50 pointer-events-none px-3 pb-24 sm:pb-6 pt-16 flex items-end justify-center sm:justify-start',
+        'bottom-center': 'fixed inset-0 z-50 pointer-events-none px-3 pb-24 sm:pb-6 pt-16 flex items-end justify-center'
+      };
+      overlay.className = posClasses[step.position] || posClasses['bottom-center'];
 
       if (step.spotlight) {
         const el = document.querySelector(step.spotlight);
@@ -5069,22 +4894,14 @@
       badge.textContent = `${tutorialStepIndex + 1} / ${TUTORIAL_STEPS.length}`;
       title.textContent = step.title;
       body.innerHTML = step.body;
-      body.scrollTop = 0;
-
-      chapters.innerHTML = TUTORIAL_STEPS.map((s, idx) => `
-        <button type="button" onclick="goToTutorialStep(${idx})"
-          class="px-2 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${idx === tutorialStepIndex ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/70'}">
-          ${escapeHtml(s.short)}
-        </button>
-      `).join('');
 
       dots.innerHTML = TUTORIAL_STEPS.map((_, idx) => `
         <button type="button" onclick="goToTutorialStep(${idx})" aria-label="Passo ${idx + 1}"
-          class="h-2 rounded-full transition-all ${idx === tutorialStepIndex ? 'w-5 bg-amber-400' : 'w-2 bg-slate-600 hover:bg-slate-400'}"></button>
+          class="h-1.5 rounded-full transition-all ${idx === tutorialStepIndex ? 'w-5 bg-amber-400' : 'w-1.5 bg-slate-600 hover:bg-slate-400'}"></button>
       `).join('');
 
       prevBtn.disabled = tutorialStepIndex === 0;
-      nextBtn.textContent = tutorialStepIndex === TUTORIAL_STEPS.length - 1 ? '✅ Concluir Tutorial' : 'Próximo →';
+      nextBtn.textContent = tutorialStepIndex === TUTORIAL_STEPS.length - 1 ? '✅ Começar!' : 'Próximo →';
     }
 
     function openTutorial(startIndex = 0) {
@@ -5134,7 +4951,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '3.3.0';
+    const APP_VERSION = '3.4.0';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
     const GITHUB_REPO = 'AngeloGCC/Aegis';
@@ -5730,7 +5547,135 @@
       closeModal();
       updateCloudHud();
       renderRanking();
-      showToast('Você saiu da conta. Seus dados continuam salvos localmente.', 'sky');
+      showToast('Você saiu da conta.', 'sky');
+      showWelcomeGate('login');
+    }
+
+    /* --- TELA INICIAL NÃO PULÁVEL ("BEM-VINDO AO AEGIS!") --- */
+    let welcomeMode = 'signup';
+
+    function showWelcomeGate(mode = 'signup') {
+      const wg = document.getElementById('welcome-gate');
+      if (!wg) return;
+      setWelcomeMode(mode);
+      wg.classList.remove('hidden');
+    }
+
+    function hideWelcomeGate() {
+      const wg = document.getElementById('welcome-gate');
+      if (wg) wg.classList.add('hidden');
+    }
+
+    function setWelcomeMode(mode) {
+      welcomeMode = mode === 'login' ? 'login' : 'signup';
+      const isSignup = welcomeMode === 'signup';
+      const tabS = document.getElementById('wg-tab-signup');
+      const tabL = document.getElementById('wg-tab-login');
+      const nameWrap = document.getElementById('wg-name-wrap');
+      const hint = document.getElementById('wg-email-hint');
+      const btn = document.getElementById('wg-submit-btn');
+      const forgot = document.getElementById('wg-forgot-btn');
+      const err = document.getElementById('wg-error');
+      if (err) err.classList.add('hidden');
+      if (tabS) tabS.className = isSignup ? 'py-2 rounded-lg font-bold bg-amber-500/25 text-amber-200 border border-amber-400/45' : 'py-2 rounded-lg font-semibold text-slate-400 hover:text-slate-200';
+      if (tabL) tabL.className = !isSignup ? 'py-2 rounded-lg font-bold bg-sky-500/25 text-sky-200 border border-sky-400/45' : 'py-2 rounded-lg font-semibold text-slate-400 hover:text-slate-200';
+      if (nameWrap) nameWrap.classList.toggle('hidden', !isSignup);
+      if (hint) hint.classList.toggle('hidden', !isSignup);
+      if (forgot) forgot.classList.toggle('hidden', isSignup);
+      if (btn) {
+        btn.disabled = false;
+        btn.className = isSignup ? 'w-full btn-gold py-3 rounded-xl text-sm font-bold' : 'w-full btn-holo py-3 rounded-xl text-sm font-bold';
+        btn.textContent = isSignup ? '✨ Criar Conta e Começar' : '☁️ Entrar no Aegis System';
+      }
+    }
+
+    async function submitWelcomeGate() {
+      const isSignup = welcomeMode === 'signup';
+      const name = (document.getElementById('wg-name')?.value || '').trim();
+      const email = (document.getElementById('wg-email')?.value || '').trim();
+      const password = document.getElementById('wg-password')?.value || '';
+      const errBox = document.getElementById('wg-error');
+      const btn = document.getElementById('wg-submit-btn');
+
+      const showErr = (msg) => {
+        if (!errBox) return;
+        errBox.textContent = msg;
+        errBox.classList.remove('hidden');
+      };
+
+      if (isSignup && !name) return showErr('Digite seu nome ou apelido.');
+      if (!email || !email.includes('@')) return showErr('Digite um e-mail válido.');
+      if (password.length < 6) return showErr('A senha precisa ter pelo menos 6 caracteres.');
+
+      if (errBox) errBox.classList.add('hidden');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Conectando...'; }
+
+      try {
+        let data;
+        if (isSignup) {
+          data = await supaFetch('/auth/v1/signup', {
+            method: 'POST',
+            body: JSON.stringify({ email, password, data: { display_name: name } })
+          }, false);
+          if (!data || !data.access_token) {
+            showErr('Conta criada! Verifique seu e-mail para confirmar e depois clique em "Já tenho conta".');
+            if (btn) { btn.disabled = false; btn.textContent = '✨ Criar Conta e Começar'; }
+            return;
+          }
+          cloudProfile.displayName = name;
+          persistCloudProfile();
+        } else {
+          data = await supaFetch('/auth/v1/token?grant_type=password', {
+            method: 'POST',
+            body: JSON.stringify({ email, password })
+          }, false);
+        }
+
+        cloudSession = {
+          ...data,
+          expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600)
+        };
+        if (!isSignup && data.user?.user_metadata?.display_name && !cloudProfile.displayName) {
+          cloudProfile.displayName = data.user.user_metadata.display_name;
+          persistCloudProfile();
+        }
+        persistCloudSession();
+        updateCloudHud();
+        hideWelcomeGate();
+        showToast(isSignup ? `🛡️ Bem-vindo ao Aegis System, ${getCloudDisplayName()}!` : `☁️ Bem-vindo de volta, ${getCloudDisplayName()}!`, 'gold');
+        await cloudPullAndSync(isSignup ? 'auto' : 'login');
+        fetchLeaderboard(currentRankingMetric, true);
+        try {
+          if (!localStorage.getItem(TUTORIAL_SEEN_KEY)) {
+            setTimeout(() => openTutorial(0), 300);
+          }
+        } catch (_) {}
+      } catch (err) {
+        showErr(err.message || 'Não foi possível conectar. Verifique sua internet.');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = isSignup ? '✨ Criar Conta e Começar' : '☁️ Entrar no Aegis System';
+        }
+      }
+    }
+
+    async function requestPasswordResetFromWelcome() {
+      const email = (document.getElementById('wg-email')?.value || '').trim();
+      const errBox = document.getElementById('wg-error');
+      if (!email || !email.includes('@')) {
+        if (errBox) { errBox.textContent = 'Digite seu e-mail acima primeiro para receber o link de recuperação.'; errBox.classList.remove('hidden'); }
+        return;
+      }
+      try {
+        await supaFetch('/auth/v1/recover', {
+          method: 'POST',
+          body: JSON.stringify({ email })
+        }, false);
+        showToast('📧 Link de recuperação enviado! Confira sua caixa de entrada.', 'gold');
+        if (errBox) errBox.classList.add('hidden');
+      } catch (err) {
+        if (errBox) { errBox.textContent = err.message || 'Erro ao enviar recuperação.'; errBox.classList.remove('hidden'); }
+      }
     }
 
     function renderConfigCloudPanel() {
@@ -6305,8 +6250,16 @@
         }
       });
 
-      if (cloudSession && cloudSession.user && navigator.onLine) {
-        cloudPullAndSync('auto');
+      if (cloudSession && cloudSession.user) {
+        hideWelcomeGate();
+        if (navigator.onLine) cloudPullAndSync('auto');
+        try {
+          if (!localStorage.getItem(TUTORIAL_SEEN_KEY)) {
+            setTimeout(() => openTutorial(0), 350);
+          }
+        } catch (_) {}
+      } else {
+        showWelcomeGate('signup');
       }
       setTimeout(() => checkForUpdates(false), 3000);
     }
@@ -6318,11 +6271,6 @@
       refreshAll();
       updateMobileInspectorButton();
       initCloudAndUpdates();
-      try {
-        if (!localStorage.getItem(TUTORIAL_SEEN_KEY)) {
-          setTimeout(() => openTutorial(0), 250);
-        }
-      } catch (e) {}
     };
   </script>
 </body>

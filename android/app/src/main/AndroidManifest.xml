@@ -40,7 +40,7 @@
         <receiver
             android:name=".AegisStatusWidgetProvider"
             android:exported="true"
-            android:label="AEGIS • Status &amp; Ferrugem">
+            android:label="Aegis System • Status &amp; Ferrugem">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -53,7 +53,7 @@
         <receiver
             android:name=".AegisCheckinWidgetProvider"
             android:exported="true"
-            android:label="AEGIS • Check-in &amp; Ferrugem">
+            android:label="Aegis System • Check-in &amp; Ferrugem">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

@@ -43,9 +43,9 @@ exports.default = async function afterPack(context) {
     vi.setStringValues(
       { lang: 1033, codepage: 1200 },
       {
-        FileDescription: 'AEGIS — Árvore de Habilidades Circular',
-        ProductName: 'AEGIS',
-        CompanyName: 'AEGIS',
+        FileDescription: 'Aegis System — Árvore de Habilidades Circular',
+        ProductName: 'Aegis System',
+        CompanyName: 'Aegis System',
         OriginalFilename: exeName,
         InternalName: 'aegis',
       }

@@ -1,8 +1,8 @@
 {
   "name": "aegis-rpg",
-  "productName": "AEGIS",
-  "version": "3.3.0",
-  "description": "AEGIS — Árvore de Habilidades Circular",
+  "productName": "Aegis System",
+  "version": "3.4.0",
+  "description": "Aegis System — Árvore de Habilidades Circular",
   "main": "main.js",
   "homepage": "https://github.com/AngeloGCC/Aegis",
   "author": {
@@ -19,7 +19,7 @@
   },
   "build": {
     "appId": "com.aegis.rpg",
-    "productName": "AEGIS",
+    "productName": "Aegis System",
     "artifactName": "AEGIS-${version}-${os}-${arch}.${ext}",
     "afterPack": "scripts/patch-win-exe.js",
     "directories": {
@@ -49,7 +49,7 @@
       ],
       "desktop": {
         "entry": {
-          "Name": "AEGIS",
+          "Name": "Aegis System",
           "Comment": "Árvore de Habilidades Circular",
           "Categories": "Game;RolePlaying;Utility;",
           "StartupWMClass": "aegis-rpg"
