@@ -1,0 +1,82 @@
+{
+  "name": "aegis-rpg",
+  "productName": "AEGIS RPG",
+  "version": "1.0.0",
+  "description": "AEGIS RPG — Árvore de Habilidades Circular",
+  "main": "main.js",
+  "homepage": "https://aegis-rpg.local",
+  "author": {
+    "name": "AEGIS RPG",
+    "email": "aegis@aegis-rpg.local"
+  },
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build:linux": "electron-builder --linux AppImage dir",
+    "build:win": "electron-builder --win dir && node scripts/build-win-installer.js",
+    "build:android": "bash scripts/build-android.sh",
+    "build:all": "electron-builder --linux AppImage dir --win dir && node scripts/build-win-installer.js && bash scripts/build-android.sh"
+  },
+  "build": {
+    "appId": "com.aegis.rpg",
+    "productName": "AEGIS RPG",
+    "artifactName": "AEGIS-RPG-${version}-${os}-${arch}.${ext}",
+    "afterPack": "scripts/patch-win-exe.js",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "src/**/*",
+      "build/icon.png",
+      "!node_modules/**/*"
+    ],
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Game",
+      "executableName": "aegis-rpg",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        },
+        {
+          "target": "dir",
+          "arch": ["x64"]
+        }
+      ],
+      "desktop": {
+        "entry": {
+          "Name": "AEGIS RPG",
+          "Comment": "Árvore de Habilidades Circular",
+          "Categories": "Game;RolePlaying;Utility;",
+          "StartupWMClass": "aegis-rpg"
+        }
+      }
+    },
+    "pacman": {
+      "depends": [
+        "gtk3",
+        "nss",
+        "libxss",
+        "libnotify"
+      ]
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "dir",
+          "arch": ["x64"]
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12",
+    "resedit": "^1.7.2"
+  }
+}

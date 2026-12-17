@@ -1,0 +1,3138 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEGIS RPG — Árvore de Habilidades Circular</title>
+
+  <!-- Tailwind CSS (local offline) -->
+  <script src="./assets/tailwindcss.js"></script>
+
+  <!-- Fontes locais: Cinzel (RPG), Inter (UI) e JetBrains Mono (Números) -->
+  <link href="./assets/fonts.css" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #020617;
+      --bg-panel: rgba(10, 18, 34, 0.84);
+      --cyan-glow: #38bdf8;
+      --gold-glow: #f5b041;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.08), transparent 40%),
+        radial-gradient(circle at 80% 85%, rgba(245, 176, 65, 0.06), transparent 42%),
+        linear-gradient(180deg, #020617 0%, #060d1f 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-rpg {
+      font-family: 'Cinzel', serif;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Painéis Holográficos */
+    .holo-panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(125, 211, 252, 0.08);
+    }
+
+    .holo-card {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .holo-card:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      background: rgba(15, 23, 42, 0.85);
+    }
+
+    /* Botões */
+    .btn-holo {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.26), rgba(56, 189, 248, 0.14));
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.14);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .btn-holo:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.42), rgba(56, 189, 248, 0.25));
+      border-color: #7dd3fc;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .btn-holo:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f5b041 0%, #d97706 100%);
+      border: 1px solid rgba(253, 224, 71, 0.65);
+      color: #0f172a;
+      box-shadow: 0 0 18px rgba(245, 176, 65, 0.28);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      filter: brightness(1.1);
+      box-shadow: 0 0 24px rgba(245, 176, 65, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .btn-gold:disabled {
+      opacity: 0.38;
+      filter: grayscale(0.45);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Abas de Navegação */
+    .tab-btn {
+      padding: 0.5rem 0.9rem;
+      border-radius: 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #94a3b8;
+      border: 1px solid transparent;
+      background: transparent;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .tab-btn:hover {
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.6);
+    }
+
+    .tab-btn.active {
+      color: #7dd3fc;
+      background: rgba(14, 165, 233, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.16);
+    }
+
+    /* Nós SVG Interativos (Estilo Herói do Escudo) */
+    .node-group {
+      cursor: pointer;
+      transition: opacity 0.35s ease, filter 0.35s ease;
+    }
+
+    .node-group:hover {
+      filter: brightness(1.18);
+    }
+
+    .node-group.node-hazy {
+      opacity: 0.44;
+      filter: url(#haze-blur);
+    }
+
+    .node-group.node-hazy:hover {
+      opacity: 0.88;
+      filter: brightness(1.12);
+    }
+
+    .node-group.node-focused {
+      opacity: 1;
+    }
+
+    .node-label {
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .node-group.node-hazy .node-label {
+      opacity: 0;
+    }
+
+    .node-group.node-focused .node-label {
+      opacity: 1;
+    }
+
+    .tree-link {
+      transition: opacity 0.35s ease, stroke-width 0.35s ease;
+    }
+
+    /* Animação de Ferrugem (>30 dias sem registro) */
+    @keyframes rustPulse {
+      0%, 100% {
+        stroke-opacity: 1;
+        filter: drop-shadow(0 0 4px rgba(249, 115, 22, 0.8));
+      }
+      50% {
+        stroke-opacity: 0.45;
+        filter: drop-shadow(0 0 11px rgba(249, 115, 22, 1));
+      }
+    }
+
+    .rust-pulse {
+      animation: rustPulse 1.8s infinite ease-in-out;
+    }
+
+    @keyframes tutorialPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 2px rgba(245, 176, 65, 0.85), 0 0 24px rgba(56, 189, 248, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 0 4px rgba(245, 176, 65, 1), 0 0 36px rgba(245, 176, 65, 0.55);
+      }
+    }
+
+    .tutorial-spotlight {
+      animation: tutorialPulse 2s infinite ease-in-out;
+      outline: 2px solid rgba(245, 176, 65, 0.8);
+      outline-offset: 2px;
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(2, 6, 23, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.28);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.5);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen text-slate-100 selection:bg-sky-500/30 selection:text-sky-100">
+
+  <!-- =====================================================================
+       HUD SUPERIOR E BARRA DE NAVEGAÇÃO
+       ===================================================================== -->
+  <header class="sticky top-0 z-30 holo-panel border-b border-sky-500/20">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/50 flex items-center justify-center text-lg shadow-lg shadow-sky-500/10">
+          🛡️
+        </div>
+        <div>
+          <h1 class="font-rpg text-base sm:text-lg font-extrabold tracking-wider text-sky-100 leading-tight">AEGIS RPG</h1>
+          <p class="text-[11px] text-sky-400/90 tracking-wide">Árvore de Habilidades Circular</p>
+        </div>
+      </div>
+
+      <!-- Indicadores do HUD -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="holo-card rounded-xl px-3 py-1.5 flex items-center gap-2">
+          <span class="text-[10px] uppercase tracking-wider text-slate-400">Rank Global</span>
+          <span id="hud-global-rank" class="font-rpg text-base font-extrabold text-amber-300">F</span>
+        </div>
+        <div class="holo-card rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+          <span class="text-xs">🪙</span>
+          <span id="hud-wallet" class="font-mono-num text-sm font-bold text-emerald-300">0</span>
+          <span class="text-[10px] text-slate-400">pts</span>
+        </div>
+        <div class="holo-card rounded-xl px-3 py-1.5 hidden sm:flex items-center gap-1.5">
+          <span class="text-xs">📉</span>
+          <span class="text-[10px] uppercase tracking-wider text-slate-400">Perdas:</span>
+          <span id="hud-weekly-losses" class="font-mono-num text-sm font-bold text-rose-300">0</span>
+          <span class="text-[10px] text-slate-400">pts</span>
+        </div>
+      </div>
+
+      <!-- Abas de Navegação -->
+      <nav class="w-full lg:w-auto flex items-center gap-1 overflow-x-auto pb-0.5 lg:pb-0">
+        <button class="tab-btn active" data-tab="tree" onclick="switchTab('tree')">🌳 Árvore</button>
+        <button class="tab-btn" data-tab="checkin" onclick="switchTab('checkin')">✅ Check-in</button>
+        <button class="tab-btn" data-tab="sunday" onclick="switchTab('sunday')">⚖️ Domingo</button>
+        <button class="tab-btn" data-tab="shop" onclick="switchTab('shop')">🛒 Loja</button>
+        <button class="tab-btn" data-tab="config" onclick="switchTab('config')">⚙️ Configurar</button>
+        <button type="button" onclick="openTutorial(0)" title="Abrir Tutorial Guiado do AEGIS" class="tab-btn text-amber-300 border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20">📖 Tutorial</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CONTEÚDO PRINCIPAL (5 ABAS)
+       ===================================================================== -->
+  <main class="flex-1 flex flex-col relative">
+
+    <!-- 1. ABA ÁRVORE CIRCULAR + INSPETOR LATERAL -->
+    <section id="tab-tree" class="tab-section flex-1 flex relative overflow-hidden" style="min-height: calc(100vh - 76px);">
+      <!-- Viewport Interativo da Árvore -->
+      <div id="tree-viewport" class="flex-1 relative overflow-hidden select-none cursor-grab active:cursor-grabbing" style="min-height: 540px;">
+        <svg id="tree-svg" class="w-full h-full block">
+          <defs>
+            <radialGradient id="core-grad" cx="50%" cy="40%" r="65%">
+              <stop offset="0%" stop-color="#1e3a5f" />
+              <stop offset="65%" stop-color="#0b152b" />
+              <stop offset="100%" stop-color="#020617" />
+            </radialGradient>
+            <filter id="glow-soft" x="-35%" y="-35%" width="170%" height="170%">
+              <feGaussianBlur stdDeviation="2.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="glow-strong" x="-45%" y="-45%" width="190%" height="190%">
+              <feGaussianBlur stdDeviation="5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="haze-blur" x="-35%" y="-35%" width="170%" height="170%">
+              <feGaussianBlur stdDeviation="1.35" result="blur" />
+              <feColorMatrix type="saturate" values="0.65" />
+            </filter>
+          </defs>
+          <g id="tree-camera">
+            <g id="tree-rings"></g>
+            <g id="tree-links"></g>
+            <g id="tree-core"></g>
+            <g id="tree-nodes"></g>
+          </g>
+        </svg>
+
+        <!-- Legenda / Resumo de Pontos de Maestria -->
+        <div id="tree-legend" class="absolute top-3 left-3 holo-panel rounded-xl px-3 py-2 text-xs z-10 max-w-xs hidden sm:block">
+          <div class="text-[11px] uppercase tracking-wider text-sky-400 font-semibold mb-1">Pontos de Maestria (PM)</div>
+          <div id="legend-trunks" class="flex flex-wrap gap-x-3 gap-y-1 text-slate-200"></div>
+        </div>
+
+        <!-- Busca Rápida de Nó -->
+        <div class="absolute top-3 right-3 z-10 w-52 sm:w-64">
+          <div class="relative">
+            <input id="node-search-input" type="text" placeholder="🔍 Buscar habilidade..." oninput="handleNodeSearch(this.value)"
+              class="w-full holo-panel rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-400" />
+            <div id="node-search-results" class="hidden absolute left-0 right-0 mt-1 holo-panel rounded-xl max-h-56 overflow-y-auto divide-y divide-slate-800/80 shadow-xl"></div>
+          </div>
+        </div>
+
+        <!-- Controles de Câmera -->
+        <div class="absolute bottom-4 left-4 z-10 flex items-center gap-2">
+          <div class="flex items-center gap-1.5 holo-panel rounded-xl p-1.5">
+            <button onclick="zoomTree(1.18)" title="Aproximar" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-sky-500/25 text-sky-200 font-bold text-sm flex items-center justify-center">+</button>
+            <button onclick="zoomTree(0.85)" title="Afastar" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-sky-500/25 text-sky-200 font-bold text-sm flex items-center justify-center">−</button>
+            <button onclick="selectCore()" title="Centralizar no Núcleo" class="px-2.5 h-8 rounded-lg bg-slate-800/80 hover:bg-sky-500/25 text-sky-200 text-xs font-semibold flex items-center justify-center">🎯 Centro</button>
+          </div>
+          <div class="hidden lg:flex items-center gap-2 holo-panel rounded-xl px-3 py-2 text-[11px] text-slate-400">
+            <span>⌨️ <strong class="text-sky-300">Setas</strong> navegar</span>
+            <span class="text-slate-600">•</span>
+            <span><strong class="text-sky-300">Digite</strong> para buscar</span>
+            <span class="text-slate-600">•</span>
+            <span><strong class="text-sky-300">Esc</strong> núcleo</span>
+          </div>
+        </div>
+
+        <!-- Botão para abrir inspetor no Mobile -->
+        <button id="mobile-inspector-btn" onclick="openInspectorMobile()" class="lg:hidden absolute bottom-4 right-4 z-10 btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold shadow-lg max-w-[55vw] truncate">
+          📋 Inspetor
+        </button>
+      </div>
+
+      <!-- Painel Lateral Inspetor -->
+      <aside id="inspector-panel"
+        class="fixed lg:static inset-y-0 right-0 z-20 w-full max-w-sm lg:w-96 holo-panel border-l border-sky-500/20 flex flex-col transform translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+        <div class="px-4 py-3 border-b border-slate-800/90 flex items-center justify-between gap-2">
+          <h2 id="inspector-title" class="font-rpg text-sm font-bold text-sky-200 truncate">🛡️ Núcleo Central</h2>
+          <button onclick="closeInspectorMobile()" class="lg:hidden px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:text-white">✕ Fechar</button>
+        </div>
+        <div id="inspector-content" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+      </aside>
+    </section>
+
+    <!-- 2. ABA CHECK-IN DIÁRIO -->
+    <section id="tab-checkin" class="tab-section hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
+      <div class="holo-panel rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="font-rpg text-xl font-bold text-sky-200">✅ Check-in Diário</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Data: <strong id="checkin-date-label" class="font-mono-num text-sky-300"></strong>
+            • Dano diário: <strong id="checkin-daily-damage" class="font-mono-num text-rose-300">0</strong> / 25 pts (teto diário)
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openNewTaskModal()" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">+ Nova Tarefa Diária</button>
+          <button onclick="openFreezeModal()" class="px-3.5 py-2 rounded-xl bg-sky-950/70 hover:bg-sky-900/70 border border-sky-400/40 text-sky-200 text-xs font-semibold">❄️ Força Maior</button>
+        </div>
+      </div>
+
+      <!-- Banner de Dia Congelado -->
+      <div id="frozen-banner" class="hidden rounded-2xl bg-sky-950/70 border border-sky-400/50 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-bold text-sky-200">❄️ Modo Força Maior Ativo Hoje</div>
+          <div id="frozen-reason-text" class="text-xs text-sky-300/90"></div>
+        </div>
+        <button onclick="unfreezeToday()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Descongelar Dia</button>
+      </div>
+
+      <div id="checkin-tasks-container" class="space-y-4"></div>
+    </section>
+
+    <!-- 3. ABA FECHAMENTO DE DOMINGO -->
+    <section id="tab-sunday" class="tab-section hidden max-w-4xl w-full mx-auto px-4 py-6 space-y-5">
+      <div class="holo-panel rounded-2xl p-5">
+        <h2 class="font-rpg text-xl font-bold text-amber-200">⚖️ Fechamento de Domingo</h2>
+        <p class="text-xs text-slate-400 mt-1">Avalie suas perdas semanais, aplique o contrato correspondente ou role o dado 1d6 de consistência (&lt; 15 perdas).</p>
+      </div>
+
+      <div id="sunday-zone-card" class="holo-panel rounded-2xl p-5 space-y-4"></div>
+
+      <div class="holo-panel rounded-2xl p-5 space-y-3">
+        <h3 class="font-rpg text-sm font-bold text-sky-200">📜 Histórico de Fechamentos</h3>
+        <div id="sunday-history-list" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- 4. ABA LOJA & CONTRATOS -->
+    <section id="tab-shop" class="tab-section hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
+      <div class="holo-panel rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="font-rpg text-xl font-bold text-amber-200">🛒 Loja de Recompensas &amp; Contratos</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Saldo disponível na Carteira: <strong id="shop-wallet" class="font-mono-num text-emerald-300 text-sm">0 pts</strong></p>
+        </div>
+        <button onclick="openNewRewardModal()" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">+ Nova Recompensa</button>
+      </div>
+
+      <div id="shop-rewards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Contratos de Punição -->
+        <div class="holo-panel rounded-2xl p-5 space-y-3">
+          <h3 class="font-rpg text-base font-bold text-rose-300">📜 Contratos de Punição (Domingo)</h3>
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-xs text-amber-300 mb-1">Zona Amarela (21–45 pts de perda)</label>
+              <input id="punish-yellow" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-orange-400 mb-1">Zona Vermelha (46–79 pts de perda)</label>
+              <input id="punish-red" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-rose-400 mb-1">Zona Crítica (80+ pts de perda)</label>
+              <input id="punish-critical" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <button onclick="savePunishments()" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Salvar Contratos</button>
+          </div>
+        </div>
+
+        <!-- Histórico de Resgates -->
+        <div class="holo-panel rounded-2xl p-5 space-y-3">
+          <h3 class="font-rpg text-base font-bold text-sky-200">🎁 Histórico de Resgates</h3>
+          <div id="shop-history-list" class="space-y-2 text-xs max-h-64 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ABA CONFIGURAR -->
+    <section id="tab-config" class="tab-section hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
+      <!-- Regras do Rank Global -->
+      <div class="holo-panel rounded-2xl p-5 space-y-4">
+        <h3 class="font-rpg text-base font-bold text-sky-200">Regras do Rank Global</h3>
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input type="checkbox" id="cfg-weighted-hierarchy" onchange="toggleWeightedHierarchy(this.checked)" class="mt-1 w-4 h-4 accent-sky-400 rounded" />
+          <div>
+            <div class="text-sm font-semibold text-slate-100">Hierarquia Ponderada</div>
+            <div class="text-xs text-slate-400">Quando ativa, o Rank Global usa os pesos numéricos de cada tronco (ex.: 4:2:1). Desativada, todos os troncos têm peso igual (1:1).</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input type="checkbox" id="cfg-weakest-lock" onchange="toggleWeakestLock(this.checked)" class="mt-1 w-4 h-4 accent-sky-400 rounded" />
+          <div>
+            <div class="text-sm font-semibold text-slate-100">Trava do Elo Mais Fraco</div>
+            <div class="text-xs text-slate-400">Quando ativa, o Rank Global nunca pode ficar mais de 1 letra acima do seu tronco com menor patente.</div>
+          </div>
+        </label>
+      </div>
+
+      <!-- Gestão de Troncos -->
+      <div class="holo-panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="font-rpg text-base font-bold text-sky-200">🌳 Troncos da Árvore</h3>
+          <button onclick="openTrunkModal()" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">+ Adicionar Tronco</button>
+        </div>
+        <div id="config-trunks-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Presets & Backup JSON -->
+      <div class="holo-panel rounded-2xl p-5 space-y-4">
+        <h3 class="font-rpg text-base font-bold text-sky-200">💾 Presets &amp; Backup JSON</h3>
+        <div class="flex flex-wrap gap-2.5">
+          <button onclick="confirmAction('Restaurar Preset Padrão?', 'Seus dados atuais serão substituídos pelo preset Alma / Mente / Corpo.', restoreDefaultPreset)" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">✨ Restaurar Preset Alma/Mente/Corpo</button>
+          <button onclick="confirmAction('Começar Árvore Vazia?', 'Todos os troncos, nós e tarefas atuais serão apagados.', startEmptyTree)" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-semibold">🗑️ Começar Árvore Vazia</button>
+          <button onclick="exportJSON()" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">⬇️ Exportar JSON</button>
+          <label class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer inline-flex items-center">
+            ⬆️ Importar JSON
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       MODAL GENÉRICO
+       ===================================================================== -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-center justify-center p-4" onclick="if(event.target === this) closeModal()">
+    <div class="holo-panel rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="modal-title" class="font-rpg text-sm font-bold text-sky-200">Modal</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white text-sm px-2 py-0.5 rounded-lg">✕</button>
+      </div>
+      <div id="modal-body" class="p-5 space-y-3 max-h-[80vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TUTORIAL INTERATIVO GUIADO (BASEADO NO MANUAL DO AEGIS)
+       ===================================================================== -->
+  <div id="tutorial-overlay" class="hidden fixed inset-0 z-50 p-3 sm:p-5 pointer-events-none">
+    <div id="tutorial-card" class="pointer-events-auto holo-panel rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl border border-amber-400/45 flex flex-col max-h-[84vh]">
+      <div class="px-4 sm:px-5 py-3 border-b border-slate-800/90 flex items-center justify-between gap-2 bg-slate-950/70">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="tutorial-badge" class="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/45 text-amber-300 font-mono-num text-[11px] font-bold shrink-0">1 / 8</span>
+          <h3 id="tutorial-title" class="font-rpg text-sm sm:text-base font-bold text-amber-200 truncate">Manual AEGIS</h3>
+        </div>
+        <button type="button" onclick="closeTutorial(true)" class="text-slate-400 hover:text-white text-xs px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 shrink-0">Pular ✕</button>
+      </div>
+      <div id="tutorial-chapters" class="px-4 py-2 border-b border-slate-800/70 flex items-center gap-1 overflow-x-auto bg-slate-950/40"></div>
+      <div id="tutorial-body" class="p-4 sm:p-5 space-y-3 overflow-y-auto text-xs sm:text-[13px] leading-relaxed text-slate-200"></div>
+      <div class="px-4 sm:px-5 py-3 border-t border-slate-800/90 flex items-center justify-between gap-2 bg-slate-950/70">
+        <button id="tutorial-prev" type="button" onclick="prevTutorialStep()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 disabled:opacity-35 disabled:cursor-not-allowed">← Anterior</button>
+        <div id="tutorial-progress-dots" class="hidden sm:flex items-center gap-1.5"></div>
+        <button id="tutorial-next" type="button" onclick="nextTutorialStep()" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">Próximo →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOASTS / NOTIFICAÇÕES
+       ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- =====================================================================
+       LÓGICA JAVASCRIPT COMPLETA
+       ===================================================================== -->
+  <script>
+    /* =========================================================================
+       1. CONSTANTES E VARIÁVEIS GLOBAIS
+       ========================================================================= */
+    const STORAGE_KEY = 'aegis_rpg_circular_v2';
+    const RANKS = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
+    const LEVEL_THRESHOLDS = [3, 5, 7, 10, 14]; // Padrão de sessões para validar N1..N5
+    const ICON_PRESETS = [
+      '🛡️', '⚔️', '🏹', '🔥', '❄️', '⚡', '✨', '📖', '📚', '🧠',
+      '💪', '🏃', '🏋️', '❤️', '💤', '🙏', '🌙', '☀️', '⚖️', '👑',
+      '💎', '🧭', '🎯', '🕯️', '🎵', '🎨', '💰', '🌿', '🦅', '🐉',
+      '⏳', '🔮', '🗝️', '🏆', '⚙️', '📜'
+    ];
+
+    const TASK_CATEGORIES = {
+      anchor: { label: 'Âncora', win: 5, lose: 10, badge: 'bg-sky-500/15 text-sky-300 border-sky-400/40' },
+      focus: { label: 'Bloco de Foco', win: 10, lose: 10, badge: 'bg-amber-500/15 text-amber-300 border-amber-400/40' },
+      boost: { label: 'Superação', win: 15, lose: 0, badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40' }
+    };
+
+    const ASCENSION_GATES = [
+      { minLevel: 1, needed: 1, label: '1 nó em N1+' },
+      { minLevel: 2, needed: 2, label: '2 nós em N2+' },
+      { minLevel: 3, needed: 2, label: '2 nós em N3+' },
+      { minLevel: 3, needed: 3, label: '3 nós em N3+' },
+      { minLevel: 4, needed: 3, label: '3 nós em N4+' },
+      { minLevel: 5, needed: 4, label: '4 nós em N5' }
+    ];
+
+    let state = null;
+    let selectedRef = { type: 'core', trunkId: null, nodeId: null };
+    let camera = { x: 0, y: 0, scale: 0.78 };
+    let cameraAnimFrame = null;
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let treeLayoutNodes = [];
+    let searchMatches = [];
+    let searchActiveIndex = 0;
+
+    function getNodeThresholds(node) {
+      if (node && Array.isArray(node.thresholds) && node.thresholds.length === 5) {
+        return node.thresholds.map((v, i) => Math.max(1, parseInt(v, 10) || LEVEL_THRESHOLDS[i]));
+      }
+      return [...LEVEL_THRESHOLDS];
+    }
+
+    function getNeededLogsForNode(node) {
+      if (!node || node.level >= 5) return 0;
+      return getNodeThresholds(node)[node.level];
+    }
+
+    function getNodeIcon(node, trunk) {
+      return (node && node.icon) ? node.icon : ((trunk && trunk.icon) ? trunk.icon : '✨');
+    }
+
+    function normalizeSearchText(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    }
+
+    function renderIconPicker(inputId) {
+      return `
+        <div class="grid grid-cols-9 gap-1 p-1.5 rounded-xl bg-slate-950/70 border border-slate-800 max-h-24 overflow-y-auto mt-1.5">
+          ${ICON_PRESETS.map(ic => `
+            <button type="button" onclick="pickIcon('${inputId}', '${ic}')"
+              class="h-7 rounded-lg hover:bg-sky-500/25 border border-transparent hover:border-sky-400/50 text-sm flex items-center justify-center transition-colors">${ic}</button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function pickIcon(inputId, icon) {
+      const el = document.getElementById(inputId);
+      if (el) el.value = icon;
+    }
+
+    /* =========================================================================
+       2. UTILITÁRIOS DE DATA, ID E BUSCA EM ÁRVORE
+       ========================================================================= */
+    function todayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function makeNode(name, unit = 'sessões', criteria = null, children = [], icon = '✨', thresholds = null) {
+      return {
+        id: uid('node'),
+        name,
+        icon: icon || '✨',
+        unit,
+        level: 0,
+        consistencyCount: 0,
+        lastLogDate: null,
+        thresholds: (Array.isArray(thresholds) && thresholds.length === 5)
+          ? thresholds.map((v, i) => Math.max(1, parseInt(v, 10) || LEVEL_THRESHOLDS[i]))
+          : [...LEVEL_THRESHOLDS],
+        criteria: criteria || [
+          `Completar o marco inicial de ${name} (N1).`,
+          `Sustentar prática consistente em ${name} (N2).`,
+          `Demonstrar domínio intermediário em ${name} (N3).`,
+          `Executar desafio avançado em ${name} (N4).`,
+          `Atingir maestria plena e comprovada em ${name} (N5).`
+        ],
+        children
+      };
+    }
+
+    function findTrunk(trunkId) {
+      return state.trunks.find(t => t.id === trunkId) || null;
+    }
+
+    function findNodeInList(list, nodeId) {
+      for (const n of list || []) {
+        if (n.id === nodeId) return n;
+        const found = findNodeInList(n.children, nodeId);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function findNodeAndParent(trunk, nodeId) {
+      function search(list) {
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].id === nodeId) return { list, index: i, node: list[i] };
+          const res = search(list[i].children || []);
+          if (res) return res;
+        }
+        return null;
+      }
+      return search(trunk.children || []);
+    }
+
+    function getAllNodesOfTrunk(trunk) {
+      const out = [];
+      function walk(list) {
+        for (const n of list || []) {
+          out.push(n);
+          walk(n.children);
+        }
+      }
+      walk(trunk.children);
+      return out;
+    }
+
+    /* =========================================================================
+       3. ESTADO INICIAL, PRESET PADRÃO E PERSISTÊNCIA
+       ========================================================================= */
+    function createEmptyState() {
+      return {
+        settings: { weakestLinkLock: true, weightedHierarchy: true },
+        wallet: 0,
+        weeklyLosses: 0,
+        dailyDamageDate: todayISO(),
+        dailyDamageToday: 0,
+        frozenDays: {},
+        trunks: [],
+        tasks: [],
+        rewards: [
+          { id: uid('rew'), title: 'Café especial ou doce artesanal', tier: 'micro', cost: 35 },
+          { id: uid('rew'), title: 'Noite de cinema / jogo sem culpa', tier: 'meso', cost: 140 },
+          { id: uid('rew'), title: 'Compra de livro ou equipamento desejado', tier: 'macro', cost: 700 }
+        ],
+        rewardHistory: [],
+        punishments: {
+          yellow: '24h sem redes sociais ou entretenimento passivo.',
+          red: 'Doar R$ 30 para instituição + 48h de jejum de telas recreativas.',
+          critical: 'Doar R$ 100 conforme contrato + revisão completa da rotina.'
+        },
+        sundayHistory: []
+      };
+    }
+
+    function createDefaultPreset() {
+      const almaId = uid('trunk');
+      const menteId = uid('trunk');
+      const corpoId = uid('trunk');
+
+      const nOracao = makeNode('Oração Diária', 'min', [
+        '10 min de oração silenciosa por 3 dias seguidos.',
+        '15 min diários com exame de consciência.',
+        '20 min diários mantendo foco sem distrações.',
+        '30 min diários + leitura orante estruturada.',
+        'Vida de oração contínua e regra pessoal estável.'
+      ], [
+        makeNode('Exame Noturno', 'dias', [
+          'Registrar 3 exames noturnos objetivos.',
+          'Completar 1 semana ininterrupta.',
+          'Completar 2 semanas com plano de correção.',
+          'Completar 30 dias com revisão semanal.',
+          'Hábito consolidado por 60+ dias.'
+        ], [], '🌙')
+      ], '🙏');
+
+      const nVirtudes = makeNode('Virtudes & Caráter', 'atos', [
+        'Cumprir 3 atos deliberados de temperança.',
+        'Eliminar 1 vício pequeno por 7 dias.',
+        'Praticar fortaleza em tarefa difícil diária.',
+        'Conduzir semana inteira com pontualidade total.',
+        'Referência estável de constância e domínio próprio.'
+      ], [], '⚖️');
+
+      const nEstudo = makeNode('Estudo Profundo', 'min', [
+        '3 blocos de 45 min sem celular.',
+        '5 blocos de 50 min com resumo ativo.',
+        '7 sessões com resolução de exercícios.',
+        '10 sessões produzindo síntese autoral.',
+        'Domínio demonstrável ensinando o tema.'
+      ], [
+        makeNode('Leitura Clássica', 'páginas', [
+          'Ler 50 páginas com anotações à margem.',
+          'Concluir 1 livro clássico com fichamento.',
+          'Concluir 3 livros com síntese comparativa.',
+          'Concluir 6 livros e debater teses centrais.',
+          'Biblioteca ativa com 12+ clássicos fichados.'
+        ], [], '📖')
+      ], '📚');
+
+      const nFoco = makeNode('Foco & Memória', 'sessões', [
+        '3 sessões de 20 min de treino cognitivo.',
+        '5 sessões mantendo precisão acima de 80%.',
+        '7 sessões com aumento de dificuldade.',
+        '10 sessões sem interrupções externas.',
+        'Alta performance cognitiva sustentada.'
+      ], [], '🧠');
+
+      const nForca = makeNode('Treino de Força', 'treinos', [
+        'Completar 3 treinos com técnica limpa.',
+        'Aumentar carga base em 10% com boa forma.',
+        'Executar 5 barras fixas ou 25 flexões limpas.',
+        'Completar ciclo de 8 semanas sem falhas.',
+        'Atingir marcas avançadas de força relativa.'
+      ], [
+        makeNode('Corrida / Cardio', 'km', [
+          'Correr 3 km contínuos em ritmo confortável.',
+          'Correr 5 km abaixo de 30 minutos.',
+          'Correr 8 km mantendo frequência controlada.',
+          'Correr 10 km abaixo de 55 minutos.',
+          'Completar 15 km com ótima recuperação.'
+        ], [], '🏃')
+      ], '🏋️');
+
+      const nSono = makeNode('Sono & Nutrição', 'dias', [
+        'Dormir 7h+ por 3 noites seguidas.',
+        '5 dias com alimentação limpa e água 2,5L.',
+        '7 dias acordando no mesmo horário.',
+        '14 dias com higiene do sono impecável.',
+        'Rotina biológica estável e mensurável.'
+      ], [], '💤');
+
+      return {
+        settings: { weakestLinkLock: true, weightedHierarchy: true },
+        wallet: 0,
+        weeklyLosses: 0,
+        dailyDamageDate: todayISO(),
+        dailyDamageToday: 0,
+        frozenDays: {},
+        trunks: [
+          { id: almaId, name: 'Alma', icon: '✨', weight: 4, color: '#f5b041', rankIndex: 0, xp: 0, masteryPoints: 0, children: [nOracao, nVirtudes] },
+          { id: menteId, name: 'Mente', icon: '🧠', weight: 2, color: '#38bdf8', rankIndex: 0, xp: 0, masteryPoints: 0, children: [nEstudo, nFoco] },
+          { id: corpoId, name: 'Corpo', icon: '⚔️', weight: 1, color: '#34d399', rankIndex: 0, xp: 0, masteryPoints: 0, children: [nForca, nSono] }
+        ],
+        tasks: [
+          { id: uid('task'), title: '15 min de Oração / Silêncio Matinal', trunkId: almaId, nodeId: nOracao.id, category: 'anchor', grade: 0, targetValue: '15', unit: 'min', logs: {} },
+          { id: uid('task'), title: '1 Bloco de Estudo Profundo (50 min)', trunkId: menteId, nodeId: nEstudo.id, category: 'focus', grade: 0, targetValue: '50', unit: 'min', logs: {} },
+          { id: uid('task'), title: 'Treino de Força ou 5 km de Corrida', trunkId: corpoId, nodeId: nForca.id, category: 'boost', grade: 0, targetValue: '45', unit: 'min', logs: {} }
+        ],
+        rewards: [
+          { id: uid('rew'), title: 'Café especial ou doce artesanal', tier: 'micro', cost: 35 },
+          { id: uid('rew'), title: '1h de série ou jogo livre', tier: 'micro', cost: 30 },
+          { id: uid('rew'), title: 'Jantar especial no fim de semana', tier: 'meso', cost: 150 },
+          { id: uid('rew'), title: 'Livro capa dura ou curso desejado', tier: 'macro', cost: 650 }
+        ],
+        rewardHistory: [],
+        punishments: {
+          yellow: '24h sem redes sociais ou entretenimento passivo.',
+          red: 'Doar R$ 30 para instituição + 48h sem telas recreativas.',
+          critical: 'Doar R$ 100 conforme contrato + auditoria completa da semana.'
+        },
+        sundayHistory: []
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Erro ao salvar no localStorage:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state = JSON.parse(raw);
+          if (!state.settings) state.settings = { weakestLinkLock: true, weightedHierarchy: true };
+          if (typeof state.settings.weightedHierarchy === 'undefined') state.settings.weightedHierarchy = true;
+          if (!state.frozenDays) state.frozenDays = {};
+          if (!state.rewardHistory) state.rewardHistory = [];
+          if (!state.sundayHistory) state.sundayHistory = [];
+          if (state.dailyDamageDate !== todayISO()) {
+            state.dailyDamageDate = todayISO();
+            state.dailyDamageToday = 0;
+          }
+          return;
+        }
+      } catch (e) {
+        console.error('Erro ao carregar localStorage:', e);
+      }
+      state = createDefaultPreset();
+      saveState();
+    }
+
+    /* =========================================================================
+       4. CÁLCULOS DE RANK, PORTÕES DE ASCENSÃO E FERRUGEM
+       ========================================================================= */
+    function getTrunkXpTarget(trunk) {
+      const baseTargets = [60, 120, 220, 360, 540, 800, 999999];
+      const base = baseTargets[Math.min(trunk.rankIndex, 6)];
+      return base * Math.max(1, Number(trunk.weight) || 1);
+    }
+
+    function checkAscensionGate(trunk) {
+      if (trunk.rankIndex >= 6) {
+        return { met: true, current: 0, needed: 0, label: 'Rank S Máximo' };
+      }
+      const gate = ASCENSION_GATES[trunk.rankIndex] || ASCENSION_GATES[0];
+      const nodes = getAllNodesOfTrunk(trunk);
+      const current = nodes.filter(n => n.level >= gate.minLevel).length;
+      return {
+        met: current >= gate.needed,
+        current,
+        needed: gate.needed,
+        label: gate.label
+      };
+    }
+
+    function canAscendTrunk(trunk) {
+      if (trunk.rankIndex >= 6) return false;
+      const target = getTrunkXpTarget(trunk);
+      const gate = checkAscensionGate(trunk);
+      return trunk.xp >= target && gate.met;
+    }
+
+    function isNodeRusted(node) {
+      if (!node || node.level < 1 || !node.lastLogDate) return false;
+      const last = new Date(node.lastLogDate + 'T00:00:00');
+      const now = new Date(todayISO() + 'T00:00:00');
+      const diffDays = Math.floor((now - last) / (1000 * 60 * 60 * 24));
+      return diffDays > 30;
+    }
+
+    function getGlobalRankInfo() {
+      if (!state.trunks.length) {
+        return { index: 0, letter: 'F', avgPct: 0, lockedBy: null };
+      }
+      let weightedSum = 0;
+      let totalWeight = 0;
+      let pctSum = 0;
+      let minRank = Infinity;
+      let weakestTrunk = null;
+
+      for (const t of state.trunks) {
+        const w = state.settings.weightedHierarchy ? Math.max(1, Number(t.weight) || 1) : 1;
+        weightedSum += (t.rankIndex + 1) * w;
+        totalWeight += w;
+
+        const target = getTrunkXpTarget(t);
+        const pct = t.rankIndex >= 6 ? 100 : Math.min(100, (t.xp / Math.max(1, target)) * 100);
+        pctSum += pct * w;
+
+        if (t.rankIndex < minRank) {
+          minRank = t.rankIndex;
+          weakestTrunk = t;
+        }
+      }
+
+      let rawIndex = Math.max(0, Math.min(6, Math.floor((weightedSum / Math.max(1, totalWeight)) - 1 + 0.0001)));
+      let lockedBy = null;
+
+      if (state.settings.weakestLinkLock && weakestTrunk && rawIndex > minRank + 1) {
+        rawIndex = minRank + 1;
+        lockedBy = `${weakestTrunk.name} (Rank ${RANKS[weakestTrunk.rankIndex]})`;
+      }
+
+      const avgPct = Math.round(pctSum / Math.max(1, totalWeight));
+      return {
+        index: rawIndex,
+        letter: RANKS[rawIndex],
+        avgPct,
+        lockedBy
+      };
+    }
+
+    /* =========================================================================
+       5. RENDERIZAÇÃO DA ÁRVORE HEXAGONAL (ESTILO HERÓI DO ESCUDO)
+       ========================================================================= */
+    function hexPoints(r) {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 3;
+        pts.push(`${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`);
+      }
+      return pts.join(' ');
+    }
+
+    function hexPath(r) {
+      const cmds = [];
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 3;
+        const px = (Math.cos(a) * r).toFixed(1);
+        const py = (Math.sin(a) * r).toFixed(1);
+        cmds.push(`${i === 0 ? 'M' : 'L'} ${px} ${py}`);
+      }
+      return cmds.join(' ') + ' Z';
+    }
+
+    function getSelectedKey() {
+      if (selectedRef.type === 'trunk') return `trunk:${selectedRef.trunkId}`;
+      if (selectedRef.type === 'node') return `node:${selectedRef.trunkId}:${selectedRef.nodeId}`;
+      return 'core';
+    }
+
+    function renderTree() {
+      const ringsEl = document.getElementById('tree-rings');
+      const linksEl = document.getElementById('tree-links');
+      const coreEl = document.getElementById('tree-core');
+      const nodesEl = document.getElementById('tree-nodes');
+      const legendEl = document.getElementById('legend-trunks');
+
+      if (!ringsEl || !linksEl || !coreEl || !nodesEl) return;
+
+      // Legenda de Pontos de Maestria
+      if (legendEl) {
+        legendEl.innerHTML = state.trunks.length
+          ? state.trunks.map(t => `<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${t.color}"></span><span>${escapeHtml(t.name)}: <strong class="font-mono-num text-sky-300">${t.masteryPoints}</strong></span></span>`).join('')
+          : '<span class="text-slate-400">Nenhum tronco ativo</span>';
+      }
+
+      // Anéis guias hexagonais concêntricos
+      ringsEl.innerHTML = [180, 325, 455, 575].map((r, i) => `
+        <polygon points="${hexPoints(r)}" fill="none"
+          stroke="rgba(56, 189, 248, ${i === 0 ? 0.16 : 0.08})"
+          stroke-width="1" stroke-dasharray="${i === 0 ? '5 7' : '2 8'}" />
+      `).join('');
+
+      const activeKey = getSelectedKey();
+      const focusActive = selectedRef.type !== 'core';
+
+      treeLayoutNodes = [
+        {
+          key: 'core',
+          type: 'core',
+          trunkId: null,
+          nodeId: null,
+          name: 'Núcleo Central',
+          icon: '🛡️',
+          color: '#38bdf8',
+          x: 0,
+          y: 0,
+          parentKey: null,
+          childKeys: []
+        }
+      ];
+
+      let linksMarkup = '';
+      let backNodesMarkup = '';
+      let frontNodesMarkup = '';
+
+      drawCentralCore(coreEl, focusActive);
+
+      const trunkCount = state.trunks.length;
+      if (!trunkCount) {
+        linksEl.innerHTML = '';
+        nodesEl.innerHTML = '';
+        applyCameraTransform();
+        return;
+      }
+
+      const sectorSize = (Math.PI * 2) / trunkCount;
+
+      state.trunks.forEach((trunk, idx) => {
+        const baseAngle = -Math.PI / 2 + idx * sectorSize;
+        const tx = Math.cos(baseAngle) * 180;
+        const ty = Math.sin(baseAngle) * 180;
+        const trunkKey = `trunk:${trunk.id}`;
+
+        treeLayoutNodes[0].childKeys.push(trunkKey);
+        const trunkLayout = {
+          key: trunkKey,
+          type: 'trunk',
+          trunkId: trunk.id,
+          nodeId: null,
+          name: trunk.name,
+          icon: trunk.icon || '🛡️',
+          color: trunk.color,
+          x: tx,
+          y: ty,
+          parentKey: 'core',
+          childKeys: []
+        };
+        treeLayoutNodes.push(trunkLayout);
+
+        const linkFocused = !focusActive || activeKey === trunkKey || activeKey === 'core' || (selectedRef.type === 'node' && selectedRef.trunkId === trunk.id);
+        linksMarkup += `
+          <line class="tree-link" x1="0" y1="0" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}"
+            stroke="${trunk.color}" stroke-opacity="${linkFocused ? 0.55 : 0.14}" stroke-width="${linkFocused ? 2.6 : 1.5}" />
+        `;
+
+        const trunkSvg = renderTrunkNodeMarkup(trunk, tx, ty, focusActive);
+        if (activeKey === trunkKey) frontNodesMarkup += trunkSvg;
+        else backNodesMarkup += trunkSvg;
+
+        const usableArc = Math.min(sectorSize * 0.84, Math.PI * 0.92);
+        const branchResult = collectBranchChildren(
+          trunk,
+          trunk.children || [],
+          trunkKey,
+          trunkLayout,
+          tx,
+          ty,
+          baseAngle - usableArc / 2,
+          baseAngle + usableArc / 2,
+          2,
+          focusActive,
+          activeKey
+        );
+        linksMarkup += branchResult.links;
+        backNodesMarkup += branchResult.back;
+        frontNodesMarkup += branchResult.front;
+      });
+
+      linksEl.innerHTML = linksMarkup;
+      nodesEl.innerHTML = backNodesMarkup + frontNodesMarkup;
+      applyCameraTransform();
+    }
+
+    function collectBranchChildren(trunk, children, parentKey, parentLayout, parentX, parentY, startAngle, endAngle, depth, focusActive, activeKey) {
+      let links = '';
+      let back = '';
+      let front = '';
+      const count = children.length;
+      if (!count) return { links, back, front };
+
+      const radius = depth === 2 ? 325 : 455 + (depth - 3) * 120;
+      const span = endAngle - startAngle;
+      const step = span / count;
+
+      children.forEach((node, i) => {
+        const aStart = startAngle + i * step;
+        const aEnd = aStart + step;
+        const angle = (aStart + aEnd) / 2;
+        const nx = Math.cos(angle) * radius;
+        const ny = Math.sin(angle) * radius;
+        const unlocked = node.level > 0;
+        const nodeKey = `node:${trunk.id}:${node.id}`;
+
+        parentLayout.childKeys.push(nodeKey);
+        const nodeLayout = {
+          key: nodeKey,
+          type: 'node',
+          trunkId: trunk.id,
+          nodeId: node.id,
+          name: node.name,
+          icon: getNodeIcon(node, trunk),
+          color: trunk.color,
+          x: nx,
+          y: ny,
+          parentKey,
+          childKeys: []
+        };
+        treeLayoutNodes.push(nodeLayout);
+
+        const linkRelated = !focusActive || activeKey === nodeKey || activeKey === parentKey;
+        const mx = (parentX + nx) / 2;
+        const my = (parentY + ny) / 2;
+        links += `
+          <path class="tree-link" d="M ${parentX.toFixed(1)} ${parentY.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}"
+            fill="none" stroke="${unlocked ? trunk.color : 'rgba(148,163,184,0.34)'}"
+            stroke-opacity="${linkRelated ? (unlocked ? 0.78 : 0.45) : 0.14}"
+            stroke-width="${linkRelated ? (unlocked ? 2.3 : 1.5) : 1.1}" />
+        `;
+
+        const nodeSvg = renderSkillNodeMarkup(trunk, node, nx, ny, depth, focusActive);
+        if (activeKey === nodeKey) front += nodeSvg;
+        else back += nodeSvg;
+
+        if (node.children && node.children.length) {
+          const sub = collectBranchChildren(trunk, node.children, nodeKey, nodeLayout, nx, ny, aStart, aEnd, depth + 1, focusActive, activeKey);
+          links += sub.links;
+          back += sub.back;
+          front += sub.front;
+        }
+      });
+
+      return { links, back, front };
+    }
+
+    function drawCentralCore(container, focusActive) {
+      const globalInfo = getGlobalRankInfo();
+      const isSelected = selectedRef.type === 'core';
+      const stateClass = focusActive ? 'node-hazy' : 'node-focused';
+      const hexPerim = 6 * 88;
+      const pct = Math.min(1, globalInfo.avgPct / 100);
+      const dashOffset = hexPerim * (1 - pct);
+
+      // Forma de Escudo Arcano Central dentro de moldura hexagonal
+      const shieldPath = 'M 0 -62 L 52 -36 L 46 20 C 42 46 19 60 0 70 C -19 60 -42 46 -46 20 L -52 -36 Z';
+
+      container.innerHTML = `
+        <g class="node-group ${stateClass}" onclick="selectCore()">
+          <polygon points="${hexPoints(98)}" fill="rgba(14,165,233,0.06)" stroke="rgba(56,189,248,0.28)" stroke-width="1.2" />
+          <path d="${hexPath(88)}" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="5" stroke-linejoin="round" />
+          <path d="${hexPath(88)}" fill="none" stroke="#38bdf8" stroke-width="5.5" stroke-linejoin="round"
+            stroke-dasharray="${hexPerim.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"
+            filter="url(#glow-soft)" />
+          <path d="${shieldPath}" fill="url(#core-grad)"
+            stroke="${isSelected ? '#f5b041' : '#38bdf8'}" stroke-width="${isSelected ? 3.5 : 2.5}"
+            filter="url(#glow-strong)" />
+          <text class="node-label" x="0" y="-25" text-anchor="middle" fill="#7dd3fc" font-size="9" font-weight="700" letter-spacing="2">RANK GLOBAL</text>
+          <text x="0" y="16" text-anchor="middle" fill="#fef3c7" font-family="Cinzel, serif" font-size="40" font-weight="800" filter="url(#glow-soft)">${globalInfo.letter}</text>
+          <text class="node-label" x="0" y="42" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">${globalInfo.avgPct}% PRÓX.</text>
+        </g>
+      `;
+    }
+
+    function renderTrunkNodeMarkup(trunk, x, y, focusActive) {
+      const isSelected = selectedRef.type === 'trunk' && selectedRef.trunkId === trunk.id;
+      const isHazy = !isSelected;
+      const target = getTrunkXpTarget(trunk);
+      const pct = trunk.rankIndex >= 6 ? 1 : Math.min(1, trunk.xp / Math.max(1, target));
+      const r = 42;
+      const perim = 6 * r;
+      const dashOffset = perim * (1 - pct);
+      const ascendReady = canAscendTrunk(trunk);
+      const scaleAttr = isSelected ? ' scale(1.16)' : '';
+
+      return `
+        <g class="node-group ${isSelected ? 'node-focused' : (isHazy ? 'node-hazy' : '')}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})${scaleAttr}" onclick="selectTrunk('${trunk.id}')">
+          <polygon points="${hexPoints(r + 8)}" fill="${trunk.color}" fill-opacity="${isSelected ? 0.24 : 0.08}" />
+          <polygon points="${hexPoints(r)}" fill="#0b1325" stroke="rgba(148,163,184,0.28)" stroke-width="2.8" stroke-linejoin="round" />
+          <path d="${hexPath(r)}" fill="none" stroke="${isSelected ? '#fde047' : trunk.color}" stroke-width="${isSelected ? 4.2 : 3.2}"
+            stroke-linejoin="round" stroke-dasharray="${perim.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"
+            filter="${isSelected ? 'url(#glow-strong)' : 'url(#glow-soft)'}" />
+          <text x="0" y="${isSelected ? -4 : 6}" text-anchor="middle" font-size="${isSelected ? 22 : 24}">${escapeHtml(trunk.icon || '🛡️')}</text>
+          <text class="node-label" x="0" y="14" text-anchor="middle" fill="#f8fafc" font-family="Cinzel, serif" font-size="10.5" font-weight="700">${escapeHtml(trunk.name.toUpperCase())}</text>
+          <text class="node-label" x="0" y="27" text-anchor="middle" fill="${trunk.color}" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">RANK ${RANKS[trunk.rankIndex]}</text>
+          ${ascendReady ? `<polygon points="${hexPoints(10)}" transform="translate(30,-24)" fill="#f5b041" filter="url(#glow-soft)" /><text x="30" y="-20" text-anchor="middle" fill="#020617" font-size="11" font-weight="900">↑</text>` : ''}
+        </g>
+      `;
+    }
+
+    function renderSkillNodeMarkup(trunk, node, x, y, depth, focusActive) {
+      const isSelected = selectedRef.type === 'node' && selectedRef.nodeId === node.id;
+      const isHazy = !isSelected;
+      const rusted = isNodeRusted(node);
+      const r = depth === 2 ? 29 : 24;
+      const unlocked = node.level > 0;
+      const icon = getNodeIcon(node, trunk);
+      const scaleAttr = isSelected ? ' scale(1.18)' : '';
+
+      // 5 quadradinhos de nível abaixo do hexágono (visíveis quando focado)
+      let dots = '';
+      const dotSize = 5;
+      const gap = 2.5;
+      const totalW = 5 * dotSize + 4 * gap;
+      const startX = -totalW / 2;
+      for (let i = 0; i < 5; i++) {
+        const filled = i < node.level;
+        dots += `<rect x="${(startX + i * (dotSize + gap)).toFixed(1)}" y="${r + 19}" width="${dotSize}" height="${dotSize}" rx="1"
+          fill="${filled ? (rusted && i === node.level - 1 ? '#f97316' : trunk.color) : 'rgba(148,163,184,0.22)'}" />`;
+      }
+
+      const labelText = node.name.length > 22 ? node.name.slice(0, 21) + '…' : node.name;
+      const strokeColor = rusted ? '#f97316' : (isSelected ? '#fde047' : (unlocked ? trunk.color : 'rgba(148,163,184,0.4)'));
+
+      return `
+        <g class="node-group ${isSelected ? 'node-focused' : (isHazy ? 'node-hazy' : '')}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})${scaleAttr}" onclick="selectNode('${trunk.id}', '${node.id}')">
+          ${unlocked || isSelected ? `<polygon points="${hexPoints(r + 7)}" fill="${isSelected ? '#f5b041' : trunk.color}" fill-opacity="${isSelected ? 0.2 : (0.08 + node.level * 0.04)}" />` : ''}
+          <polygon points="${hexPoints(r)}" fill="#0a1222" stroke="${strokeColor}"
+            stroke-width="${isSelected ? 3.2 : (unlocked ? 2.2 : 1.4)}" stroke-linejoin="round"
+            ${unlocked || isSelected ? `filter="${isSelected ? 'url(#glow-strong)' : 'url(#glow-soft)'}"` : ''}
+            class="${rusted ? 'rust-pulse' : ''}" />
+          ${rusted ? `<line x1="${-r * 0.55}" y1="${r * 0.55}" x2="${r * 0.55}" y2="${-r * 0.55}" stroke="#f97316" stroke-width="2.2" />` : ''}
+          <text x="0" y="${depth === 2 ? 2 : 1}" text-anchor="middle" font-size="${depth === 2 ? 17 : 14}">${escapeHtml(icon)}</text>
+          <text x="0" y="${depth === 2 ? 16 : 13}" text-anchor="middle" fill="${unlocked ? '#e0f2fe' : '#94a3b8'}" font-family="JetBrains Mono, monospace" font-size="${depth === 2 ? 9.5 : 8.5}" font-weight="700">
+            N${node.level}
+          </text>
+          <g class="node-label">
+            <rect x="${-(Math.min(labelText.length * 3.4 + 10, 90))}" y="${r + 3}" width="${Math.min(labelText.length * 6.8 + 20, 180)}" height="14" rx="5" fill="rgba(2,6,23,0.86)" stroke="${strokeColor}" stroke-opacity="0.45" stroke-width="0.8" />
+            <text x="0" y="${r + 13}" text-anchor="middle" fill="#f8fafc" font-size="${depth === 2 ? 10 : 9.5}" font-weight="600">
+              ${escapeHtml(labelText)}
+            </text>
+            ${dots}
+          </g>
+        </g>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    /* =========================================================================
+       6. CÂMERA (PAN, ZOOM, CENTRALIZAÇÃO SUAVE), BUSCA INSTANTÂNEA E TECLADO
+       ========================================================================= */
+    function cancelCameraAnimation() {
+      if (cameraAnimFrame !== null) {
+        cancelAnimationFrame(cameraAnimFrame);
+        cameraAnimFrame = null;
+      }
+    }
+
+    function applyCameraTransform() {
+      const viewport = document.getElementById('tree-viewport');
+      const cam = document.getElementById('tree-camera');
+      if (!viewport || !cam) return;
+      const cx = viewport.clientWidth / 2 + camera.x;
+      const cy = viewport.clientHeight / 2 + camera.y;
+      cam.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) scale(${camera.scale.toFixed(3)})`);
+    }
+
+    function animateCameraTo(targetX, targetY, targetScale, duration = 340) {
+      cancelCameraAnimation();
+      const startX = camera.x;
+      const startY = camera.y;
+      const startScale = camera.scale;
+      const startTime = performance.now();
+
+      function step(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        const ease = 1 - Math.pow(1 - t, 3);
+        camera.x = startX + (targetX - startX) * ease;
+        camera.y = startY + (targetY - startY) * ease;
+        camera.scale = startScale + (targetScale - startScale) * ease;
+        applyCameraTransform();
+        if (t < 1) {
+          cameraAnimFrame = requestAnimationFrame(step);
+        } else {
+          cameraAnimFrame = null;
+        }
+      }
+      cameraAnimFrame = requestAnimationFrame(step);
+    }
+
+    function focusSelectedNode(instant = false) {
+      const key = getSelectedKey();
+      const target = treeLayoutNodes.find(n => n.key === key) || treeLayoutNodes[0];
+      if (!target) return;
+      const desiredScale = target.type === 'core'
+        ? (window.innerWidth < 640 ? 0.52 : 0.82)
+        : (target.type === 'trunk' ? Math.max(camera.scale, 0.96) : Math.max(camera.scale, 1.08));
+      const clampedScale = Math.min(1.45, desiredScale);
+      const tx = -target.x * clampedScale;
+      const ty = -target.y * clampedScale;
+      if (instant) {
+        cancelCameraAnimation();
+        camera = { x: tx, y: ty, scale: clampedScale };
+        applyCameraTransform();
+      } else {
+        animateCameraTo(tx, ty, clampedScale);
+      }
+    }
+
+    function zoomTree(factor) {
+      cancelCameraAnimation();
+      camera.scale = Math.max(0.28, Math.min(2.4, camera.scale * factor));
+      applyCameraTransform();
+    }
+
+    function resetCamera() {
+      cancelCameraAnimation();
+      camera = { x: 0, y: 0, scale: window.innerWidth < 640 ? 0.52 : 0.82 };
+      applyCameraTransform();
+    }
+
+    function navigateTreeByArrow(dx, dy) {
+      if (!treeLayoutNodes.length) return;
+      const currentKey = getSelectedKey();
+      const cur = treeLayoutNodes.find(n => n.key === currentKey) || treeLayoutNodes[0];
+
+      let best = null;
+      let bestScore = Infinity;
+
+      for (const candidate of treeLayoutNodes) {
+        if (candidate.key === cur.key) continue;
+        const vx = candidate.x - cur.x;
+        const vy = candidate.y - cur.y;
+        const dist = Math.hypot(vx, vy);
+        if (dist < 1) continue;
+        const dot = vx * dx + vy * dy;
+        if (dot <= 12) continue;
+        const cosAngle = dot / dist;
+        if (cosAngle < 0.32) continue;
+
+        const perp = Math.abs(vx * dy - vy * dx);
+        const isDirectNeighbor = (cur.parentKey === candidate.key) || (cur.childKeys && cur.childKeys.includes(candidate.key));
+        const isSameTrunk = cur.trunkId && candidate.trunkId && cur.trunkId === candidate.trunkId;
+        const relationFactor = isDirectNeighbor ? 0.72 : (isSameTrunk ? 0.92 : 1.0);
+        const score = (dist + perp * 1.45) * relationFactor;
+
+        if (score < bestScore) {
+          bestScore = score;
+          best = candidate;
+        }
+      }
+
+      if (!best) return;
+      if (best.type === 'core') selectCore();
+      else if (best.type === 'trunk') selectTrunk(best.trunkId);
+      else selectNode(best.trunkId, best.nodeId);
+    }
+
+    function isTreeTabActive() {
+      const tab = document.getElementById('tab-tree');
+      return tab && !tab.classList.contains('hidden');
+    }
+
+    function isAnyModalOpen() {
+      const ov = document.getElementById('modal-overlay');
+      const cv = document.getElementById('confirm-overlay');
+      const tv = document.getElementById('tutorial-overlay');
+      return (ov && !ov.classList.contains('hidden')) || (cv && !cv.classList.contains('hidden')) || (tv && !tv.classList.contains('hidden'));
+    }
+
+    function setupTreeControls() {
+      const vp = document.getElementById('tree-viewport');
+      if (!vp) return;
+
+      vp.addEventListener('wheel', e => {
+        e.preventDefault();
+        zoomTree(e.deltaY < 0 ? 1.1 : 0.9);
+      }, { passive: false });
+
+      vp.addEventListener('mousedown', e => {
+        if (e.target.closest('.node-group') || e.target.closest('button') || e.target.closest('input')) return;
+        cancelCameraAnimation();
+        isDragging = true;
+        dragStart = { x: e.clientX - camera.x, y: e.clientY - camera.y };
+      });
+      window.addEventListener('mousemove', e => {
+        if (!isDragging) return;
+        camera.x = e.clientX - dragStart.x;
+        camera.y = e.clientY - dragStart.y;
+        applyCameraTransform();
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+
+      // Suporte Touch
+      vp.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1 || e.target.closest('.node-group')) return;
+        cancelCameraAnimation();
+        isDragging = true;
+        dragStart = { x: e.touches[0].clientX - camera.x, y: e.touches[0].clientY - camera.y };
+      }, { passive: true });
+      vp.addEventListener('touchmove', e => {
+        if (!isDragging || e.touches.length !== 1) return;
+        camera.x = e.touches[0].clientX - dragStart.x;
+        camera.y = e.touches[0].clientY - dragStart.y;
+        applyCameraTransform();
+      }, { passive: true });
+      vp.addEventListener('touchend', () => { isDragging = false; });
+
+      window.addEventListener('resize', applyCameraTransform);
+
+      // Teclado Desktop: Setas para navegar + Digitação direta para busca instantânea
+      const searchInput = document.getElementById('node-search-input');
+      if (searchInput) {
+        searchInput.addEventListener('keydown', e => {
+          if (e.key === 'ArrowDown') {
+            if (!searchMatches.length) return;
+            e.preventDefault();
+            searchActiveIndex = (searchActiveIndex + 1) % searchMatches.length;
+            renderSearchResultsList();
+          } else if (e.key === 'ArrowUp') {
+            if (!searchMatches.length) return;
+            e.preventDefault();
+            searchActiveIndex = (searchActiveIndex - 1 + searchMatches.length) % searchMatches.length;
+            renderSearchResultsList();
+          } else if (e.key === 'Enter') {
+            if (!searchMatches.length) return;
+            e.preventDefault();
+            const m = searchMatches[searchActiveIndex] || searchMatches[0];
+            if (m) jumpToSearchResult(m.type, m.trunkId, m.nodeId || '');
+            searchInput.blur();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            searchInput.value = '';
+            handleNodeSearch('');
+            searchInput.blur();
+          }
+        });
+      }
+
+      window.addEventListener('keydown', e => {
+        const tv = document.getElementById('tutorial-overlay');
+        if (tv && !tv.classList.contains('hidden')) {
+          if (e.key === 'Escape') { e.preventDefault(); closeTutorial(true); return; }
+          if (e.key === 'ArrowRight') { e.preventDefault(); nextTutorialStep(); return; }
+          if (e.key === 'ArrowLeft') { e.preventDefault(); prevTutorialStep(); return; }
+          return;
+        }
+        if (isAnyModalOpen()) {
+          if (e.key === 'Escape') closeModal();
+          return;
+        }
+        if (!isTreeTabActive()) return;
+
+        const active = document.activeElement;
+        const isTypingInField = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable);
+        if (isTypingInField) return;
+
+        // Navegação direcional por setas do teclado
+        if (e.key === 'ArrowUp') { e.preventDefault(); navigateTreeByArrow(0, -1); return; }
+        if (e.key === 'ArrowDown') { e.preventDefault(); navigateTreeByArrow(0, 1); return; }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); navigateTreeByArrow(-1, 0); return; }
+        if (e.key === 'ArrowRight') { e.preventDefault(); navigateTreeByArrow(1, 0); return; }
+        if (e.key === 'Escape' || e.key === 'Home') { e.preventDefault(); selectCore(); return; }
+
+        // Digitação automática (sem precisar clicar no campo pesquisar)
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && /[\p{L}\p{N}]/u.test(e.key)) {
+          if (searchInput) {
+            e.preventDefault();
+            searchInput.focus();
+            searchInput.value = e.key;
+            handleNodeSearch(searchInput.value);
+          }
+        }
+      });
+    }
+
+    function renderSearchResultsList() {
+      const box = document.getElementById('node-search-results');
+      if (!box) return;
+      if (!searchMatches.length) {
+        box.innerHTML = '<div class="px-3 py-2 text-xs text-slate-400">Nenhum nó encontrado.</div>';
+      } else {
+        box.innerHTML = searchMatches.slice(0, 10).map((m, idx) => `
+          <button onclick="jumpToSearchResult('${m.type}', '${m.trunkId}', '${m.nodeId || ''}')"
+            class="w-full text-left px-3 py-2 text-xs flex items-center gap-2 text-slate-200 ${idx === searchActiveIndex ? 'bg-sky-500/30 text-white' : 'hover:bg-sky-500/20'}">
+            <span class="shrink-0">${escapeHtml(m.icon || '✨')}</span>
+            <span class="truncate flex-1">${escapeHtml(m.label)}</span>
+            ${idx === searchActiveIndex ? '<span class="text-[10px] text-sky-300 font-mono-num">↵</span>' : ''}
+          </button>
+        `).join('');
+      }
+      box.classList.remove('hidden');
+    }
+
+    function handleNodeSearch(query) {
+      const box = document.getElementById('node-search-results');
+      const q = normalizeSearchText((query || '').trim());
+      if (!q) {
+        searchMatches = [];
+        searchActiveIndex = 0;
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const matches = [];
+      if (normalizeSearchText('Núcleo Central').includes(q)) {
+        matches.push({ type: 'core', trunkId: '', nodeId: '', icon: '🛡️', label: 'Núcleo Central (Rank Global)', color: '#38bdf8' });
+      }
+      state.trunks.forEach(t => {
+        if (normalizeSearchText(t.name).includes(q)) {
+          matches.push({ type: 'trunk', trunkId: t.id, icon: t.icon || '🛡️', label: `${t.name} (Tronco)`, color: t.color });
+        }
+        getAllNodesOfTrunk(t).forEach(n => {
+          if (normalizeSearchText(n.name).includes(q)) {
+            matches.push({ type: 'node', trunkId: t.id, nodeId: n.id, icon: getNodeIcon(n, t), label: `${n.name} — ${t.name} (N${n.level})`, color: t.color });
+          }
+        });
+      });
+
+      searchMatches = matches;
+      searchActiveIndex = 0;
+      renderSearchResultsList();
+    }
+
+    function jumpToSearchResult(type, trunkId, nodeId) {
+      const input = document.getElementById('node-search-input');
+      if (input) {
+        input.value = '';
+        input.blur();
+      }
+      searchMatches = [];
+      searchActiveIndex = 0;
+      document.getElementById('node-search-results').classList.add('hidden');
+      if (type === 'core') selectCore();
+      else if (type === 'trunk') selectTrunk(trunkId);
+      else selectNode(trunkId, nodeId);
+    }
+
+    /* =========================================================================
+       7. INSPETOR LATERAL (NÚCLEO, TRONCO E NÓ DE HABILIDADE)
+       ========================================================================= */
+    function openInspectorMobile() {
+      document.getElementById('inspector-panel').classList.remove('translate-x-full');
+    }
+    function closeInspectorMobile() {
+      document.getElementById('inspector-panel').classList.add('translate-x-full');
+    }
+
+    function updateMobileInspectorButton() {
+      const btn = document.getElementById('mobile-inspector-btn');
+      if (!btn) return;
+      if (selectedRef.type === 'core') {
+        btn.textContent = '🛡️ Inspetor: Núcleo';
+      } else if (selectedRef.type === 'trunk') {
+        const t = findTrunk(selectedRef.trunkId);
+        btn.textContent = t ? `${t.icon || '🛡️'} ${t.name}` : '📋 Inspetor';
+      } else if (selectedRef.type === 'node') {
+        const t = findTrunk(selectedRef.trunkId);
+        const n = t && findNodeInList(t.children, selectedRef.nodeId);
+        btn.textContent = n ? `${getNodeIcon(n, t)} ${n.name}` : '📋 Inspetor';
+      }
+    }
+
+    function selectCore() {
+      const already = selectedRef.type === 'core';
+      selectedRef = { type: 'core', trunkId: null, nodeId: null };
+      renderTree();
+      focusSelectedNode();
+      renderInspector();
+      updateMobileInspectorButton();
+      if (already) openInspectorMobile();
+    }
+
+    function selectTrunk(trunkId) {
+      const already = selectedRef.type === 'trunk' && selectedRef.trunkId === trunkId;
+      selectedRef = { type: 'trunk', trunkId, nodeId: null };
+      renderTree();
+      focusSelectedNode();
+      renderInspector();
+      updateMobileInspectorButton();
+      if (already) openInspectorMobile();
+    }
+
+    function selectNode(trunkId, nodeId) {
+      const already = selectedRef.type === 'node' && selectedRef.trunkId === trunkId && selectedRef.nodeId === nodeId;
+      selectedRef = { type: 'node', trunkId, nodeId };
+      renderTree();
+      focusSelectedNode();
+      renderInspector();
+      updateMobileInspectorButton();
+      if (already) openInspectorMobile();
+    }
+
+    function renderInspector() {
+      const titleEl = document.getElementById('inspector-title');
+      const bodyEl = document.getElementById('inspector-content');
+
+      if (selectedRef.type === 'core') {
+        const g = getGlobalRankInfo();
+        titleEl.textContent = '🛡️ Núcleo Central (Status Global)';
+        bodyEl.innerHTML = `
+          <div class="holo-card rounded-xl p-4 text-center space-y-2">
+            <div class="text-xs uppercase tracking-widest text-sky-400">Rank Global Atual</div>
+            <div class="font-rpg text-5xl font-extrabold text-amber-300">${g.letter}</div>
+            <div class="text-xs text-slate-400">Escala: F • E • D • C • B • A • S</div>
+            ${g.lockedBy ? `<div class="text-xs text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5">🔒 Travado pelo elo mais fraco: <strong>${escapeHtml(g.lockedBy)}</strong></div>` : ''}
+          </div>
+          <div class="space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Troncos Ativos (${state.trunks.length})</div>
+            ${state.trunks.length === 0 ? '<p class="text-xs text-slate-400">Nenhum tronco criado. Use a aba ⚙️ Configurar para adicionar.</p>' : state.trunks.map(t => {
+              const target = getTrunkXpTarget(t);
+              const pct = t.rankIndex >= 6 ? 100 : Math.min(100, Math.round((t.xp / Math.max(1, target)) * 100));
+              return `
+                <div onclick="selectTrunk('${t.id}')" class="holo-card rounded-xl p-3 cursor-pointer space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-slate-100">${t.icon} ${escapeHtml(t.name)} <span class="text-xs text-slate-400">(Peso ${t.weight}x)</span></span>
+                    <span class="font-rpg font-bold text-sm" style="color:${t.color}">Rank ${RANKS[t.rankIndex]}</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full" style="width:${pct}%; background:${t.color}"></div>
+                  </div>
+                  <div class="flex justify-between text-[11px] font-mono-num text-slate-400">
+                    <span>${t.rankIndex >= 6 ? 'MÁXIMO' : `${t.xp} / ${target} XP`}</span>
+                    <span>${t.masteryPoints} PM</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      if (selectedRef.type === 'trunk') {
+        const trunk = findTrunk(selectedRef.trunkId);
+        if (!trunk) return selectCore();
+        const target = getTrunkXpTarget(trunk);
+        const gate = checkAscensionGate(trunk);
+        const canAscend = canAscendTrunk(trunk);
+        const pct = trunk.rankIndex >= 6 ? 100 : Math.min(100, Math.round((trunk.xp / Math.max(1, target)) * 100));
+
+        titleEl.textContent = `${trunk.icon} Tronco: ${trunk.name}`;
+        bodyEl.innerHTML = `
+          <div class="holo-card rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs text-slate-400">Patente do Tronco</div>
+                <div class="font-rpg text-3xl font-bold" style="color:${trunk.color}">RANK ${RANKS[trunk.rankIndex]}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs text-slate-400">Peso Hierárquico</div>
+                <div class="font-mono-num text-lg font-bold text-slate-100">${trunk.weight}x</div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-mono-num mb-1">
+                <span class="text-slate-300">Barra de XP</span>
+                <span style="color:${trunk.color}">${trunk.rankIndex >= 6 ? 'RANK S (MÁX)' : `${trunk.xp} / ${target} XP`}</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full transition-all" style="width:${pct}%; background:${trunk.color}"></div>
+              </div>
+            </div>
+            <div class="text-xs bg-slate-900/70 rounded-lg p-2.5 border border-slate-700/60 space-y-1">
+              <div class="text-slate-400">Portão de Ascensão (${RANKS[trunk.rankIndex]} → ${RANKS[Math.min(6, trunk.rankIndex + 1)]}):</div>
+              <div class="${gate.met ? 'text-emerald-300' : 'text-amber-300'} font-semibold">
+                ${gate.met ? '✅ Cumprido' : '🔒 Pendente'}: ${gate.label} (${gate.current}/${gate.needed})
+              </div>
+            </div>
+            ${trunk.rankIndex < 6 ? `
+              <button onclick="ascendTrunk('${trunk.id}')" ${canAscend ? '' : 'disabled'} class="w-full btn-gold py-2 rounded-xl text-xs font-bold uppercase tracking-wider">
+                ${canAscend ? `⬆️ Ascender para Rank ${RANKS[trunk.rankIndex + 1]} (Zerar XP)` : (trunk.xp >= target ? 'Aguardando Portão de Ascensão' : 'Acumule XP e cumpra o Portão')}
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="openNodeModal('${trunk.id}', null)" class="flex-1 btn-holo py-2 rounded-xl text-xs font-semibold">+ Novo Ramo Filho</button>
+            <button onclick="openTrunkModal('${trunk.id}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Editar</button>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ramos Diretos (${trunk.children.length})</div>
+            ${trunk.children.length === 0 ? '<p class="text-xs text-slate-400">Nenhum ramo ainda. Clique em "+ Novo Ramo Filho".</p>' : trunk.children.map(c => `
+              <div onclick="selectNode('${trunk.id}', '${c.id}')" class="holo-card rounded-lg px-3 py-2 cursor-pointer flex items-center justify-between text-xs">
+                <span class="text-slate-100 font-medium">${escapeHtml(getNodeIcon(c, trunk))} ${escapeHtml(c.name)}</span>
+                <span class="font-mono-num text-sky-300">N${c.level} • ${c.children.length} sub</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      if (selectedRef.type === 'node') {
+        const trunk = findTrunk(selectedRef.trunkId);
+        if (!trunk) return selectCore();
+        const node = findNodeInList(trunk.children, selectedRef.nodeId);
+        if (!node) return selectTrunk(trunk.id);
+
+        const rusted = isNodeRusted(node);
+        const nextLevel = node.level + 1;
+        const neededLogs = getNeededLogsForNode(node);
+        const canValidate = node.level < 5 && node.consistencyCount >= neededLogs && !rusted;
+        const nextReward = nextLevel * trunk.weight * 10;
+        const nodeIcon = getNodeIcon(node, trunk);
+
+        titleEl.textContent = `${nodeIcon} ${node.name}`;
+        bodyEl.innerHTML = `
+          <div class="holo-card rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs px-2 py-0.5 rounded-full border" style="color:${trunk.color}; border-color:${trunk.color}66; background:${trunk.color}18">${trunk.icon} ${escapeHtml(trunk.name)}</span>
+              <span class="font-mono-num text-xs text-slate-400">Unidade: <strong class="text-slate-200">${escapeHtml(node.unit)}</strong></span>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div class="font-rpg text-2xl font-bold text-slate-100">Nível ${node.level} <span class="text-sm text-slate-400">/ 5</span></div>
+              <div class="flex gap-1">
+                ${[1,2,3,4,5].map(i => `<span class="w-4 h-4 rounded-sm border ${i <= node.level ? '' : 'border-slate-600 bg-slate-900'}" style="${i <= node.level ? `background:${rusted && i === node.level ? '#f97316' : trunk.color}; border-color:${trunk.color}` : ''}"></span>`).join('')}
+              </div>
+            </div>
+
+            ${rusted ? `
+              <div class="bg-orange-500/15 border border-orange-400/50 rounded-xl p-3 space-y-2">
+                <div class="text-xs font-bold text-orange-300">⚠️ Nível Enferrujado (&gt;30 dias sem registro)</div>
+                <p class="text-[11px] text-orange-100/80">Revalide a Prova de Competência do Nível ${node.level} para remover a ferrugem (sem gerar novos pontos).</p>
+                <button onclick="revalidateRust('${trunk.id}', '${node.id}')" class="w-full py-1.5 rounded-lg bg-orange-500/30 hover:bg-orange-500/50 border border-orange-400 text-orange-100 text-xs font-semibold">
+                  🔧 Revalidar Prova (Remover Ferrugem)
+                </button>
+              </div>
+            ` : ''}
+
+            ${node.level < 5 ? `
+              <div class="space-y-1.5 pt-1">
+                <div class="flex items-center justify-between text-xs gap-2">
+                  <span class="text-slate-300 font-semibold">Chave 1: Lastro para N${nextLevel}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono-num text-sky-300">${node.consistencyCount} / ${neededLogs}</span>
+                    <button onclick="adjustNodeThreshold('${trunk.id}', '${node.id}', -1)" title="Diminuir sessões necessárias" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center leading-none">−</button>
+                    <button onclick="adjustNodeThreshold('${trunk.id}', '${node.id}', 1)" title="Aumentar sessões necessárias" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center leading-none">+</button>
+                  </div>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full bg-sky-400 transition-all" style="width:${Math.min(100, Math.round((node.consistencyCount / Math.max(1, neededLogs)) * 100))}%"></div>
+                </div>
+                <button onclick="logNodeSession('${trunk.id}', '${node.id}')" class="w-full btn-holo py-2 rounded-xl text-xs font-semibold mt-1">
+                  + Registrar Sessão Mensurável (+1 Lastro)
+                </button>
+              </div>
+
+              <div class="bg-slate-900/75 border border-slate-700/70 rounded-xl p-3 space-y-2">
+                <div class="text-xs font-semibold text-amber-300">Chave 2: Prova de Competência (N${nextLevel})</div>
+                <p class="text-xs text-slate-300">${escapeHtml((node.criteria && node.criteria[node.level]) || 'Defina uma meta objetiva ao editar este nó.')}</p>
+                <button onclick="validateNodeLevelUp('${trunk.id}', '${node.id}')" ${canValidate ? '' : 'disabled'} class="w-full btn-gold py-2 rounded-xl text-xs font-bold">
+                  🏆 Validar Prova N${nextLevel} (+${nextReward} pts / XP / PM)
+                </button>
+              </div>
+            ` : `<div class="text-xs text-emerald-300 font-semibold bg-emerald-500/10 border border-emerald-400/30 rounded-xl p-3 text-center">🏆 Maestria Máxima (Nível 5) Alcançada!</div>`}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="openNodeModal('${trunk.id}', '${node.id}')" class="btn-holo py-2 rounded-xl text-xs font-semibold">+ Sub-ramo Filho</button>
+            <button onclick="openEditNodeModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Nó</button>
+            ${node.level >= 1 && !rusted ? `<button onclick="simulateRust('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-slate-800/70 hover:bg-orange-500/20 border border-slate-700 text-[11px] text-orange-300">🧪 Simular Ferrugem</button>` : '<div></div>'}
+            <button onclick="confirmDeleteNode('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] text-rose-300">🗑️ Excluir Nó</button>
+          </div>
+
+          ${node.children && node.children.length ? `
+            <div class="space-y-1.5">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sub-ramos (${node.children.length})</div>
+              ${node.children.map(c => `
+                <div onclick="selectNode('${trunk.id}', '${c.id}')" class="holo-card rounded-lg px-3 py-2 cursor-pointer flex items-center justify-between text-xs">
+                  <span class="text-slate-100">${escapeHtml(getNodeIcon(c, trunk))} ${escapeHtml(c.name)}</span>
+                  <span class="font-mono-num text-sky-300">N${c.level}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        `;
+      }
+    }
+
+    function adjustNodeThreshold(trunkId, nodeId, delta) {
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      if (!node || node.level >= 5) return;
+      const thresholds = getNodeThresholds(node);
+      thresholds[node.level] = Math.max(1, thresholds[node.level] + delta);
+      node.thresholds = thresholds;
+      saveState();
+      renderInspector();
+    }
+
+    /* =========================================================================
+       8. AÇÕES DE PROGRESSÃO (LASTRO, PROVA, FERRUGEM, ASCENSÃO)
+       ========================================================================= */
+    function logNodeSession(trunkId, nodeId) {
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      if (!node) return;
+      node.consistencyCount += 1;
+      node.lastLogDate = todayISO();
+      saveState();
+      refreshAll();
+      showToast(`Sessão registrada em ${node.name} (${node.consistencyCount} registros).`, 'sky');
+    }
+
+    function validateNodeLevelUp(trunkId, nodeId) {
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      if (!node || node.level >= 5) return;
+      const needed = getNeededLogsForNode(node);
+      if (node.consistencyCount < needed) return;
+
+      node.level += 1;
+      node.consistencyCount = 0;
+      node.lastLogDate = todayISO();
+
+      const reward = node.level * trunk.weight * 10;
+      state.wallet += reward;
+      trunk.masteryPoints += reward;
+      trunk.xp += reward;
+
+      saveState();
+      refreshAll();
+      showToast(`🏆 ${node.name} subiu para Nível ${node.level}! +${reward} pts, XP e PM.`, 'gold');
+    }
+
+    function simulateRust(trunkId, nodeId) {
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      if (!node || node.level < 1) return;
+      const oldDate = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000);
+      node.lastLogDate = oldDate.toISOString().slice(0, 10);
+      saveState();
+      refreshAll();
+      showToast(`Ferrugem simulada em ${node.name} (>30 dias inativo).`, 'warn');
+    }
+
+    function revalidateRust(trunkId, nodeId) {
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      if (!node) return;
+      node.lastLogDate = todayISO();
+      saveState();
+      refreshAll();
+      showToast(`Prova revalidada! Ferrugem removida de ${node.name} (0 pts extras).`, 'sky');
+    }
+
+    function ascendTrunk(trunkId) {
+      const trunk = findTrunk(trunkId);
+      if (!trunk || !canAscendTrunk(trunk)) return;
+      trunk.rankIndex += 1;
+      trunk.xp = 0;
+      saveState();
+      refreshAll();
+      showToast(`⚔️ ${trunk.name} ascendeu para RANK ${RANKS[trunk.rankIndex]}! Barra de XP zerada.`, 'gold');
+    }
+
+    /* =========================================================================
+       9. ABA CHECK-IN DIÁRIO (ECONOMIA & DECAIMENTO DE XP)
+       ========================================================================= */
+    function getTaskDecayInfo(task) {
+      const trunk = findTrunk(task.trunkId);
+      if (!trunk) return { xp: 0, label: 'Sem tronco', pct: 0 };
+      const diff = task.grade - trunk.rankIndex;
+      if (diff >= 0) return { xp: 2 * trunk.weight, label: '100% XP', pct: 100 };
+      if (diff === -1) return { xp: 1 * trunk.weight, label: '50% XP (Decaimento)', pct: 50 };
+      return { xp: 0, label: '0% XP (Manutenção)', pct: 0 };
+    }
+
+    function renderCheckin() {
+      const today = todayISO();
+      if (state.dailyDamageDate !== today) {
+        state.dailyDamageDate = today;
+        state.dailyDamageToday = 0;
+      }
+
+      document.getElementById('checkin-date-label').textContent = today;
+      document.getElementById('checkin-daily-damage').textContent = state.dailyDamageToday;
+
+      const frozenReason = state.frozenDays[today];
+      const frozenBanner = document.getElementById('frozen-banner');
+      if (frozenReason) {
+        frozenBanner.classList.remove('hidden');
+        document.getElementById('frozen-reason-text').textContent = `Motivo: ${frozenReason}`;
+      } else {
+        frozenBanner.classList.add('hidden');
+      }
+
+      const container = document.getElementById('checkin-tasks-container');
+      if (!state.tasks.length) {
+        container.innerHTML = `<div class="holo-panel rounded-2xl p-8 text-center text-slate-400 text-sm">Nenhuma tarefa diária cadastrada. Clique em <strong>"+ Nova Tarefa Diária"</strong> para começar.</div>`;
+        return;
+      }
+
+      const groups = ['anchor', 'focus', 'boost'];
+      container.innerHTML = groups.map(catKey => {
+        const cat = TASK_CATEGORIES[catKey];
+        const list = state.tasks.filter(t => t.category === catKey);
+        if (!list.length) return '';
+        return `
+          <div class="holo-panel rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg border ${cat.badge}">${cat.label} (+${cat.win} / -${cat.lose} pts)</span>
+              <span class="text-xs text-slate-400">${list.length} tarefa(s)</span>
+            </div>
+            <div class="space-y-2">
+              ${list.map(task => {
+                const trunk = findTrunk(task.trunkId);
+                const decay = getTaskDecayInfo(task);
+                const log = task.logs && task.logs[today];
+                const done = log && log.status === 'done';
+                const failed = log && log.status === 'failed';
+                return `
+                  <div class="holo-card rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 ${done ? 'border-emerald-500/50 bg-emerald-950/20' : (failed ? 'border-rose-500/50 bg-rose-950/20' : '')}">
+                    <div class="space-y-0.5 min-w-[200px] flex-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-semibold text-sm text-slate-100">${escapeHtml(task.title)}</span>
+                        ${trunk ? `<span class="text-[11px] px-2 py-0.5 rounded-full" style="background:${trunk.color}22; color:${trunk.color}">${trunk.icon} ${escapeHtml(trunk.name)}</span>` : ''}
+                        <span class="text-[11px] font-mono-num px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">Grau ${RANKS[task.grade]}</span>
+                      </div>
+                      <div class="text-xs text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5">
+                        <span>Meta: <strong class="text-slate-200">${escapeHtml(task.targetValue)} ${escapeHtml(task.unit)}</strong></span>
+                        <span>Rank XP: <strong class="${decay.xp > 0 ? 'text-amber-300' : 'text-slate-500'}">+${decay.xp} XP (${decay.label})</strong></span>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      ${done ? `<span class="text-xs font-bold text-emerald-300 px-2.5 py-1 rounded-lg bg-emerald-500/15">✅ Cumprida</span>` :
+                        failed ? `<span class="text-xs font-bold text-rose-300 px-2.5 py-1 rounded-lg bg-rose-500/15">❌ Falhada</span>` : `
+                        <button onclick="completeTask('${task.id}')" ${frozenReason ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-semibold disabled:opacity-40">✅ Cumprir</button>
+                        <button onclick="failTask('${task.id}')" ${frozenReason ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-semibold disabled:opacity-40">❌ Falhar</button>
+                      `}
+                      <button onclick="deleteTask('${task.id}')" title="Excluir tarefa" class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-rose-300 text-xs">🗑️</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function completeTask(taskId) {
+      const today = todayISO();
+      if (state.frozenDays[today]) return;
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      if (!task.logs) task.logs = {};
+      if (task.logs[today]) return;
+
+      const cat = TASK_CATEGORIES[task.category];
+      const decay = getTaskDecayInfo(task);
+      const trunk = findTrunk(task.trunkId);
+
+      task.logs[today] = { status: 'done', date: today };
+      state.wallet += cat.win;
+
+      if (trunk) {
+        trunk.xp += decay.xp;
+        if (task.nodeId) {
+          const node = findNodeInList(trunk.children, task.nodeId);
+          if (node) {
+            node.consistencyCount += 1;
+            node.lastLogDate = today;
+          }
+        }
+      }
+
+      saveState();
+      refreshAll();
+      showToast(`✅ ${task.title}: +${cat.win} pts na Carteira e +${decay.xp} XP de Rank!`, 'sky');
+    }
+
+    function failTask(taskId) {
+      const today = todayISO();
+      if (state.frozenDays[today]) return;
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      if (!task.logs) task.logs = {};
+      if (task.logs[today]) return;
+
+      const cat = TASK_CATEGORIES[task.category];
+      const remainingCap = Math.max(0, 25 - state.dailyDamageToday);
+      const actualLoss = Math.min(cat.lose, remainingCap);
+
+      task.logs[today] = { status: 'failed', date: today, loss: actualLoss };
+      state.dailyDamageToday += actualLoss;
+      state.weeklyLosses += actualLoss;
+      state.wallet = Math.max(0, state.wallet - actualLoss);
+
+      saveState();
+      refreshAll();
+      showToast(`❌ ${task.title}: -${actualLoss} pts (Teto diário: ${state.dailyDamageToday}/25).`, 'warn');
+    }
+
+    function deleteTask(taskId) {
+      state.tasks = state.tasks.filter(t => t.id !== taskId);
+      saveState();
+      refreshAll();
+    }
+
+    function openFreezeModal() {
+      openModal('❄️ Modo Força Maior (Congelar Dia)', `
+        <p class="text-xs text-slate-300">Doença, emergência familiar ou imprevisto real congelam o dia de hoje (0 ganhos, 0 perdas) sem gerar punições.</p>
+        <input id="freeze-reason-input" type="text" placeholder="Justificativa objetiva..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100" />
+        <button onclick="confirmFreezeToday()" class="w-full btn-holo py-2 rounded-xl text-xs font-semibold">Congelar Dia de Hoje</button>
+      `);
+    }
+
+    function confirmFreezeToday() {
+      const reason = document.getElementById('freeze-reason-input').value.trim() || 'Força maior registrada';
+      state.frozenDays[todayISO()] = reason;
+      saveState();
+      closeModal();
+      refreshAll();
+      showToast('❄️ Dia congelado com sucesso.', 'sky');
+    }
+
+    function unfreezeToday() {
+      delete state.frozenDays[todayISO()];
+      saveState();
+      refreshAll();
+    }
+
+    /* =========================================================================
+       10. ABA FECHAMENTO DE DOMINGO (DADO 1D6 E ZONAS DE PUNIÇÃO)
+       ========================================================================= */
+    let currentSundayRoll = null;
+
+    function renderSunday() {
+      const losses = state.weeklyLosses;
+      let zone = { name: 'Zona Verde', color: 'text-emerald-300', border: 'border-emerald-400/40', desc: 'Excelente controle semanal! Nenhuma punição aplicada.' };
+      let punishmentText = '';
+
+      if (losses >= 80) {
+        zone = { name: 'Zona Crítica (80+ pts)', color: 'text-rose-400', border: 'border-rose-500/50', desc: 'Contrato Financeiro ativado.' };
+        punishmentText = state.punishments.critical;
+      } else if (losses >= 46) {
+        zone = { name: 'Zona Vermelha (46–79 pts)', color: 'text-orange-400', border: 'border-orange-500/50', desc: 'Custo de Resposta + Sobrecorreção.' };
+        punishmentText = state.punishments.red;
+      } else if (losses >= 21) {
+        zone = { name: 'Zona Amarela (21–45 pts)', color: 'text-amber-300', border: 'border-amber-400/40', desc: 'Custo de Resposta ativado.' };
+        punishmentText = state.punishments.yellow;
+      }
+
+      const eligibleDice = losses < 15;
+      document.getElementById('sunday-zone-card').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-700/60 pb-4">
+          <div>
+            <div class="text-xs text-slate-400">Perdas Acumuladas na Semana</div>
+            <div class="font-mono-num text-3xl font-bold text-slate-100">${losses} pts</div>
+          </div>
+          <div class="px-4 py-2 rounded-xl border ${zone.border} bg-slate-900/70 text-right">
+            <div class="font-rpg text-base font-bold ${zone.color}">${zone.name}</div>
+            <div class="text-xs text-slate-400">${zone.desc}</div>
+          </div>
+        </div>
+
+        ${punishmentText ? `
+          <div class="rounded-xl bg-rose-950/30 border border-rose-500/40 p-4 space-y-1">
+            <div class="text-xs font-bold uppercase tracking-wider text-rose-300">Punição Pré-Contratada:</div>
+            <p class="text-sm text-slate-100">${escapeHtml(punishmentText)}</p>
+          </div>
+        ` : ''}
+
+        ${eligibleDice ? `
+          <div class="rounded-xl bg-amber-500/10 border border-amber-400/40 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-amber-300">🎲 Bônus de Consistência Disponível (&lt; 15 perdas)</div>
+              <div class="text-xs text-slate-300">Role 1d6 × 5 pts (+5 a +30 pts extras na Carteira).</div>
+            </div>
+            <div class="flex items-center gap-3">
+              ${currentSundayRoll ? `<span class="font-mono-num text-lg font-bold text-amber-200">🎲 ${currentSundayRoll.die} → +${currentSundayRoll.bonus} pts!</span>` : `
+                <button onclick="rollSundayDice()" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">🎲 Rolar Dado 1d6</button>
+              `}
+            </div>
+          </div>
+        ` : ''}
+
+        <button onclick="concludeSundayClosing('${zone.name}')" class="w-full btn-holo py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider">
+          Concluir Fechamento e Zerar Perdas da Semana
+        </button>
+      `;
+
+      const histEl = document.getElementById('sunday-history-list');
+      if (!state.sundayHistory.length) {
+        histEl.innerHTML = '<p class="text-slate-500">Nenhum fechamento registrado ainda.</p>';
+      } else {
+        histEl.innerHTML = state.sundayHistory.slice(0, 10).map(h => `
+          <div class="flex items-center justify-between bg-slate-900/60 rounded-lg px-3 py-2 border border-slate-800">
+            <span><strong class="font-mono-num text-sky-300">${h.date}</strong> • ${escapeHtml(h.zone)} (${h.losses} perdas)</span>
+            <span class="text-amber-300 font-mono-num">${h.bonus ? `+${h.bonus} pts bônus` : 'Encerrado'}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function rollSundayDice() {
+      const die = Math.floor(Math.random() * 6) + 1;
+      const bonus = die * 5;
+      currentSundayRoll = { die, bonus };
+      state.wallet += bonus;
+      saveState();
+      refreshAll();
+      showToast(`🎲 Você rolou ${die}! +${bonus} pts creditados na Carteira.`, 'gold');
+    }
+
+    function concludeSundayClosing(zoneName) {
+      state.sundayHistory.unshift({
+        date: todayISO(),
+        losses: state.weeklyLosses,
+        zone: zoneName,
+        bonus: currentSundayRoll ? currentSundayRoll.bonus : 0
+      });
+      state.weeklyLosses = 0;
+      currentSundayRoll = null;
+      saveState();
+      refreshAll();
+      showToast('⚖️ Fechamento concluído! Contador semanal zerado.', 'sky');
+    }
+
+    /* =========================================================================
+       11. ABA LOJA & CONTRATOS
+       ========================================================================= */
+    function renderShop() {
+      document.getElementById('shop-wallet').textContent = `${state.wallet} pts`;
+      document.getElementById('punish-yellow').value = state.punishments.yellow || '';
+      document.getElementById('punish-red').value = state.punishments.red || '';
+      document.getElementById('punish-critical').value = state.punishments.critical || '';
+
+      const tiers = [
+        { key: 'micro', label: 'Micro (30–40 pts)', color: 'text-sky-300' },
+        { key: 'meso', label: 'Meso (130–160 pts)', color: 'text-amber-300' },
+        { key: 'macro', label: 'Macro (600–900 pts)', color: 'text-purple-300' }
+      ];
+
+      document.getElementById('shop-rewards-grid').innerHTML = tiers.map(t => {
+        const items = state.rewards.filter(r => r.tier === t.key);
+        return `
+          <div class="holo-panel rounded-2xl p-4 space-y-3">
+            <h3 class="font-rpg text-sm font-bold ${t.color}">${t.label}</h3>
+            <div class="space-y-2">
+              ${items.length === 0 ? '<p class="text-xs text-slate-500">Sem itens nesta faixa.</p>' : items.map(r => `
+                <div class="holo-card rounded-xl p-3 space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-xs font-medium text-slate-100">${escapeHtml(r.title)}</span>
+                    <button onclick="deleteReward('${r.id}')" class="text-slate-500 hover:text-rose-400 text-xs">✕</button>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono-num text-xs font-bold text-emerald-300">${r.cost} pts</span>
+                    <button onclick="redeemReward('${r.id}')" ${state.wallet >= r.cost ? '' : 'disabled'} class="btn-gold px-2.5 py-1 rounded-lg text-[11px] font-bold">Resgatar</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const histEl = document.getElementById('shop-history-list');
+      if (!state.rewardHistory.length) {
+        histEl.innerHTML = '<p class="text-slate-500">Nenhum resgate realizado ainda.</p>';
+      } else {
+        histEl.innerHTML = state.rewardHistory.slice(0, 12).map(h => `
+          <div class="flex justify-between bg-slate-900/60 rounded-lg px-3 py-1.5 border border-slate-800">
+            <span><strong class="font-mono-num text-slate-400">${h.date}</strong> • ${escapeHtml(h.title)}</span>
+            <span class="font-mono-num text-rose-300">-${h.cost} pts</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function redeemReward(id) {
+      const r = state.rewards.find(x => x.id === id);
+      if (!r || state.wallet < r.cost) return;
+      state.wallet = Math.max(0, state.wallet - r.cost);
+      state.rewardHistory.unshift({ date: todayISO(), title: r.title, cost: r.cost });
+      saveState();
+      refreshAll();
+      showToast(`🎁 Recompensa resgatada: ${r.title} (-${r.cost} pts).`, 'gold');
+    }
+
+    function deleteReward(id) {
+      state.rewards = state.rewards.filter(r => r.id !== id);
+      saveState();
+      renderShop();
+    }
+
+    function savePunishments() {
+      state.punishments = {
+        yellow: document.getElementById('punish-yellow').value.trim(),
+        red: document.getElementById('punish-red').value.trim(),
+        critical: document.getElementById('punish-critical').value.trim()
+      };
+      saveState();
+      showToast('📜 Contratos de punição salvos.', 'sky');
+    }
+
+    /* =========================================================================
+       12. ABA CONFIGURAR (TRONCOS, HIERARQUIA & BACKUP JSON)
+       ========================================================================= */
+    function renderConfig() {
+      document.getElementById('cfg-weakest-lock').checked = !!state.settings.weakestLinkLock;
+      document.getElementById('cfg-weighted-hierarchy').checked = !!state.settings.weightedHierarchy;
+
+      const listEl = document.getElementById('config-trunks-list');
+      if (!state.trunks.length) {
+        listEl.innerHTML = '<div class="col-span-full text-xs text-slate-400 p-4 text-center border border-dashed border-slate-700 rounded-xl">Nenhum tronco cadastrado. Clique em "+ Adicionar Tronco".</div>';
+        return;
+      }
+
+      listEl.innerHTML = state.trunks.map(t => `
+        <div class="holo-card rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full" style="background:${t.color}"></span>
+              <span class="font-rpg font-bold text-sm text-slate-100">${t.icon} ${escapeHtml(t.name)}</span>
+            </div>
+            <span class="font-mono-num text-xs text-sky-300">Peso ${t.weight}x</span>
+          </div>
+          <div class="text-xs text-slate-400">Rank ${RANKS[t.rankIndex]} • ${getAllNodesOfTrunk(t).length} nós • ${t.masteryPoints} PM</div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="openTrunkModal('${t.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Editar</button>
+            <button onclick="confirmAction('Excluir tronco ${escapeHtml(t.name)}?', 'Todos os ramos e sub-ramos deste tronco serão removidos.', () => deleteTrunk('${t.id}'))" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-xs text-rose-300">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleWeakestLock(val) {
+      state.settings.weakestLinkLock = val;
+      saveState();
+      refreshAll();
+    }
+
+    function toggleWeightedHierarchy(val) {
+      state.settings.weightedHierarchy = val;
+      saveState();
+      refreshAll();
+    }
+
+    function deleteTrunk(trunkId) {
+      state.trunks = state.trunks.filter(t => t.id !== trunkId);
+      state.tasks = state.tasks.filter(t => t.trunkId !== trunkId);
+      if (selectedRef.trunkId === trunkId) selectedRef = { type: 'core', trunkId: null, nodeId: null };
+      saveState();
+      refreshAll();
+      showToast('Tronco removido.', 'warn');
+    }
+
+    function restoreDefaultPreset() {
+      state = createDefaultPreset();
+      selectedRef = { type: 'core', trunkId: null, nodeId: null };
+      saveState();
+      refreshAll();
+      showToast('✨ Preset Alma / Mente / Corpo restaurado!', 'gold');
+    }
+
+    function startEmptyTree() {
+      state = createEmptyState();
+      selectedRef = { type: 'core', trunkId: null, nodeId: null };
+      saveState();
+      refreshAll();
+      showToast('🗑️ Árvore limpa! Adicione seus troncos em ⚙️ Configurar.', 'sky');
+    }
+
+    function exportJSON() {
+      const json = JSON.stringify(state, null, 2);
+      const filename = `aegis_backup_${todayISO()}.json`;
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveBackup === 'function') {
+        window.AndroidBridge.saveBackup(filename, json);
+        return;
+      }
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('⬇️ Backup JSON exportado.', 'sky');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.trunks)) throw new Error('Formato inválido');
+          state = parsed;
+          saveState();
+          refreshAll();
+          showToast('⬆️ Backup importado com sucesso!', 'gold');
+        } catch (err) {
+          showToast('Erro ao importar JSON: arquivo inválido.', 'warn');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================================
+       13. MODAIS DE CRIAÇÃO / EDIÇÃO (TRONCO, NÓ, TAREFA, RECOMPENSA)
+       ========================================================================= */
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      const ov = document.getElementById('modal-overlay');
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+    }
+
+    function closeModal() {
+      const ov = document.getElementById('modal-overlay');
+      ov.classList.add('hidden');
+      ov.classList.remove('flex');
+    }
+
+    let pendingConfirmFn = null;
+    function confirmAction(title, message, onConfirm) {
+      pendingConfirmFn = onConfirm;
+      openModal(title, `
+        <p class="text-xs text-slate-300">${message}</p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-300">Cancelar</button>
+          <button onclick="executePendingConfirm()" class="px-3 py-1.5 rounded-lg bg-rose-500/30 border border-rose-400 text-xs text-rose-100 font-semibold">Confirmar</button>
+        </div>
+      `);
+    }
+    function executePendingConfirm() {
+      const fn = pendingConfirmFn;
+      pendingConfirmFn = null;
+      closeModal();
+      if (fn) fn();
+    }
+
+    function openTrunkModal(editId = null) {
+      const t = editId ? findTrunk(editId) : null;
+      openModal(t ? `Editar Tronco: ${t.name}` : 'Novo Tronco', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nome do Tronco</label>
+            <input id="m-trunk-name" value="${t ? escapeHtml(t.name) : ''}" placeholder="Ex.: Finanças, Família, Artes..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Ícone (Emoji)</label>
+              <input id="m-trunk-icon" value="${t ? escapeHtml(t.icon) : '🛡️'}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100 text-center" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Peso (1–10)</label>
+              <input id="m-trunk-weight" type="number" min="1" max="10" value="${t ? t.weight : 1}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Cor</label>
+              <input id="m-trunk-color" type="color" value="${t ? t.color : '#a78bfa'}" class="w-full h-9 rounded-xl bg-slate-900 border border-slate-700 p-1 cursor-pointer" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400">Escolha rápida de ícone:</label>
+            ${renderIconPicker('m-trunk-icon')}
+          </div>
+          <button onclick="saveTrunkModal('${editId || ''}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Salvar Tronco</button>
+        </div>
+      `);
+    }
+
+    function saveTrunkModal(editId) {
+      const name = document.getElementById('m-trunk-name').value.trim();
+      if (!name) return showToast('Digite um nome para o tronco.', 'warn');
+      const icon = document.getElementById('m-trunk-icon').value.trim() || '🛡️';
+      const weight = Math.max(1, Math.min(10, parseInt(document.getElementById('m-trunk-weight').value, 10) || 1));
+      const color = document.getElementById('m-trunk-color').value || '#38bdf8';
+
+      if (editId) {
+        const t = findTrunk(editId);
+        if (t) { t.name = name; t.icon = icon; t.weight = weight; t.color = color; }
+      } else {
+        state.trunks.push({ id: uid('trunk'), name, icon, weight, color, rankIndex: 0, xp: 0, masteryPoints: 0, children: [] });
+      }
+      saveState();
+      closeModal();
+      refreshAll();
+    }
+
+    function openNodeModal(trunkId, parentNodeId) {
+      const trunk = findTrunk(trunkId);
+      const defaultIcon = (trunk && trunk.icon) ? trunk.icon : '✨';
+      openModal('Novo Ramo / Habilidade', `
+        <div class="space-y-3">
+          <div class="grid grid-cols-4 gap-2">
+            <div class="col-span-3">
+              <label class="block text-xs text-slate-400 mb-1">Nome da Habilidade</label>
+              <input id="m-node-name" placeholder="Ex.: Estudo de Latim, Barras Fixas..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Ícone</label>
+              <input id="m-node-icon" value="${escapeHtml(defaultIcon)}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100 text-center" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400">Escolha rápida de ícone:</label>
+            ${renderIconPicker('m-node-icon')}
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Unidade 100% Mensurável</label>
+            <input id="m-node-unit" value="sessões" placeholder="min, km, kg, terços, Sim/Não..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs text-sky-300 font-semibold mb-1">Sessões necessárias (Lastro) por Nível:</label>
+            <div class="grid grid-cols-5 gap-1.5">
+              ${LEVEL_THRESHOLDS.map((val, i) => `
+                <div>
+                  <label class="block text-[10px] text-slate-400 text-center mb-0.5">N${i + 1}</label>
+                  <input id="m-node-th-${i}" type="number" min="1" value="${val}" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-100 text-center font-mono-num" />
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <button onclick="saveNewNode('${trunkId}', '${parentNodeId || ''}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Adicionar à Árvore</button>
+        </div>
+      `);
+    }
+
+    function saveNewNode(trunkId, parentNodeId) {
+      const name = document.getElementById('m-node-name').value.trim();
+      if (!name) return showToast('Digite o nome do nó.', 'warn');
+      const icon = document.getElementById('m-node-icon').value.trim() || '✨';
+      const unit = document.getElementById('m-node-unit').value.trim() || 'sessões';
+      const thresholds = [0,1,2,3,4].map(i => Math.max(1, parseInt(document.getElementById(`m-node-th-${i}`).value, 10) || LEVEL_THRESHOLDS[i]));
+      const trunk = findTrunk(trunkId);
+      if (!trunk) return;
+      const newNode = makeNode(name, unit, null, [], icon, thresholds);
+      if (parentNodeId) {
+        const parent = findNodeInList(trunk.children, parentNodeId);
+        if (parent) parent.children.push(newNode);
+      } else {
+        trunk.children.push(newNode);
+      }
+      saveState();
+      closeModal();
+      selectNode(trunkId, newNode.id);
+      showToast(`Nó "${name}" adicionado!`, 'sky');
+    }
+
+    function openEditNodeModal(trunkId, nodeId) {
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      if (!node) return;
+      const crits = node.criteria || ['', '', '', '', ''];
+      const thresholds = getNodeThresholds(node);
+      const icon = getNodeIcon(node, trunk);
+      openModal(`Editar: ${node.name}`, `
+        <div class="space-y-2.5 max-h-[75vh] overflow-y-auto pr-1">
+          <div class="grid grid-cols-4 gap-2">
+            <div class="col-span-3">
+              <label class="block text-xs text-slate-400 mb-1">Nome</label>
+              <input id="e-node-name" value="${escapeHtml(node.name)}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Ícone</label>
+              <input id="e-node-icon" value="${escapeHtml(icon)}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100 text-center" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400">Escolha rápida de ícone:</label>
+            ${renderIconPicker('e-node-icon')}
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Unidade Mensurável</label>
+            <input id="e-node-unit" value="${escapeHtml(node.unit)}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-sky-300 mb-1">Sessões necessárias (Lastro) para subir de nível:</label>
+            <div class="grid grid-cols-5 gap-1.5">
+              ${thresholds.map((val, i) => `
+                <div>
+                  <label class="block text-[10px] text-slate-400 text-center mb-0.5">N${i + 1}</label>
+                  <input id="e-node-th-${i}" type="number" min="1" value="${val}" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-100 text-center font-mono-num" />
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="text-xs font-semibold text-amber-300 pt-1">Critérios das Provas de Competência (N1 a N5):</div>
+          ${[0,1,2,3,4].map(i => `
+            <input id="e-crit-${i}" value="${escapeHtml(crits[i] || '')}" placeholder="Critério N${i + 1}" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-200" />
+          `).join('')}
+          <button onclick="saveEditNode('${trunkId}', '${nodeId}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold mt-2">Salvar Alterações</button>
+        </div>
+      `);
+    }
+
+    function saveEditNode(trunkId, nodeId) {
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      if (!node) return;
+      node.name = document.getElementById('e-node-name').value.trim() || node.name;
+      node.icon = document.getElementById('e-node-icon').value.trim() || getNodeIcon(node, trunk);
+      node.unit = document.getElementById('e-node-unit').value.trim() || node.unit;
+      node.thresholds = [0,1,2,3,4].map(i => Math.max(1, parseInt(document.getElementById(`e-node-th-${i}`).value, 10) || LEVEL_THRESHOLDS[i]));
+      node.criteria = [0,1,2,3,4].map(i => document.getElementById(`e-crit-${i}`).value.trim());
+      saveState();
+      closeModal();
+      refreshAll();
+    }
+
+    function confirmDeleteNode(trunkId, nodeId) {
+      confirmAction('Excluir este nó?', 'Todos os sub-ramos filhos deste nó também serão removidos.', () => {
+        const trunk = findTrunk(trunkId);
+        const found = trunk && findNodeAndParent(trunk, nodeId);
+        if (found) {
+          found.list.splice(found.index, 1);
+          selectedRef = { type: 'trunk', trunkId, nodeId: null };
+          saveState();
+          refreshAll();
+          focusSelectedNode();
+          showToast('Nó excluído.', 'warn');
+        }
+      });
+    }
+
+    function openNewTaskModal() {
+      if (!state.trunks.length) return showToast('Crie ao menos um tronco antes de adicionar tarefas.', 'warn');
+      openModal('Nova Tarefa Diária', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Descrição Mensurável</label>
+            <input id="t-title" placeholder="Ex.: 20 min de Dual N-Back + Memória" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Tronco</label>
+              <select id="t-trunk" onchange="populateTaskNodes(this.value)" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                ${state.trunks.map(t => `<option value="${t.id}">${t.icon} ${escapeHtml(t.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Nó Vinculado (opcional)</label>
+              <select id="t-node" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100"></select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Categoria</label>
+              <select id="t-cat" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                <option value="anchor">Âncora (+5 / -10)</option>
+                <option value="focus" selected>Bloco de Foco (+10 / -10)</option>
+                <option value="boost">Superação (+15 / 0)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Grau de Exigência</label>
+              <select id="t-grade" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                ${RANKS.map((r, i) => `<option value="${i}">Rank ${r}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Meta Numérica</label>
+              <input id="t-target" value="1" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Unidade</label>
+              <input id="t-unit" value="min" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+          </div>
+          <button onclick="saveNewTask()" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Criar Tarefa</button>
+        </div>
+      `);
+      populateTaskNodes(state.trunks[0].id);
+    }
+
+    function populateTaskNodes(trunkId) {
+      const sel = document.getElementById('t-node');
+      const trunk = findTrunk(trunkId);
+      if (!sel || !trunk) return;
+      const nodes = getAllNodesOfTrunk(trunk);
+      sel.innerHTML = `<option value="">(Nenhum nó específico)</option>` + nodes.map(n => `<option value="${n.id}">${escapeHtml(n.name)}</option>`).join('');
+    }
+
+    function saveNewTask() {
+      const title = document.getElementById('t-title').value.trim();
+      if (!title) return showToast('Digite a descrição da tarefa.', 'warn');
+      state.tasks.push({
+        id: uid('task'),
+        title,
+        trunkId: document.getElementById('t-trunk').value,
+        nodeId: document.getElementById('t-node').value || null,
+        category: document.getElementById('t-cat').value,
+        grade: parseInt(document.getElementById('t-grade').value, 10) || 0,
+        targetValue: document.getElementById('t-target').value.trim() || '1',
+        unit: document.getElementById('t-unit').value.trim() || 'Sim/Não',
+        logs: {}
+      });
+      saveState();
+      closeModal();
+      refreshAll();
+    }
+
+    function openNewRewardModal() {
+      openModal('Nova Recompensa', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Descrição</label>
+            <input id="r-title" placeholder="Ex.: Ir à cafeteria especial..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Faixa</label>
+              <select id="r-tier" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                <option value="micro">Micro (30–40)</option>
+                <option value="meso">Meso (130–160)</option>
+                <option value="macro">Macro (600–900)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Custo (pts)</label>
+              <input id="r-cost" type="number" min="1" value="35" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+          </div>
+          <button onclick="saveNewReward()" class="w-full btn-gold py-2 rounded-xl text-xs font-bold">Adicionar à Loja</button>
+        </div>
+      `);
+    }
+
+    function saveNewReward() {
+      const title = document.getElementById('r-title').value.trim();
+      const cost = Math.max(1, parseInt(document.getElementById('r-cost').value, 10) || 35);
+      if (!title) return showToast('Digite o nome da recompensa.', 'warn');
+      state.rewards.push({ id: uid('rew'), title, tier: document.getElementById('r-tier').value, cost });
+      saveState();
+      closeModal();
+      renderShop();
+    }
+
+    /* =========================================================================
+       14. NAVEGAÇÃO, HUD E INICIALIZAÇÃO
+       ========================================================================= */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+      if (tabName === 'tree') {
+        renderTree();
+        renderInspector();
+      } else if (tabName === 'checkin') renderCheckin();
+      else if (tabName === 'sunday') renderSunday();
+      else if (tabName === 'shop') renderShop();
+      else if (tabName === 'config') renderConfig();
+    }
+
+    function updateHud() {
+      const g = getGlobalRankInfo();
+      document.getElementById('hud-global-rank').textContent = g.letter;
+      document.getElementById('hud-wallet').textContent = state.wallet;
+      document.getElementById('hud-weekly-losses').textContent = state.weeklyLosses;
+    }
+
+    function refreshAll() {
+      updateHud();
+      renderTree();
+      renderInspector();
+      renderCheckin();
+      renderSunday();
+      renderShop();
+      renderConfig();
+    }
+
+    function showToast(msg, type = 'sky') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        sky: 'border-sky-400/60 bg-slate-900/95 text-sky-100',
+        gold: 'border-amber-400/70 bg-amber-950/90 text-amber-100',
+        warn: 'border-rose-400/70 bg-rose-950/90 text-rose-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl transition-all ${colors[type] || colors.sky}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
+
+    /* =========================================================================
+       15. TUTORIAL INTERATIVO GUIADO (BASEADO NO MANUAL DO AEGIS)
+       ========================================================================= */
+    const TUTORIAL_SEEN_KEY = 'aegis_tutorial_seen_v1';
+    let tutorialStepIndex = 0;
+    let tutorialSpotlightEl = null;
+
+    const TUTORIAL_STEPS = [
+      {
+        short: 'Princípios',
+        title: '🛡️ Bem-vindo ao AEGIS — Os 3 Princípios',
+        centered: true,
+        spotlight: null,
+        onEnter: () => {
+          closeInspectorMobile();
+          switchTab('tree');
+          selectedRef = { type: 'core', trunkId: null, nodeId: null };
+          renderTree();
+          focusSelectedNode(true);
+          renderInspector();
+          updateMobileInspectorButton();
+        },
+        body: `
+          <p class="text-slate-200">
+            O <strong class="text-amber-300">AEGIS</strong> é um sistema de desenvolvimento pessoal que combina uma <strong>árvore de habilidades radial</strong> (inspirada na Árvore de Escudos de <em>Tate no Yuusha</em>), um <strong>ranking de patentes de F a S</strong> e um <strong>motor de economia comportamental</strong> baseado em evidências da psicologia cognitiva.
+          </p>
+          <p class="text-[11px] uppercase tracking-wider text-sky-400 font-semibold pt-1">Antes de usar cada tela, domine os 3 princípios:</p>
+          <div class="space-y-2">
+            <div class="holo-card rounded-xl p-3">
+              <div class="font-semibold text-sky-200">📏 1. Regra do 100% Mensurável</div>
+              <p class="text-slate-300 mt-1">O sistema recusa métricas subjetivas (como "nível de foco" ou "qualidade da meditação"). Tudo o que entra precisa ser <strong>contagem</strong> (terços, páginas, repetições), <strong>tempo cronometrado</strong> (minutos, horas), <strong>marca objetiva</strong> (kg, km, litros) ou <strong>checklist binário (Sim/Não)</strong>.</p>
+              <p class="text-[11px] text-sky-300/90 mt-1"><em>Intenção:</em> eliminar o autoengano e impedir que você "inflacione" seu progresso em dias de empolgação ou se subestime em dias difíceis.</p>
+            </div>
+            <div class="holo-card rounded-xl p-3">
+              <div class="font-semibold text-amber-200">⚖️ 2. Separação entre Manutenção e Evolução</div>
+              <p class="text-slate-300 mt-1">O app mantém contas distintas para a <strong>Carteira de Recompensas</strong> (sustenta a rotina diária), os <strong>Pontos de Maestria (PM)</strong> (placar histórico permanente) e o <strong>XP de Rank</strong> (mede o avanço real para níveis mais difíceis).</p>
+              <p class="text-[11px] text-amber-300/90 mt-1"><em>Intenção:</em> permitir que hábitos já dominados continuem mantendo sua disciplina sem gerar a ilusão de que você está evoluindo para a maestria.</p>
+            </div>
+            <div class="holo-card rounded-xl p-3">
+              <div class="font-semibold text-emerald-200">🧩 3. Arquitetura Modular</div>
+              <p class="text-slate-300 mt-1">Embora o modelo padrão venha com <strong>Alma (peso 4x)</strong>, <strong>Mente (peso 2x)</strong> e <strong>Corpo (peso 1x)</strong>, você define livremente quantos troncos quer, seus pesos, ícones, ramos e sub-ramos.</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        short: '1. Árvore',
+        title: '🌳 1. A Árvore Circular (Tela Principal)',
+        centered: false,
+        spotlight: '#tree-viewport',
+        onEnter: () => {
+          closeInspectorMobile();
+          switchTab('tree');
+          selectedRef = { type: 'core', trunkId: null, nodeId: null };
+          renderTree();
+          focusSelectedNode();
+          renderInspector();
+          updateMobileInspectorButton();
+        },
+        body: `
+          <p>A tela principal funciona como o <strong>mapa vivo da sua evolução</strong>, organizado em anéis concêntricos que se expandem do centro para fora:</p>
+          <div class="space-y-2">
+            <div class="holo-card rounded-xl p-2.5">
+              <strong class="text-amber-300">Escudo Central (Rank Global):</strong> exibe sua patente geral (<strong>F a S</strong>) cercada pelo progresso médio dos seus troncos rumo à próxima patente — ativando o <em>Efeito Gradiente de Meta</em> para leitura instantânea sem poluição visual.
+            </div>
+            <div class="holo-card rounded-xl p-2.5">
+              <strong class="text-sky-300">Troncos Radiais (Primeiro Anel):</strong> orbitam ao redor do escudo central (ex.: Alma, Mente, Corpo), exibindo ícone, patente individual (F a S), borda de progresso de XP e o indicador de ascensão (<strong class="text-amber-300">↑</strong>) quando prontos para subir de letra.
+            </div>
+            <div class="holo-card rounded-xl p-2.5">
+              <strong class="text-emerald-300">Ramos e Sub-ramos (Anéis Externos):</strong> cada hexágono mostra seu ícone personalizável, o nível atual (<strong>N0 a N5</strong>) e os 5 quadradinhos abaixo. Nós em N0 ficam apagados; em N1+ acendem na cor do tronco; se enferrujarem (&gt;30 dias inativos), brilham em <strong class="text-orange-300">laranja</strong>.
+            </div>
+            <div class="bg-sky-500/10 border border-sky-400/30 rounded-xl p-2.5 text-[12px]">
+              <strong class="text-sky-200">Navegação no celular:</strong> toque <strong>1 vez</strong> em qualquer hexágono para <strong>centralizá-lo automaticamente</strong> enquanto os demais ficam nebulosos (mantendo os ícones visíveis). Toque uma <strong>2ª vez</strong> (ou no botão <strong>📋 Inspetor</strong>) para abrir detalhes e editar. Arraste o fundo para mover e use <strong>+ / − / 🎯 Centro</strong> para zoom.
+            </div>
+          </div>
+        `
+      },
+      {
+        short: '2. Inspetor',
+        title: '🔍 2. O Painel Inspetor e a Evolução dos Nós',
+        centered: false,
+        spotlight: '#inspector-panel',
+        onEnter: () => {
+          switchTab('tree');
+          const t = state.trunks[0];
+          const n = t && t.children && t.children[0];
+          if (t && n) {
+            selectedRef = { type: 'node', trunkId: t.id, nodeId: n.id };
+          } else if (t) {
+            selectedRef = { type: 'trunk', trunkId: t.id, nodeId: null };
+          }
+          renderTree();
+          focusSelectedNode();
+          renderInspector();
+          updateMobileInspectorButton();
+          openInspectorMobile();
+        },
+        body: `
+          <p>Clicar no Escudo Central, em um Tronco ou em qualquer Nó abre o <strong>Painel Inspetor</strong> à direita. É ali que a árvore cresce e é auditada.</p>
+          <div class="holo-card rounded-xl p-3 space-y-1.5">
+            <div class="font-semibold text-amber-300">🔑 Regra da Dupla Chave (Subir de N0 → N5)</div>
+            <p>Você não pode apenas "achar que melhorou" nem pagar pontos. O sistema exige <strong>duas chaves simultâneas</strong>:</p>
+            <ul class="list-disc pl-4 space-y-1 text-slate-300">
+              <li><strong>Chave 1 — Lastro de Constância:</strong> quantidade mínima de sessões/dias mensuráveis registrados no nó (você pode ajustar livremente pelos botões <code>− / +</code> ou em <em>✏️ Editar Nó</em>).</li>
+              <li><strong>Chave 2 — Prova de Competência:</strong> meta objetiva definida por você para aquele nível (ex.: <em>correr 5 km sem parar</em>, <em>cumprir 30 dias limpos</em>). Ao fechar o Lastro, o botão <strong>Validar Prova</strong> é liberado.</li>
+            </ul>
+            <p class="text-[11px] text-sky-300/90"><em>Intenção:</em> combater a sorte isolada (passar sem ter criado hábito) e a repetição vazia (acumular dias sem elevar o padrão).</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="holo-card rounded-xl p-2.5">
+              <strong class="text-emerald-300">🏆 Pontos de Conquista:</strong><br/>
+              Fórmula: <code>Nível × (10 × Peso)</code>. No padrão 4:2:1:<br/>
+              • Corpo (1x): +10 a +50<br/>
+              • Mente (2x): +20 a +100<br/>
+              • Alma (4x): +40 a +200<br/>
+              <span class="text-[11px] text-slate-400">Entra 100% na Carteira, PM e XP.</span>
+            </div>
+            <div class="holo-card rounded-xl p-2.5">
+              <strong class="text-orange-300">⚠️ Regra da Ferrugem (&gt;30 dias):</strong><br/>
+              Se um nó N1+ ficar mais de 30 dias sem registro, ele enferruja. Revalidar a Prova restaura o nível <strong>sem gerar novos pontos</strong> — impedindo "farmar" pontos deixando o hábito cair.
+            </div>
+          </div>
+        `
+      },
+      {
+        short: '3. Ranking',
+        title: '🏅 3. Ranking (F a S) e "Efeito Padre Pio"',
+        centered: false,
+        spotlight: '#inspector-panel',
+        onEnter: () => {
+          switchTab('tree');
+          const t = state.trunks[0];
+          if (t) {
+            selectedRef = { type: 'trunk', trunkId: t.id, nodeId: null };
+          }
+          renderTree();
+          focusSelectedNode();
+          renderInspector();
+          updateMobileInspectorButton();
+          openInspectorMobile();
+        },
+        body: `
+          <p>Todos os troncos iniciam no <strong>Rank F (0 XP)</strong> e sobem na escala <strong>F → E → D → C → B → A → S</strong>.</p>
+          <div class="holo-card rounded-xl p-2.5 space-y-1">
+            <strong class="text-amber-300">Barra que Zera &amp; Portão de Ascensão:</strong>
+            <p class="text-slate-300">Cada tronco tem metas crescentes de XP proporcionais ao peso. Ao bater 100% <strong>e</strong> cumprir o <strong>Portão de Ascensão</strong> (ter X nós em determinado nível), você ascende de letra e a barra zera em 0 para o novo patamar.</p>
+          </div>
+          <div class="holo-card rounded-xl p-2.5 space-y-1.5">
+            <strong class="text-sky-300">Regra do Decaimento de XP ("Efeito Padre Pio" — Prática Deliberada):</strong>
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr class="text-left text-slate-400 border-b border-slate-700">
+                    <th class="py-1 pr-2">Tarefa vs. Rank do Tronco</th>
+                    <th class="py-1 pr-2">XP no Rank</th>
+                    <th class="py-1 pr-2">Carteira</th>
+                    <th class="py-1">Papel</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/80 text-slate-200">
+                  <tr><td class="py-1 pr-2">Mesmo grau ou acima</td><td class="py-1 pr-2 text-emerald-300 font-bold">100%</td><td class="py-1 pr-2">100%</td><td class="py-1">Crescimento real</td></tr>
+                  <tr><td class="py-1 pr-2">1 grau abaixo</td><td class="py-1 pr-2 text-amber-300 font-bold">50%</td><td class="py-1 pr-2">100%</td><td class="py-1">Confortável</td></tr>
+                  <tr><td class="py-1 pr-2">2+ graus abaixo</td><td class="py-1 pr-2 text-slate-400 font-bold">0%</td><td class="py-1 pr-2">100%</td><td class="py-1">Só manutenção</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="holo-card rounded-xl p-2.5 text-[12px]">
+            <strong class="text-amber-200">Cálculo do Rank Global:</strong> combina <strong>Hierarquia Ponderada</strong> (média ponderada pelo peso dos troncos) com a <strong>Trava do Elo Mais Fraco</strong> (o Rank Global nunca passa de <strong>1 letra acima</strong> do seu tronco mais baixo — impedindo negligenciar um pilar inteiro).
+          </div>
+        `
+      },
+      {
+        short: '4. Check-in',
+        title: '✅ 4. Check-in Diário (O Motor da Rotina)',
+        centered: false,
+        spotlight: '#tab-checkin',
+        onEnter: () => {
+          closeInspectorMobile();
+          switchTab('checkin');
+        },
+        body: `
+          <p>Aqui você passa <strong>2 minutos por noite</strong> marcando o que foi cumprido ou falhado com valores 100% mensuráveis.</p>
+          <div class="holo-card rounded-xl p-2.5">
+            <div class="font-semibold text-sky-300 mb-1.5">Três Níveis de Tarefa (Aversão à Perda calibrada):</div>
+            <table class="w-full text-[11px] border-collapse">
+              <thead>
+                <tr class="text-left text-slate-400 border-b border-slate-700">
+                  <th class="py-1 pr-2">Categoria</th>
+                  <th class="py-1 pr-2">Cumprir</th>
+                  <th class="py-1 pr-2">Falhar</th>
+                  <th class="py-1">Função na Rotina</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 text-slate-200">
+                <tr><td class="py-1 pr-2 font-semibold text-sky-300">Âncora</td><td class="py-1 pr-2 text-emerald-300">+5 pts</td><td class="py-1 pr-2 text-rose-300">-10 pts</td><td class="py-1">Inegociáveis curtas (identidade diária)</td></tr>
+                <tr><td class="py-1 pr-2 font-semibold text-amber-300">Bloco de Foco</td><td class="py-1 pr-2 text-emerald-300">+10 pts</td><td class="py-1 pr-2 text-rose-300">-10 pts</td><td class="py-1">Blocos centrais de 20–60 min</td></tr>
+                <tr><td class="py-1 pr-2 font-semibold text-emerald-300">Superação</td><td class="py-1 pr-2 text-emerald-300">+15 pts</td><td class="py-1 pr-2 text-slate-400">0 pts</td><td class="py-1">Bônus voluntário sem punição</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="holo-card rounded-xl p-2.5 space-y-1">
+            <div class="font-semibold text-amber-200">🛡️ Travas de Proteção Psicológica:</div>
+            <ul class="list-disc pl-4 space-y-1 text-slate-300">
+              <li><strong>Duas Contas Separadas:</strong> a Carteira nunca fica negativa (piso 0), mas o <em>Contador de Perdas da Semana</em> registra todas as falhas de segunda a domingo.</li>
+              <li><strong>Teto de Dano Diário (-25 pts):</strong> neutraliza o efeito <em>"já que estraguei tudo"</em> para um dia ruim não derrubar a semana inteira.</li>
+              <li><strong>Modo Força Maior (Congelar Dia):</strong> em doença ou emergência real, congela o dia em 0 ganhos / 0 perdas mediante justificativa.</li>
+            </ul>
+          </div>
+        `
+      },
+      {
+        short: '5. Domingo',
+        title: '⚖️ 5. Fechamento de Domingo (Consolidação)',
+        centered: false,
+        spotlight: '#tab-sunday',
+        onEnter: () => {
+          closeInspectorMobile();
+          switchTab('sunday');
+        },
+        body: `
+          <p>Na noite de domingo, o app avalia o <strong>Contador de Perdas da Semana</strong>, aplica o bônus ou consequência correspondente e zera o contador para a segunda-feira:</p>
+          <div class="holo-card rounded-xl p-2.5 overflow-x-auto">
+            <table class="w-full text-[11px] border-collapse">
+              <thead>
+                <tr class="text-left text-slate-400 border-b border-slate-700">
+                  <th class="py-1 pr-2">Zona</th>
+                  <th class="py-1 pr-2">Perdas</th>
+                  <th class="py-1">O que o App Aciona</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/80 text-slate-200">
+                <tr>
+                  <td class="py-1.5 pr-2 font-bold text-emerald-300">Verde</td>
+                  <td class="py-1.5 pr-2 font-mono-num">0–20</td>
+                  <td class="py-1.5">Sem punição. Se <strong>&lt; 15 pts</strong>, libera o <strong>Dado (1d6 × 5)</strong> para ganhar +5 a +30 pts extras (<em>Recompensa Variável</em>).</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 pr-2 font-bold text-amber-300">Amarela</td>
+                  <td class="py-1.5 pr-2 font-mono-num">21–45</td>
+                  <td class="py-1.5"><strong>Custo de Resposta:</strong> retirada de 1 conforto pré-definido (punição negativa calibrada).</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 pr-2 font-bold text-rose-300">Vermelha</td>
+                  <td class="py-1.5 pr-2 font-mono-num">46–79</td>
+                  <td class="py-1.5"><strong>Custo de Resposta + Sobrecorreção:</strong> tarefa reparadora focada no tronco negligenciado.</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 pr-2 font-bold text-red-400">Crítica</td>
+                  <td class="py-1.5 pr-2 font-mono-num">80+</td>
+                  <td class="py-1.5"><strong>Contrato Financeiro:</strong> multa pré-combinada com destinatário definido (<em>Contrato de Compromisso</em>).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5">
+            <strong>Trava de Pré-Compromisso:</strong> defina suas punições <em>antes</em> da semana começar — nunca no calor da culpa ou da preguiça no domingo à noite.
+          </p>
+        `
+      },
+      {
+        short: '6. Loja',
+        title: '🛒 6. Loja de Recompensas e Contratos',
+        centered: false,
+        spotlight: '#tab-shop',
+        onEnter: () => {
+          closeInspectorMobile();
+          switchTab('shop');
+        },
+        body: `
+          <p>Aqui você cadastra suas recompensas reais em três faixas e configura antecipadamente os contratos de punição de cada zona:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="holo-card rounded-xl p-2.5">
+              <div class="font-bold text-sky-300">Micro (30–40 pts)</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">Pequenos prazeres a cada 1–2 dias (vence o desconto hiperbólico).</p>
+            </div>
+            <div class="holo-card rounded-xl p-2.5">
+              <div class="font-bold text-amber-300">Meso (130–160 pts)</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">Conquistas semanais (livro, passeio, bloco de lazer sem culpa).</p>
+            </div>
+            <div class="holo-card rounded-xl p-2.5">
+              <div class="font-bold text-emerald-300">Macro (600–900 pts)</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">Marcos mensais ou bimestrais de maior valor.</p>
+            </div>
+          </div>
+          <div class="holo-card rounded-xl p-3 space-y-1.5">
+            <div class="font-semibold text-amber-300">✨ Duas Regras de Ouro ao criar sua Loja:</div>
+            <ol class="list-decimal pl-4 space-y-1 text-slate-300">
+              <li><strong>Não sabote um pilar com o prêmio de outro:</strong> evite comida ultraprocessada como prêmio do Corpo, ou rolagem infinita como prêmio de estudo.</li>
+              <li><strong>Evite o Efeito de Superjustificação:</strong> nunca resgate um prêmio logo após rezar ou estudar como "pagamento direto". Resgate sempre no fim do dia ou no fim de semana, como fruto da fidelidade ao plano geral.</li>
+            </ol>
+          </div>
+        `
+      },
+      {
+        short: '7–8. Rotina',
+        title: '⚙️ 7–8. Configurar, Backup & Rotina Sugerida',
+        centered: false,
+        spotlight: '#tab-config',
+        onEnter: () => {
+          closeInspectorMobile();
+          switchTab('config');
+        },
+        body: `
+          <div class="holo-card rounded-xl p-2.5 space-y-1">
+            <div class="font-semibold text-sky-300">Personalização Total &amp; Backup JSON:</div>
+            <p class="text-slate-300">Adicione ou remova troncos (ex.: Finanças, Ofício, Família), personalize nome, ícone, cor e peso, ative/desative a <strong>Hierarquia Ponderada</strong> e a <strong>Trava do Elo Mais Fraco</strong>, e use <strong>Exportar / Importar JSON</strong> para guardar cópias de segurança ou transferir seu progresso.</p>
+          </div>
+          <div class="holo-card rounded-xl p-3 space-y-1.5 border-amber-400/35">
+            <div class="font-semibold text-amber-300">🗓️ Rotina Sugerida (Para Não Virar Burocracia):</div>
+            <p class="text-[11px] text-slate-400">Um bom sistema precisa consumir menos tempo sendo preenchido do que sendo vivido:</p>
+            <ol class="list-decimal pl-4 space-y-1 text-slate-200">
+              <li><strong>Configuração inicial (1 vez, ~15 min):</strong> ajuste troncos e pesos em <em>Configurar</em>, crie 3 a 6 tarefas mensuráveis (graus F–S), monte sua <em>Loja</em> e feche os <em>Contratos de Punição</em>.</li>
+              <li><strong>Todo dia à noite (2 a 3 min):</strong> abra o <em>Check-in Diário</em>, registre o que cumpriu com valores reais e lance sessões nos nós da Árvore (ou acione <em>Força Maior</em> se necessário).</li>
+              <li><strong>Todo domingo à noite (5 min):</strong> faça o <em>Fechamento de Domingo</em>, role o dado 1d6 se ficou &lt; 15 perdas, confira Provas de Competência / Portões de Ascensão e resgate prêmios da Carteira.</li>
+              <li><strong>Uma vez por mês (10 min):</strong> revise nós próximos da ferrugem, adicione novos sub-ramos e exporte um backup JSON.</li>
+            </ol>
+          </div>
+        `
+      }
+    ];
+
+    function clearTutorialSpotlight() {
+      if (tutorialSpotlightEl) {
+        tutorialSpotlightEl.classList.remove('tutorial-spotlight');
+        tutorialSpotlightEl = null;
+      }
+    }
+
+    function renderTutorialStep() {
+      const overlay = document.getElementById('tutorial-overlay');
+      const card = document.getElementById('tutorial-card');
+      const badge = document.getElementById('tutorial-badge');
+      const title = document.getElementById('tutorial-title');
+      const chapters = document.getElementById('tutorial-chapters');
+      const body = document.getElementById('tutorial-body');
+      const prevBtn = document.getElementById('tutorial-prev');
+      const nextBtn = document.getElementById('tutorial-next');
+      const dots = document.getElementById('tutorial-progress-dots');
+      if (!overlay || !card) return;
+
+      const step = TUTORIAL_STEPS[tutorialStepIndex];
+      clearTutorialSpotlight();
+
+      if (typeof step.onEnter === 'function') {
+        step.onEnter();
+      }
+
+      if (step.centered) {
+        overlay.className = 'fixed inset-0 z-50 p-3 sm:p-5 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm';
+        card.className = 'pointer-events-auto holo-panel rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl border border-amber-400/50 flex flex-col max-h-[86vh]';
+      } else {
+        overlay.className = 'fixed inset-0 z-50 p-3 sm:p-5 flex items-end justify-start pointer-events-none';
+        card.className = 'pointer-events-auto holo-panel rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl border border-amber-400/50 flex flex-col max-h-[56vh] sm:max-h-[62vh] bg-slate-950/95';
+      }
+
+      if (step.spotlight) {
+        const el = document.querySelector(step.spotlight);
+        if (el) {
+          el.classList.add('tutorial-spotlight');
+          tutorialSpotlightEl = el;
+        }
+      }
+
+      badge.textContent = `${tutorialStepIndex + 1} / ${TUTORIAL_STEPS.length}`;
+      title.textContent = step.title;
+      body.innerHTML = step.body;
+      body.scrollTop = 0;
+
+      chapters.innerHTML = TUTORIAL_STEPS.map((s, idx) => `
+        <button type="button" onclick="goToTutorialStep(${idx})"
+          class="px-2 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors ${idx === tutorialStepIndex ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/70'}">
+          ${escapeHtml(s.short)}
+        </button>
+      `).join('');
+
+      dots.innerHTML = TUTORIAL_STEPS.map((_, idx) => `
+        <button type="button" onclick="goToTutorialStep(${idx})" aria-label="Passo ${idx + 1}"
+          class="h-2 rounded-full transition-all ${idx === tutorialStepIndex ? 'w-5 bg-amber-400' : 'w-2 bg-slate-600 hover:bg-slate-400'}"></button>
+      `).join('');
+
+      prevBtn.disabled = tutorialStepIndex === 0;
+      nextBtn.textContent = tutorialStepIndex === TUTORIAL_STEPS.length - 1 ? '✅ Concluir Tutorial' : 'Próximo →';
+    }
+
+    function openTutorial(startIndex = 0) {
+      tutorialStepIndex = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, startIndex));
+      renderTutorialStep();
+    }
+
+    function goToTutorialStep(idx) {
+      tutorialStepIndex = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, idx));
+      renderTutorialStep();
+    }
+
+    function nextTutorialStep() {
+      if (tutorialStepIndex >= TUTORIAL_STEPS.length - 1) {
+        closeTutorial(true);
+        showToast('📖 Tutorial concluído! Reabra quando quiser no botão 📖 Tutorial.', 'gold');
+        return;
+      }
+      tutorialStepIndex += 1;
+      renderTutorialStep();
+    }
+
+    function prevTutorialStep() {
+      if (tutorialStepIndex <= 0) return;
+      tutorialStepIndex -= 1;
+      renderTutorialStep();
+    }
+
+    function closeTutorial(markSeen = true) {
+      clearTutorialSpotlight();
+      const overlay = document.getElementById('tutorial-overlay');
+      if (overlay) {
+        overlay.classList.add('hidden');
+      }
+      if (markSeen) {
+        try { localStorage.setItem(TUTORIAL_SEEN_KEY, '1'); } catch (e) {}
+      }
+      closeInspectorMobile();
+      switchTab('tree');
+      selectedRef = { type: 'core', trunkId: null, nodeId: null };
+      renderTree();
+      focusSelectedNode();
+      renderInspector();
+      updateMobileInspectorButton();
+    }
+
+    window.onload = function () {
+      loadState();
+      setupTreeControls();
+      resetCamera();
+      refreshAll();
+      updateMobileInspectorButton();
+      try {
+        if (!localStorage.getItem(TUTORIAL_SEEN_KEY)) {
+          setTimeout(() => openTutorial(0), 250);
+        }
+      } catch (e) {}
+    };
+  </script>
+</body>
+</html>
