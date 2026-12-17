@@ -3211,7 +3211,14 @@
                 </div>
                 ${taskDecay ? `<div class="text-[11px] ${taskDecay.diff > 0 ? 'text-emerald-300' : 'text-slate-400'}">Recompensa: <strong>+${taskDecay.walletPts} pts</strong> • <strong>+${taskDecay.xp} XP</strong> (${taskDecay.label})</div>` : ''}
                 ${taskLog && taskLog.status === 'done'
-                  ? `<div class="text-xs font-bold text-emerald-300 bg-emerald-500/15 rounded-lg px-3 py-1.5 text-center">✅ Concluída neste período (${escapeHtml(taskLog.value || syncedTask.targetValue)} ${escapeHtml(syncedTask.unit)})</div>`
+                  ? `<div class="space-y-2">
+                      <div class="text-xs font-bold text-emerald-300 bg-emerald-500/15 rounded-lg px-3 py-1.5 text-center">✅ Concluída neste período (${escapeHtml(taskLog.value || syncedTask.targetValue)} ${escapeHtml(syncedTask.unit)})</div>
+                      <div class="flex items-center gap-2">
+                        <input id="insp-act-extra" type="number" min="1" step="any" value="1" class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100 font-mono-num text-center" />
+                        <span class="text-[11px] text-slate-400 truncate">${escapeHtml(syncedTask.unit)} extra</span>
+                        <button onclick="addExtraToTask('${syncedTask.id}', document.getElementById('insp-act-extra').value)" class="btn-holo px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">+ Somar</button>
+                      </div>
+                    </div>`
                   : `<div class="flex items-center gap-2">
                       <input id="insp-act-val" type="text" value="${escapeHtml(syncedTask.targetValue)}" class="w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100 font-mono-num text-center" />
                       <span class="text-[11px] text-slate-400">${escapeHtml(syncedTask.unit)}</span>
@@ -3496,7 +3503,14 @@
                       </div>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
-                      ${done ? `<span class="text-xs font-bold text-emerald-300 px-2.5 py-1 rounded-lg bg-emerald-500/15">✅ Cumprida (${escapeHtml(log.value || task.targetValue)} ${escapeHtml(task.unit)})</span>` :
+                      ${done ? `
+                        <span class="text-xs font-bold text-emerald-300 px-2.5 py-1 rounded-lg bg-emerald-500/15">✅ Cumprida (${escapeHtml(log.value || task.targetValue)} ${escapeHtml(task.unit)})</span>
+                        <div class="flex items-center gap-1">
+                          <input id="task-extra-${task.id}" type="number" min="1" step="any" value="1" title="Somar quantidade extra (${escapeHtml(task.unit)})"
+                            class="w-14 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-1 text-xs text-slate-100 font-mono-num text-center" />
+                          <button onclick="addExtraToTask('${task.id}', document.getElementById('task-extra-${task.id}').value)" ${frozenReason ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-xs font-semibold disabled:opacity-40">+ Somar</button>
+                        </div>
+                      ` :
                         failed ? `<span class="text-xs font-bold text-rose-300 px-2.5 py-1 rounded-lg bg-rose-500/15">❌ Falhada</span>` : `
                         <input id="task-val-${task.id}" type="text" value="${escapeHtml(task.targetValue)}" title="Valor real executado (${escapeHtml(task.unit)})"
                           class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100 font-mono-num text-center" />
@@ -3562,6 +3576,70 @@
           : `✅ ${task.title} (${finalVal} ${task.unit}): +${decay.walletPts} pts e +${decay.xp} XP!`,
         decay.diff > 0 ? 'gold' : 'sky'
       );
+    }
+
+    function addExtraToTask(taskId, rawExtra = '1') {
+      const today = todayISO();
+      if (state.frozenDays[today]) return;
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const period = task.period || 'daily';
+      const pKey = getPeriodKey(period);
+      if (!task.logs || !task.logs[pKey] || task.logs[pKey].status !== 'done') {
+        return completeTask(taskId, rawExtra);
+      }
+
+      const parseNum = (v) => {
+        const m = String(v || '').replace(',', '.').match(/-?\d+(\.\d+)?/);
+        return m ? parseFloat(m[0]) : 0;
+      };
+      const added = parseNum(rawExtra);
+      if (!added || added <= 0) return showToast('Digite uma quantidade maior que zero.', 'warn');
+
+      const log = task.logs[pKey];
+      const prevTotal = parseNum(log.value) || parseNum(task.targetValue) || 1;
+      const newTotal = Math.round((prevTotal + added) * 100) / 100;
+      log.value = String(newTotal);
+
+      // Recompensa extra justa (50% por meta adicional, teto de +200% extra por período para justiça no Ranking)
+      const targetNum = Math.max(0.1, parseNum(task.targetValue) || 1);
+      const decay = getTaskDecayInfo(task);
+      const maxExtraXp = Math.round(decay.xp * 2);
+      const maxExtraPts = Math.round(decay.walletPts * 2);
+      const alreadyXp = Number(log.extraXpAwarded) || 0;
+      const alreadyPts = Number(log.extraPtsAwarded) || 0;
+
+      const ratio = added / targetNum;
+      const rawExtraXp = Math.round(decay.xp * 0.5 * ratio);
+      const rawExtraPts = Math.round(decay.walletPts * 0.5 * ratio);
+      const grantXp = Math.max(0, Math.min(maxExtraXp - alreadyXp, rawExtraXp));
+      const grantPts = Math.max(0, Math.min(maxExtraPts - alreadyPts, rawExtraPts));
+
+      log.extraXpAwarded = alreadyXp + grantXp;
+      log.extraPtsAwarded = alreadyPts + grantPts;
+
+      state.wallet += grantPts;
+      const trunk = findTrunk(task.trunkId);
+      let linkedNode = null;
+      if (trunk) {
+        trunk.xp += grantXp;
+        if (task.nodeId) {
+          linkedNode = findNodeInList(trunk.children, task.nodeId);
+          if (linkedNode) {
+            linkedNode.lastLogDate = today;
+            addNodeXp(linkedNode, trunk, grantXp);
+          }
+        }
+        recordTrunkConsistency(trunk, linkedNode, String(newTotal), task.targetValue);
+      }
+
+      triggerHaptic('confirm');
+      saveState();
+      refreshAll();
+      const rewardTxt = (grantPts > 0 || grantXp > 0)
+        ? ` (+${grantPts} pts • +${grantXp} XP extra)`
+        : ' (teto de bônus do período atingido — total atualizado!)';
+      showToast(`➕ ${task.title}: agora totaliza ${newTotal} ${task.unit}!${rewardTxt}`, 'gold');
     }
 
     function failTask(taskId) {
