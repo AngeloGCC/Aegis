@@ -935,6 +935,9 @@
         return null;
       }
       for (const b of trunk.children || []) {
+        if ((b.children || []).some(c => c.id === activityId && c.kind === 'activity')) {
+          return { branch: b, subbranch: b };
+        }
         const res = walk(b.children, b);
         if (res) return res;
       }
@@ -1764,7 +1767,7 @@
         const angle = (aStart + aEnd) / 2;
         const nx = Math.cos(angle) * radius;
         const ny = Math.sin(angle) * radius;
-        const unlocked = node.level > 0;
+        const unlocked = getNodeEffectiveRank(node, trunk).index > 0 || (Number(node.xp) || 0) > 0;
         const nodeKey = `node:${trunk.id}:${node.id}`;
 
         parentLayout.childKeys.push(nodeKey);
@@ -2931,8 +2934,11 @@
                 : `<button onclick="openEditNodeModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Ramo</button>`)}
             ${kind === 'subbranch'
               ? `<button onclick="openEditNodeModal('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Sub-ramo</button>`
-              : '<div></div>'}
+              : `<button onclick="openReclassifyModal('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/25 border border-sky-400/35 text-xs text-sky-200 font-semibold">🔄 Reclassificar</button>`}
             <button onclick="confirmDeleteNode('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] text-rose-300">🗑️ Excluir</button>
+            ${kind === 'subbranch'
+              ? `<button onclick="openReclassifyModal('${trunk.id}', '${node.id}')" class="col-span-2 py-1.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/25 border border-sky-400/35 text-xs text-sky-200 font-semibold">🔄 Reclassificar Nó (Tarefa / Ramo)</button>`
+              : ''}
           </div>
 
           ${directChildren.length ? `
@@ -3950,6 +3956,229 @@
       refreshAll();
     }
 
+    function collectDescendantIds(node, set = new Set()) {
+      if (!node) return set;
+      set.add(node.id);
+      (node.children || []).forEach(c => collectDescendantIds(c, set));
+      return set;
+    }
+
+    function openReclassifyModal(trunkId, nodeId) {
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      if (!trunk || !node) return;
+      const curKind = getNodeKind(trunk, node.id);
+      const kindNames = { branch: 'Ramo', subbranch: 'Sub-ramo', activity: 'Tarefa / Atividade' };
+
+      const excludedIds = collectDescendantIds(node);
+      const containerCandidates = [];
+      function collectContainers(list, depth) {
+        (list || []).forEach(n => {
+          if (n.kind !== 'activity' && !excludedIds.has(n.id)) {
+            containerCandidates.push({ id: n.id, label: `${'↳ '.repeat(depth)}${getNodeIcon(n, trunk)} ${n.name}` });
+            collectContainers(n.children, depth + 1);
+          }
+        });
+      }
+      collectContainers(trunk.children, 0);
+
+      const options = [];
+      if (curKind !== 'activity') options.push({ val: 'activity', label: '🎯 Tarefa / Atividade (vai para o Check-in)' });
+      if (curKind !== 'subbranch') options.push({ val: 'subbranch', label: '🌿 Sub-ramo' });
+      if (curKind !== 'branch') options.push({ val: 'branch', label: '🌳 Ramo (filho direto do Tronco)' });
+      const defaultTarget = options[0].val;
+
+      openModal(`🔄 Reclassificar: ${node.name}`, `
+        <div class="space-y-3 text-xs">
+          <div class="holo-card rounded-xl p-2.5 flex items-center justify-between">
+            <span class="text-slate-400">Tipo atual:</span>
+            <strong class="text-sky-200">${kindNames[curKind]}</strong>
+          </div>
+
+          <div>
+            <label class="block text-slate-300 mb-1 font-semibold">Converter para:</label>
+            <select id="rec-target-kind" onchange="updateReclassifyFields('${curKind}')" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+              ${options.map(o => `<option value="${o.val}">${o.label}</option>`).join('')}
+            </select>
+          </div>
+
+          <div id="rec-parent-wrap" class="hidden">
+            <label class="block text-slate-300 mb-1">Mover para dentro de qual Ramo / Sub-ramo?</label>
+            <select id="rec-parent-id" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+              ${containerCandidates.length
+                ? containerCandidates.map(c => `<option value="${c.id}">${escapeHtml(c.label)}</option>`).join('')
+                : '<option value="">(Nenhum outro ramo disponível neste tronco)</option>'}
+            </select>
+          </div>
+
+          <div id="rec-activity-fields" class="hidden space-y-2.5 bg-slate-900/75 border border-sky-500/30 rounded-xl p-3">
+            <div class="text-[11px] text-sky-300 font-semibold">Configurações da Tarefa no Check-in:</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Período</label>
+                <select id="rec-period" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100">
+                  ${PERIOD_ORDER.map(p => `<option value="${p}" ${p === (node.period || 'daily') ? 'selected' : ''}>${PERIOD_CONFIG[p].icon} ${PERIOD_CONFIG[p].label}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Categoria</label>
+                <select id="rec-cat" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100">
+                  <option value="anchor">Âncora (+5 / -10)</option>
+                  <option value="focus" selected>Bloco de Foco (+10 / -10)</option>
+                  <option value="boost">Superação (+15 / 0)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Grau (F–S)</label>
+                <select id="rec-grade" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100">
+                  ${RANKS.map((r, i) => `<option value="${i}" ${i === (node.rankIndex || 0) ? 'selected' : ''}>Rank ${r}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Meta</label>
+                <input id="rec-target" value="${escapeHtml(node.targetValue || '1')}" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Unidade</label>
+                <input id="rec-unit" value="${escapeHtml(node.unit || 'sessões')}" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100" />
+              </div>
+            </div>
+            ${(node.children || []).length ? `<p class="text-[11px] text-amber-300">ℹ️ Este nó possui ${node.children.length} filho(s) — eles serão movidos com segurança para o nó pai para não se perderem.</p>` : ''}
+          </div>
+
+          <div id="rec-remove-task-note" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5">
+            ℹ️ Ao converter esta Tarefa em ${defaultTarget === 'branch' ? 'Ramo' : 'Sub-ramo'}, ela sai da lista de Check-in mas <strong>mantém todo o XP e Rank conquistados</strong>.
+          </div>
+
+          <button onclick="applyReclassifyNode('${trunkId}', '${nodeId}')" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">🔄 Confirmar Reclassificação</button>
+        </div>
+      `);
+      updateReclassifyFields(curKind);
+    }
+
+    function updateReclassifyFields(curKind) {
+      const target = document.getElementById('rec-target-kind')?.value;
+      const parentWrap = document.getElementById('rec-parent-wrap');
+      const actFields = document.getElementById('rec-activity-fields');
+      const rmNote = document.getElementById('rec-remove-task-note');
+      if (parentWrap) {
+        // Precisa escolher novo pai quando um Ramo (filho direto do Tronco) vira Sub-ramo ou Tarefa
+        parentWrap.classList.toggle('hidden', !(curKind === 'branch' && (target === 'subbranch' || target === 'activity')));
+      }
+      if (actFields) {
+        actFields.classList.toggle('hidden', target !== 'activity');
+      }
+      if (rmNote) {
+        rmNote.classList.toggle('hidden', !(curKind === 'activity' && target !== 'activity'));
+      }
+    }
+
+    function applyReclassifyNode(trunkId, nodeId) {
+      const trunk = findTrunk(trunkId);
+      const found = trunk && findNodeAndParent(trunk, nodeId);
+      if (!trunk || !found) return;
+      const node = found.node;
+      const curKind = getNodeKind(trunk, node.id);
+      const targetKind = document.getElementById('rec-target-kind')?.value;
+      if (!targetKind || targetKind === curKind) return closeModal();
+
+      // 1. Se estava como Atividade e vai deixar de ser Atividade: remove tarefa sincronizada do Check-in
+      if (curKind === 'activity' && targetKind !== 'activity') {
+        state.tasks = state.tasks.filter(t => t.id !== node.taskId && t.nodeId !== node.id);
+        // Desvincula sub-atividades que apontavam para ela
+        found.list.forEach(sib => {
+          if (sib.parentActivityId === node.id) sib.parentActivityId = null;
+        });
+        delete node.taskId;
+        delete node.period;
+        delete node.category;
+        delete node.grade;
+        delete node.targetValue;
+        delete node.parentActivityId;
+      }
+
+      // 2. Realocação hierárquica quando necessário
+      if (targetKind === 'branch') {
+        // Promover a Ramo direto do Tronco
+        if (found.list !== trunk.children) {
+          found.list.splice(found.index, 1);
+          trunk.children.push(node);
+        }
+        node.kind = 'branch';
+      } else if (curKind === 'branch' && (targetKind === 'subbranch' || targetKind === 'activity')) {
+        const newParentId = document.getElementById('rec-parent-id')?.value;
+        if (!newParentId) {
+          return showToast('Crie outro Ramo primeiro para receber este nó.', 'warn');
+        }
+        const newParent = findNodeInList(trunk.children, newParentId);
+        if (!newParent) return showToast('Nó pai de destino não encontrado.', 'warn');
+
+        // Se está virando Tarefa e tinha filhos, move os filhos para o novo pai antes
+        if (targetKind === 'activity' && (node.children || []).length) {
+          newParent.children.push(...node.children);
+          node.children = [];
+        }
+        found.list.splice(found.index, 1);
+        newParent.children.push(node);
+      }
+
+      // 3. Configurar novo tipo final
+      if (targetKind === 'subbranch') {
+        node.kind = 'subbranch';
+      } else if (targetKind === 'activity') {
+        // Se era Sub-ramo e tinha filhos, promove esses filhos para o mesmo pai (não perde nada!)
+        if ((node.children || []).length) {
+          const movedChildren = node.children.splice(0, node.children.length);
+          found.list.push(...movedChildren);
+        }
+        const period = document.getElementById('rec-period')?.value || 'daily';
+        const category = document.getElementById('rec-cat')?.value || 'focus';
+        const grade = parseInt(document.getElementById('rec-grade')?.value, 10) || 0;
+        const targetValue = (document.getElementById('rec-target')?.value || '1').trim() || '1';
+        const unit = (document.getElementById('rec-unit')?.value || node.unit || 'sessões').trim() || 'sessões';
+        const taskId = uid('task');
+
+        node.kind = 'activity';
+        node.period = period;
+        node.category = category;
+        node.grade = grade;
+        node.targetValue = targetValue;
+        node.unit = unit;
+        node.parentActivityId = null;
+        node.taskId = taskId;
+
+        const parentInfo = findSubbranchOfActivity(trunk, node.id);
+        const containerId = (parentInfo && parentInfo.subbranch && parentInfo.subbranch.id) || null;
+
+        state.tasks.push({
+          id: taskId,
+          title: node.name,
+          period,
+          trunkId,
+          nodeId: node.id,
+          subbranchId: containerId,
+          category,
+          grade,
+          targetValue,
+          unit,
+          logs: {}
+        });
+      }
+
+      enforceFixedTrunks();
+      saveState();
+      closeModal();
+      renderTree();
+      selectNode(trunkId, node.id);
+      renderInspector();
+      renderCheckin();
+
+      const labelMap = { branch: 'Ramo', subbranch: 'Sub-ramo', activity: 'Tarefa (sincronizada no Check-in)' };
+      showToast(`🔄 "${node.name}" reclassificado para ${labelMap[targetKind]}!`, 'gold');
+    }
+
     function confirmDeleteNode(trunkId, nodeId) {
       confirmAction('Excluir este nó?', 'Todos os filhos e tarefas de Check-in vinculadas a este nó também serão removidos.', () => {
         const trunk = findTrunk(trunkId);
@@ -4596,7 +4825,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '3.1.0';
+    const APP_VERSION = '3.2.0';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
     const GITHUB_REPO = 'AngeloGCC/Aegis';
