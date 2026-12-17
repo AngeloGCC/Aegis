@@ -5,8 +5,8 @@ Unicode True
 
 !define APP_NAME "AEGIS RPG"
 !define APP_EXE "AEGIS RPG.exe"
-!define APP_VERSION "1.0.0"
-!define APP_VERSION_FULL "1.0.0.0"
+!define APP_VERSION "2.0.0"
+!define APP_VERSION_FULL "2.0.0.0"
 !define APP_PUBLISHER "AEGIS RPG"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS-RPG"
 

@@ -176,6 +176,49 @@
       transition: opacity 0.35s ease, stroke-width 0.35s ease;
     }
 
+    @keyframes starTwinkle {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.95; }
+    }
+
+    .star-twinkle {
+      animation: starTwinkle var(--twinkle-dur, 4s) infinite ease-in-out var(--twinkle-delay, 0s);
+    }
+
+    @keyframes celestialGlow {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(254, 240, 138, 0.85)) drop-shadow(0 0 14px rgba(192, 132, 252, 0.55)); }
+      50% { filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 24px rgba(56, 189, 248, 0.8)); }
+    }
+
+    .celestial-badge {
+      animation: celestialGlow 2.4s infinite ease-in-out;
+    }
+
+    .period-tab {
+      padding: 0.45rem 0.85rem;
+      border-radius: 0.75rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 23, 42, 0.55);
+      transition: all 0.2s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .period-tab:hover {
+      color: #e2e8f0;
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .period-tab.active {
+      color: #e0f2fe;
+      background: rgba(14, 165, 233, 0.22);
+      border-color: rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+    }
+
     /* Animação de Ferrugem (>30 dias sem registro) */
     @keyframes rustPulse {
       0%, 100% {
@@ -308,6 +351,7 @@
               <feColorMatrix type="saturate" values="0.65" />
             </filter>
           </defs>
+          <g id="tree-starfield" pointer-events="none"></g>
           <g id="tree-camera">
             <g id="tree-rings"></g>
             <g id="tree-links"></g>
@@ -348,7 +392,7 @@
         </div>
 
         <!-- Botão para abrir inspetor no Mobile -->
-        <button onclick="openInspectorMobile()" class="lg:hidden absolute bottom-4 right-4 z-10 btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold shadow-lg">
+        <button id="mobile-inspector-btn" onclick="openInspectorMobile()" class="lg:hidden absolute bottom-4 right-4 z-10 btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold shadow-lg max-w-[55vw] truncate">
           📋 Inspetor
         </button>
       </div>
@@ -364,20 +408,24 @@
       </aside>
     </section>
 
-    <!-- 2. ABA CHECK-IN DIÁRIO -->
+    <!-- 2. ABA CHECK-IN (DIÁRIO, SEMANAL, MENSAL E ANUAL) -->
     <section id="tab-checkin" class="tab-section hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
-      <div class="holo-panel rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 class="font-rpg text-xl font-bold text-sky-200">✅ Check-in Diário</h2>
-          <p class="text-xs text-slate-400 mt-0.5">
-            Data: <strong id="checkin-date-label" class="font-mono-num text-sky-300"></strong>
-            • Dano diário: <strong id="checkin-daily-damage" class="font-mono-num text-rose-300">0</strong> / 25 pts (teto diário)
-          </p>
+      <div class="holo-panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-rpg text-xl font-bold text-sky-200">✅ Check-in de Atividades</h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Período atual: <strong id="checkin-date-label" class="font-mono-num text-sky-300"></strong>
+              • Dano diário: <strong id="checkin-daily-damage" class="font-mono-num text-rose-300">0</strong> / 25 pts (teto diário)
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openNewTaskModal()" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">+ Nova Tarefa</button>
+            <button onclick="openFreezeModal()" class="px-3.5 py-2 rounded-xl bg-sky-950/70 hover:bg-sky-900/70 border border-sky-400/40 text-sky-200 text-xs font-semibold">❄️ Força Maior</button>
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="openNewTaskModal()" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">+ Nova Tarefa Diária</button>
-          <button onclick="openFreezeModal()" class="px-3.5 py-2 rounded-xl bg-sky-950/70 hover:bg-sky-900/70 border border-sky-400/40 text-sky-200 text-xs font-semibold">❄️ Força Maior</button>
-        </div>
+        <!-- Sub-abas de Período -->
+        <div id="checkin-period-tabs" class="flex items-center gap-2 overflow-x-auto pb-0.5"></div>
       </div>
 
       <!-- Banner de Dia Congelado -->
@@ -469,11 +517,13 @@
         </label>
       </div>
 
-      <!-- Gestão de Troncos -->
+      <!-- Gestão de Troncos (Fixos: Alma, Mente e Corpo) -->
       <div class="holo-panel rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h3 class="font-rpg text-base font-bold text-sky-200">🌳 Troncos da Árvore</h3>
-          <button onclick="openTrunkModal()" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">+ Adicionar Tronco</button>
+          <div>
+            <h3 class="font-rpg text-base font-bold text-sky-200">🌳 Troncos Fixos da Árvore</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Os 3 pilares (Alma 4x, Mente 2x, Corpo 1x) e a escala absoluta de XP (F a S) são fixos. Personalize ícone e cor de cada tronco ou expanda ramos e atividades na Árvore.</p>
+          </div>
         </div>
         <div id="config-trunks-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
@@ -542,8 +592,24 @@
        1. CONSTANTES E VARIÁVEIS GLOBAIS
        ========================================================================= */
     const STORAGE_KEY = 'aegis_rpg_circular_v2';
-    const RANKS = ['F', 'E', 'D', 'C', 'B', 'A', 'S'];
-    const LEVEL_THRESHOLDS = [3, 5, 7, 10, 14]; // Padrão de sessões para validar N1..N5
+    const RANKS = Object.freeze(['F', 'E', 'D', 'C', 'B', 'A', 'S']);
+    const LEVEL_THRESHOLDS = Object.freeze([10, 20, 30, 45, 60]); // Lastro padrão N1..N5
+    const ABSOLUTE_RANK_XP = Object.freeze([100, 300, 800, 2000, 5000, 12000, 9999999]); // XP absoluto (× peso fixo)
+
+    const FIXED_TRUNKS_SPEC = Object.freeze([
+      { key: 'alma', name: 'Alma', weight: 4, defaultIcon: '✨', defaultColor: '#f5b041' },
+      { key: 'mente', name: 'Mente', weight: 2, defaultIcon: '🧠', defaultColor: '#38bdf8' },
+      { key: 'corpo', name: 'Corpo', weight: 1, defaultIcon: '⚔️', defaultColor: '#34d399' }
+    ]);
+
+    const PERIOD_ORDER = ['daily', 'weekly', 'monthly', 'annual'];
+    const PERIOD_CONFIG = {
+      annual:  { label: 'Anual',   short: 'A', icon: '🏛️', sizeRank: 4, radiusOffset: 92,  hexRadius: 23, badge: 'bg-amber-500/20 text-amber-300 border-amber-400/40',   color: '#fbbf24' },
+      monthly: { label: 'Mensal',  short: 'M', icon: '🗓️', sizeRank: 3, radiusOffset: 112, hexRadius: 21, badge: 'bg-purple-500/20 text-purple-300 border-purple-400/40', color: '#c084fc' },
+      weekly:  { label: 'Semanal', short: 'S', icon: '📆', sizeRank: 2, radiusOffset: 132, hexRadius: 19, badge: 'bg-sky-500/20 text-sky-300 border-sky-400/40',         color: '#38bdf8' },
+      daily:   { label: 'Diário',  short: 'D', icon: '📅', sizeRank: 1, radiusOffset: 152, hexRadius: 17, badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40', color: '#34d399' }
+    };
+
     const ICON_PRESETS = [
       '🛡️', '⚔️', '🏹', '🔥', '❄️', '⚡', '✨', '📖', '📚', '🧠',
       '💪', '🏃', '🏋️', '❤️', '💤', '🙏', '🌙', '☀️', '⚖️', '👑',
@@ -557,17 +623,18 @@
       boost: { label: 'Superação', win: 15, lose: 0, badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40' }
     };
 
-    const ASCENSION_GATES = [
+    const ASCENSION_GATES = Object.freeze([
       { minLevel: 1, needed: 1, label: '1 nó em N1+' },
       { minLevel: 2, needed: 2, label: '2 nós em N2+' },
-      { minLevel: 3, needed: 2, label: '2 nós em N3+' },
       { minLevel: 3, needed: 3, label: '3 nós em N3+' },
-      { minLevel: 4, needed: 3, label: '3 nós em N4+' },
-      { minLevel: 5, needed: 4, label: '4 nós em N5' }
-    ];
+      { minLevel: 3, needed: 4, label: '4 nós em N3+' },
+      { minLevel: 4, needed: 4, label: '4 nós em N4+' },
+      { minLevel: 5, needed: 5, label: '5 nós em N5' }
+    ]);
 
     let state = null;
     let selectedRef = { type: 'core', trunkId: null, nodeId: null };
+    let activeCheckinPeriod = 'daily';
     let camera = { x: 0, y: 0, scale: 0.78 };
     let cameraAnimFrame = null;
     let isDragging = false;
@@ -575,6 +642,42 @@
     let treeLayoutNodes = [];
     let searchMatches = [];
     let searchActiveIndex = 0;
+
+    function getDisplayRank(rankIndex, secretRank = 0) {
+      if (secretRank === 7) return 'S' + 'S';
+      return RANKS[Math.max(0, Math.min(6, Number(rankIndex) || 0))];
+    }
+
+    function isExtraordinaryFeat(amount, targetValue) {
+      const val = parseFloat(String(amount || '').replace(',', '.'));
+      if (!Number.isFinite(val) || val <= 0) return false;
+      const target = Math.max(1, parseFloat(String(targetValue || '1').replace(',', '.')) || 1);
+      return val >= Math.max(target * 10, 50);
+    }
+
+    function getPeriodKey(period = 'daily', dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      if (period === 'annual') return `${y}`;
+      if (period === 'monthly') return `${y}-${m}`;
+      if (period === 'weekly') {
+        const tmp = new Date(Date.UTC(y, dateObj.getMonth(), dateObj.getDate()));
+        const dayNum = tmp.getUTCDay() || 7;
+        tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+        const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+        return `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+      }
+      return `${y}-${m}-${d}`;
+    }
+
+    function daysBetweenISO(olderISO, newerISO) {
+      if (!olderISO || !newerISO) return 0;
+      const a = new Date(olderISO + 'T00:00:00');
+      const b = new Date(newerISO + 'T00:00:00');
+      return Math.floor((b - a) / (1000 * 60 * 60 * 24));
+    }
 
     function getNodeThresholds(node) {
       if (node && Array.isArray(node.thresholds) && node.thresholds.length === 5) {
@@ -630,9 +733,10 @@
       return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
     }
 
-    function makeNode(name, unit = 'sessões', criteria = null, children = [], icon = '✨', thresholds = null) {
+    function makeNode(name, unit = 'sessões', criteria = null, children = [], icon = '✨', thresholds = null, kind = 'branch') {
       return {
         id: uid('node'),
+        kind,
         name,
         icon: icon || '✨',
         unit,
@@ -647,10 +751,83 @@
           `Sustentar prática consistente em ${name} (N2).`,
           `Demonstrar domínio intermediário em ${name} (N3).`,
           `Executar desafio avançado em ${name} (N4).`,
-          `Atingir maestria plena e comprovada em ${name} (N5).`
+          `Atingir excelência histórica e comprovada em ${name} (N5).`
         ],
         children
       };
+    }
+
+    function makeActivityNode(name, period = 'daily', unit = 'min', targetValue = '15', category = 'focus', grade = 0, icon = '🎯', parentActivityId = null, taskId = null) {
+      return {
+        id: uid('act'),
+        kind: 'activity',
+        name,
+        icon: icon || (PERIOD_CONFIG[period] ? PERIOD_CONFIG[period].icon : '🎯'),
+        period: PERIOD_CONFIG[period] ? period : 'daily',
+        parentActivityId: parentActivityId || null,
+        taskId: taskId || null,
+        category: TASK_CATEGORIES[category] ? category : 'focus',
+        grade: Math.max(0, Math.min(6, parseInt(grade, 10) || 0)),
+        targetValue: String(targetValue || '1'),
+        unit: unit || 'sessões',
+        level: 0,
+        consistencyCount: 0,
+        lastLogDate: null,
+        thresholds: [...LEVEL_THRESHOLDS],
+        criteria: [
+          `Estabelecer a rotina inicial de ${name} (N1).`,
+          `Manter constância sólida em ${name} (N2).`,
+          `Elevar volume e rigor em ${name} (N3).`,
+          `Sustentar alto padrão prolongado em ${name} (N4).`,
+          `Alcançar domínio extraordinário em ${name} (N5).`
+        ],
+        children: []
+      };
+    }
+
+    function getNodeKind(trunk, nodeId) {
+      if (!trunk || !nodeId) return 'branch';
+      for (const b of trunk.children || []) {
+        if (b.id === nodeId) return 'branch';
+        for (const sb of b.children || []) {
+          if (sb.id === nodeId) return 'subbranch';
+          for (const act of sb.children || []) {
+            if (act.id === nodeId) return 'activity';
+          }
+        }
+      }
+      const n = findNodeInList(trunk.children, nodeId);
+      return (n && n.kind) || 'branch';
+    }
+
+    function findSubbranchOfActivity(trunk, activityId) {
+      for (const b of trunk.children || []) {
+        for (const sb of b.children || []) {
+          if ((sb.children || []).some(a => a.id === activityId)) {
+            return { branch: b, subbranch: sb };
+          }
+        }
+      }
+      return null;
+    }
+
+    function getSubbranchesOfTrunk(trunk) {
+      const out = [];
+      for (const b of trunk.children || []) {
+        for (const sb of b.children || []) {
+          out.push({ branch: b, subbranch: sb });
+        }
+      }
+      return out;
+    }
+
+    function findActivityByTaskId(taskId) {
+      for (const t of state.trunks || []) {
+        for (const n of getAllNodesOfTrunk(t)) {
+          if (n.kind === 'activity' && n.taskId === taskId) return { trunk: t, node: n };
+        }
+      }
+      return null;
     }
 
     function findTrunk(trunkId) {
@@ -693,6 +870,22 @@
     /* =========================================================================
        3. ESTADO INICIAL, PRESET PADRÃO E PERSISTÊNCIA
        ========================================================================= */
+    function createFixedTrunks() {
+      return FIXED_TRUNKS_SPEC.map(spec => ({
+        id: `trunk_${spec.key}`,
+        fixedKey: spec.key,
+        name: spec.name,
+        icon: spec.defaultIcon,
+        weight: spec.weight,
+        color: spec.defaultColor,
+        rankIndex: 0,
+        xp: 0,
+        masteryPoints: 0,
+        lastActivityDate: null,
+        children: []
+      }));
+    }
+
     function createEmptyState() {
       return {
         settings: { weakestLinkLock: true, weightedHierarchy: true },
@@ -701,7 +894,7 @@
         dailyDamageDate: todayISO(),
         dailyDamageToday: 0,
         frozenDays: {},
-        trunks: [],
+        trunks: createFixedTrunks(),
         tasks: [],
         rewards: [
           { id: uid('rew'), title: 'Café especial ou doce artesanal', tier: 'micro', cost: 35 },
@@ -719,81 +912,138 @@
     }
 
     function createDefaultPreset() {
-      const almaId = uid('trunk');
-      const menteId = uid('trunk');
-      const corpoId = uid('trunk');
+      const trunks = createFixedTrunks();
+      const [alma, mente, corpo] = trunks;
+      const tasks = [];
 
-      const nOracao = makeNode('Oração Diária', 'min', [
-        '10 min de oração silenciosa por 3 dias seguidos.',
-        '15 min diários com exame de consciência.',
-        '20 min diários mantendo foco sem distrações.',
-        '30 min diários + leitura orante estruturada.',
-        'Vida de oração contínua e regra pessoal estável.'
-      ], [
-        makeNode('Exame Noturno', 'dias', [
-          'Registrar 3 exames noturnos objetivos.',
-          'Completar 1 semana ininterrupta.',
-          'Completar 2 semanas com plano de correção.',
-          'Completar 30 dias com revisão semanal.',
-          'Hábito consolidado por 60+ dias.'
-        ], [], '🌙')
-      ], '🙏');
+      function attachActivity(trunk, subbranch, opts) {
+        const taskId = uid('task');
+        const act = makeActivityNode(
+          opts.name, opts.period, opts.unit, opts.targetValue,
+          opts.category, opts.grade || 0, opts.icon, opts.parentActivityId || null, taskId
+        );
+        subbranch.children.push(act);
+        tasks.push({
+          id: taskId,
+          title: opts.name,
+          period: act.period,
+          trunkId: trunk.id,
+          nodeId: act.id,
+          subbranchId: subbranch.id,
+          category: act.category,
+          grade: act.grade,
+          targetValue: act.targetValue,
+          unit: act.unit,
+          logs: {}
+        });
+        return act;
+      }
 
-      const nVirtudes = makeNode('Virtudes & Caráter', 'atos', [
-        'Cumprir 3 atos deliberados de temperança.',
-        'Eliminar 1 vício pequeno por 7 dias.',
-        'Praticar fortaleza em tarefa difícil diária.',
-        'Conduzir semana inteira com pontualidade total.',
-        'Referência estável de constância e domínio próprio.'
-      ], [], '⚖️');
+      // === ALMA (Peso 4x — F: 0 absoluto → S: Sétima Morada / Padre Pio) ===
+      const sbRosario = makeNode('Santo Rosário', 'terços', [
+        'Rezar 1 terço diário com recolhimento por 10 dias.',
+        'Rezar o Rosário diário com meditação dos mistérios.',
+        'Manter 1 hora de oração contemplativa + Rosário diário.',
+        'Vida de oração contínua com múltiplos rosários e Ofício Divino.',
+        'Oração incessante em grau heroico (padrão dos grandes santos).'
+      ], [], '📿', null, 'subbranch');
+      const actRosarioAnual = attachActivity(alma, sbRosario, {
+        name: '365 dias de Rosário sem quebrar a corrente', period: 'annual', unit: 'dias', targetValue: '365', category: 'boost', grade: 2, icon: '🏛️'
+      });
+      attachActivity(alma, sbRosario, {
+        name: '1 Terço Meditado', period: 'daily', unit: 'terços', targetValue: '1', category: 'anchor', grade: 0, icon: '🙏', parentActivityId: actRosarioAnual.id
+      });
 
-      const nEstudo = makeNode('Estudo Profundo', 'min', [
-        '3 blocos de 45 min sem celular.',
-        '5 blocos de 50 min com resumo ativo.',
-        '7 sessões com resolução de exercícios.',
-        '10 sessões produzindo síntese autoral.',
-        'Domínio demonstrável ensinando o tema.'
-      ], [
-        makeNode('Leitura Clássica', 'páginas', [
-          'Ler 50 páginas com anotações à margem.',
-          'Concluir 1 livro clássico com fichamento.',
-          'Concluir 3 livros com síntese comparativa.',
-          'Concluir 6 livros e debater teses centrais.',
-          'Biblioteca ativa com 12+ clássicos fichados.'
-        ], [], '📖')
-      ], '📚');
+      const sbExame = makeNode('Exame de Consciência', 'dias', [
+        '10 exames noturnos escritos com propósito concreto.',
+        '20 dias contínuos com revisão semanal de defeitos dominantes.',
+        '30 dias com direção clara e mortificação mensurável.',
+        '45 dias de vigilância constante e domínio das paixões.',
+        'Pureza de intenção e recolhimento habitual (Sétima Morada).'
+      ], [], '🌙', null, 'subbranch');
+      attachActivity(alma, sbExame, {
+        name: 'Exame Noturno Escrito', period: 'daily', unit: 'min', targetValue: '10', category: 'anchor', grade: 0, icon: '🌙'
+      });
 
-      const nFoco = makeNode('Foco & Memória', 'sessões', [
-        '3 sessões de 20 min de treino cognitivo.',
-        '5 sessões mantendo precisão acima de 80%.',
-        '7 sessões com aumento de dificuldade.',
-        '10 sessões sem interrupções externas.',
-        'Alta performance cognitiva sustentada.'
-      ], [], '🧠');
+      const rOracao = makeNode('Vida de Oração', 'min', [
+        '15 min diários de oração silenciosa.',
+        '30 min diários + leitura orante.',
+        '1 hora diária de oração mental.',
+        '2+ horas diárias + ofício e silêncio interior.',
+        'União contemplativa constante (teto histórico).'
+      ], [sbRosario, sbExame], '🙏', null, 'branch');
 
-      const nForca = makeNode('Treino de Força', 'treinos', [
-        'Completar 3 treinos com técnica limpa.',
-        'Aumentar carga base em 10% com boa forma.',
-        'Executar 5 barras fixas ou 25 flexões limpas.',
-        'Completar ciclo de 8 semanas sem falhas.',
-        'Atingir marcas avançadas de força relativa.'
-      ], [
-        makeNode('Corrida / Cardio', 'km', [
-          'Correr 3 km contínuos em ritmo confortável.',
-          'Correr 5 km abaixo de 30 minutos.',
-          'Correr 8 km mantendo frequência controlada.',
-          'Correr 10 km abaixo de 55 minutos.',
-          'Completar 15 km com ótima recuperação.'
-        ], [], '🏃')
-      ], '🏋️');
+      const sbAscese = makeNode('Ascese & Temperança', 'atos', [
+        '10 dias cumprindo renúncias objetivas.',
+        '20 dias com jejum semanal disciplinado.',
+        '30 dias de sobriedade completa de telas e vícios.',
+        '45 dias de fortaleza constante sob provação.',
+        'Domínio heroico de si em toda circunstância.'
+      ], [], '⚖️', null, 'subbranch');
+      attachActivity(alma, sbAscese, {
+        name: 'Jejum / Mortificação Semanal', period: 'weekly', unit: 'dias', targetValue: '1', category: 'focus', grade: 1, icon: '🕯️'
+      });
+      const rVirtudes = makeNode('Virtudes & Caráter', 'atos', null, [sbAscese], '⚖️', null, 'branch');
+      alma.children = [rOracao, rVirtudes];
 
-      const nSono = makeNode('Sono & Nutrição', 'dias', [
-        'Dormir 7h+ por 3 noites seguidas.',
-        '5 dias com alimentação limpa e água 2,5L.',
-        '7 dias acordando no mesmo horário.',
-        '14 dias com higiene do sono impecável.',
-        'Rotina biológica estável e mensurável.'
-      ], [], '💤');
+      // === MENTE (Peso 2x — F: 0 absoluto → S: Polímata / Tomás de Aquino) ===
+      const sbLeitura = makeNode('Leitura Clássica', 'páginas', [
+        'Ler 100 páginas com anotações à margem.',
+        'Fichar 3 obras clássicas com síntese rigorosa.',
+        'Dominar 10 obras fundacionais e seus argumentos.',
+        'Ler clássicos no idioma original com produção crítica.',
+        'Erudição enciclopédica e síntese autoral de referência.'
+      ], [], '📖', null, 'subbranch');
+      const actLivrosAnual = attachActivity(mente, sbLeitura, {
+        name: 'Concluir 12 Obras Clássicas Fichadas', period: 'annual', unit: 'livros', targetValue: '12', category: 'boost', grade: 2, icon: '🏛️'
+      });
+      const actResumoMensal = attachActivity(mente, sbLeitura, {
+        name: 'Fichamento Mensal de 1 Clássico', period: 'monthly', unit: 'livros', targetValue: '1', category: 'focus', grade: 1, icon: '🗓️', parentActivityId: actLivrosAnual.id
+      });
+      attachActivity(mente, sbLeitura, {
+        name: 'Bloco de Estudo Profundo', period: 'daily', unit: 'min', targetValue: '50', category: 'focus', grade: 0, icon: '📚', parentActivityId: actResumoMensal.id
+      });
+
+      const rEstudo = makeNode('Estudo & Erudição', 'min', null, [sbLeitura], '📚', null, 'branch');
+
+      const sbMemoria = makeNode('Memória & Lógica', 'sessões', null, [], '🧠', null, 'subbranch');
+      attachActivity(mente, sbMemoria, {
+        name: 'Revisão Semanal de Memória / Palácio', period: 'weekly', unit: 'sessões', targetValue: '2', category: 'focus', grade: 0, icon: '🧠'
+      });
+      const rCognicao = makeNode('Cognição & Foco', 'sessões', null, [sbMemoria], '🔮', null, 'branch');
+      mente.children = [rEstudo, rCognicao];
+
+      // === CORPO (Peso 1x — F: 0 absoluto → S: Atleta de Elite Natural) ===
+      const sbCorrida = makeNode('Resistência / Cardio', 'km', [
+        'Correr 5 km contínuos sem parar.',
+        'Correr 10 km abaixo de 50 minutos.',
+        'Completar Meia Maratona (21 km) com ritmo firme.',
+        'Completar Maratona (42 km) com preparo estruturado.',
+        'Padrão de elite / ultramaratona com saúde plena.'
+      ], [], '🏃', null, 'subbranch');
+      attachActivity(corpo, sbCorrida, {
+        name: 'Treino de Corrida Semanal', period: 'weekly', unit: 'km', targetValue: '15', category: 'boost', grade: 0, icon: '🏃'
+      });
+
+      const sbCalistenia = makeNode('Força & Calistenia', 'treinos', [
+        'Completar 10 treinos com técnica limpa.',
+        '10 barras fixas + 30 flexões estritas.',
+        'Agachamento 1,5x peso corporal + muscle-up limpo.',
+        'Agachamento 2x peso corporal + força relativa avançada.',
+        'Ápice natural de força e controle corporal.'
+      ], [], '🏋️', null, 'subbranch');
+      attachActivity(corpo, sbCalistenia, {
+        name: 'Treino de Força', period: 'daily', unit: 'min', targetValue: '45', category: 'focus', grade: 0, icon: '💪'
+      });
+
+      const rTreino = makeNode('Força & Resistência', 'treinos', null, [sbCalistenia, sbCorrida], '🏋️', null, 'branch');
+
+      const sbSono = makeNode('Sono & Nutrição', 'dias', null, [], '💤', null, 'subbranch');
+      attachActivity(corpo, sbSono, {
+        name: 'Sono 7h+ e Alimentação Limpa', period: 'daily', unit: 'horas', targetValue: '7', category: 'anchor', grade: 0, icon: '💤'
+      });
+      const rBiologia = makeNode('Regime Biológico', 'dias', null, [sbSono], '❤️', null, 'branch');
+      corpo.children = [rTreino, rBiologia];
 
       return {
         settings: { weakestLinkLock: true, weightedHierarchy: true },
@@ -802,16 +1052,8 @@
         dailyDamageDate: todayISO(),
         dailyDamageToday: 0,
         frozenDays: {},
-        trunks: [
-          { id: almaId, name: 'Alma', icon: '✨', weight: 4, color: '#f5b041', rankIndex: 0, xp: 0, masteryPoints: 0, children: [nOracao, nVirtudes] },
-          { id: menteId, name: 'Mente', icon: '🧠', weight: 2, color: '#38bdf8', rankIndex: 0, xp: 0, masteryPoints: 0, children: [nEstudo, nFoco] },
-          { id: corpoId, name: 'Corpo', icon: '⚔️', weight: 1, color: '#34d399', rankIndex: 0, xp: 0, masteryPoints: 0, children: [nForca, nSono] }
-        ],
-        tasks: [
-          { id: uid('task'), title: '15 min de Oração / Silêncio Matinal', trunkId: almaId, nodeId: nOracao.id, category: 'anchor', grade: 0, targetValue: '15', unit: 'min', logs: {} },
-          { id: uid('task'), title: '1 Bloco de Estudo Profundo (50 min)', trunkId: menteId, nodeId: nEstudo.id, category: 'focus', grade: 0, targetValue: '50', unit: 'min', logs: {} },
-          { id: uid('task'), title: 'Treino de Força ou 5 km de Corrida', trunkId: corpoId, nodeId: nForca.id, category: 'boost', grade: 0, targetValue: '45', unit: 'min', logs: {} }
-        ],
+        trunks,
+        tasks,
         rewards: [
           { id: uid('rew'), title: 'Café especial ou doce artesanal', tier: 'micro', cost: 35 },
           { id: uid('rew'), title: '1h de série ou jogo livre', tier: 'micro', cost: 30 },
@@ -826,6 +1068,94 @@
         },
         sundayHistory: []
       };
+    }
+
+    function enforceFixedTrunks() {
+      if (!state) return;
+      const existing = Array.isArray(state.trunks) ? state.trunks : [];
+      const fixed = FIXED_TRUNKS_SPEC.map((spec, idx) => {
+        const match = existing.find(t => t.fixedKey === spec.key || normalizeSearchText(t.name) === spec.key) || existing[idx];
+        const base = match ? { ...match } : {
+          id: `trunk_${spec.key}`,
+          rankIndex: 0,
+          xp: 0,
+          masteryPoints: 0,
+          lastActivityDate: null,
+          children: []
+        };
+        base.fixedKey = spec.key;
+        base.name = spec.name;
+        base.weight = spec.weight;
+        base.icon = base.icon || spec.defaultIcon;
+        base.color = base.color || spec.defaultColor;
+        base.rankIndex = Math.max(0, Math.min(6, Number(base.rankIndex) || 0));
+        base.xp = Math.max(0, Number(base.xp) || 0);
+        base.masteryPoints = Math.max(0, Number(base.masteryPoints) || 0);
+        base.children = Array.isArray(base.children) ? base.children : [];
+
+        base.children.forEach(branch => {
+          branch.kind = 'branch';
+          branch.children = Array.isArray(branch.children) ? branch.children : [];
+          branch.children.forEach(sub => {
+            sub.kind = 'subbranch';
+            sub.children = Array.isArray(sub.children) ? sub.children : [];
+            sub.children.forEach(act => {
+              act.kind = 'activity';
+              act.period = PERIOD_CONFIG[act.period] ? act.period : 'daily';
+            });
+          });
+        });
+        return base;
+      });
+      state.trunks = fixed;
+      const validIds = new Set(fixed.map(t => t.id));
+      state.tasks = (Array.isArray(state.tasks) ? state.tasks : []).filter(task => {
+        if (!validIds.has(task.trunkId)) return false;
+        if (!PERIOD_CONFIG[task.period]) task.period = 'daily';
+        return true;
+      });
+    }
+
+    function applyConsistencyDecay() {
+      if (!state || !Array.isArray(state.trunks)) return;
+      const today = todayISO();
+      let changed = false;
+
+      state.trunks.forEach(trunk => {
+        const lastRef = trunk.lastDecayCheckDate || trunk.lastActivityDate;
+
+        if (trunk.secretRank === 7) {
+          const refDate = trunk.secretLastMaintainDate || trunk.lastActivityDate;
+          if (refDate && daysBetweenISO(refDate, today) >= 3) {
+            delete trunk.secretRank;
+            if (trunk.rankIndex > 0) {
+              trunk.rankIndex = Math.max(0, trunk.rankIndex - 1);
+              trunk.xp = 0;
+            }
+            changed = true;
+          }
+        }
+
+        if (trunk.rankIndex > 0 && lastRef) {
+          const inactiveDays = daysBetweenISO(lastRef, today);
+          if (inactiveDays >= 14) {
+            const stepsDown = Math.floor(inactiveDays / 14);
+            trunk.rankIndex = Math.max(0, trunk.rankIndex - stepsDown);
+            trunk.xp = 0;
+            trunk.lastDecayCheckDate = today;
+            changed = true;
+          }
+        }
+
+        getAllNodesOfTrunk(trunk).forEach(node => {
+          if (node.secretRank === 7 && node.lastLogDate && daysBetweenISO(node.lastLogDate, today) >= 3) {
+            delete node.secretRank;
+            changed = true;
+          }
+        });
+      });
+
+      if (changed) saveState();
     }
 
     function saveState() {
@@ -850,21 +1180,24 @@
             state.dailyDamageDate = todayISO();
             state.dailyDamageToday = 0;
           }
+          enforceFixedTrunks();
+          applyConsistencyDecay();
           return;
         }
       } catch (e) {
         console.error('Erro ao carregar localStorage:', e);
       }
       state = createDefaultPreset();
+      enforceFixedTrunks();
       saveState();
     }
 
     /* =========================================================================
-       4. CÁLCULOS DE RANK, PORTÕES DE ASCENSÃO E FERRUGEM
+       4. CÁLCULOS DE RANK ABSOLUTO, PORTÕES DE ASCENSÃO E FERRUGEM
        ========================================================================= */
     function getTrunkXpTarget(trunk) {
-      const baseTargets = [60, 120, 220, 360, 540, 800, 999999];
-      const base = baseTargets[Math.min(trunk.rankIndex, 6)];
+      const idx = Math.max(0, Math.min(6, Number(trunk.rankIndex) || 0));
+      const base = ABSOLUTE_RANK_XP[idx];
       return base * Math.max(1, Number(trunk.weight) || 1);
     }
 
@@ -892,21 +1225,19 @@
 
     function isNodeRusted(node) {
       if (!node || node.level < 1 || !node.lastLogDate) return false;
-      const last = new Date(node.lastLogDate + 'T00:00:00');
-      const now = new Date(todayISO() + 'T00:00:00');
-      const diffDays = Math.floor((now - last) / (1000 * 60 * 60 * 24));
-      return diffDays > 30;
+      return daysBetweenISO(node.lastLogDate, todayISO()) > 30;
     }
 
     function getGlobalRankInfo() {
       if (!state.trunks.length) {
-        return { index: 0, letter: 'F', avgPct: 0, lockedBy: null };
+        return { index: 0, letter: 'F', avgPct: 0, lockedBy: null, hasSecret: false };
       }
       let weightedSum = 0;
       let totalWeight = 0;
       let pctSum = 0;
       let minRank = Infinity;
       let weakestTrunk = null;
+      const allSecret = state.trunks.every(t => t.secretRank === 7);
 
       for (const t of state.trunks) {
         const w = state.settings.weightedHierarchy ? Math.max(1, Number(t.weight) || 1) : 1;
@@ -934,15 +1265,76 @@
       const avgPct = Math.round(pctSum / Math.max(1, totalWeight));
       return {
         index: rawIndex,
-        letter: RANKS[rawIndex],
+        letter: allSecret ? getDisplayRank(rawIndex, 7) : RANKS[rawIndex],
         avgPct,
-        lockedBy
+        lockedBy,
+        hasSecret: allSecret
       };
     }
 
     /* =========================================================================
-       5. RENDERIZAÇÃO DA ÁRVORE HEXAGONAL (ESTILO HERÓI DO ESCUDO)
+       5. RENDERIZAÇÃO DA ÁRVORE HEXAGONAL, ESTRELAS & CONSTELAÇÕES
        ========================================================================= */
+    let starfieldInitialized = false;
+
+    function initStarfield() {
+      const el = document.getElementById('tree-starfield');
+      if (!el || starfieldInitialized) return;
+      starfieldInitialized = true;
+
+      // Gerador determinístico para estrelas e constelações ao longe
+      let seed = 42197;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+
+      const starColors = ['#ffffff', '#e0f2fe', '#bae6fd', '#fef3c7', '#c7d2fe'];
+      let markup = '';
+
+      // 7 constelações sutis ao fundo
+      const constellations = [
+        [[-520, -340], [-455, -370], [-390, -335], [-345, -390], [-285, -365]],
+        [[310, -380], [375, -340], [435, -365], [495, -315], [440, -270]],
+        [[-560, 120], [-495, 165], [-435, 130], [-380, 195], [-440, 240]],
+        [[360, 210], [430, 180], [495, 225], [555, 190], [520, 280]],
+        [[-140, -440], [-75, -475], [-10, -435], [55, -465], [115, -420]],
+        [[-180, 390], [-105, 425], [-35, 385], [45, 420], [110, 375]],
+        [[610, -60], [670, -15], [645, 55], [715, 85]]
+      ];
+
+      constellations.forEach(pts => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x1, y1] = pts[i];
+          const [x2, y2] = pts[i + 1];
+          markup += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(125,211,252,0.13)" stroke-width="0.75" stroke-dasharray="2 3" />`;
+        }
+        pts.forEach(([sx, sy], idx) => {
+          const dur = (3.4 + (idx % 4) * 1.1).toFixed(1);
+          const delay = (idx * 0.7).toFixed(1);
+          markup += `<circle cx="${sx}" cy="${sy}" r="1.7" fill="#e0f2fe" class="star-twinkle" style="--twinkle-dur:${dur}s;--twinkle-delay:${delay}s" />`;
+        });
+      });
+
+      // ~165 pontos brilhantes ao longe
+      for (let i = 0; i < 165; i++) {
+        const sx = ((rand() - 0.5) * 2200).toFixed(1);
+        const sy = ((rand() - 0.5) * 1500).toFixed(1);
+        const r = (0.45 + rand() * 1.35).toFixed(2);
+        const color = starColors[Math.floor(rand() * starColors.length)];
+        const op = (0.2 + rand() * 0.65).toFixed(2);
+        if (i % 3 === 0) {
+          const dur = (2.8 + rand() * 4.5).toFixed(1);
+          const delay = (rand() * 5).toFixed(1);
+          markup += `<circle cx="${sx}" cy="${sy}" r="${r}" fill="${color}" opacity="${op}" class="star-twinkle" style="--twinkle-dur:${dur}s;--twinkle-delay:${delay}s" />`;
+        } else {
+          markup += `<circle cx="${sx}" cy="${sy}" r="${r}" fill="${color}" opacity="${op}" />`;
+        }
+      }
+
+      el.innerHTML = markup;
+    }
+
     function hexPoints(r) {
       const pts = [];
       for (let i = 0; i < 6; i++) {
@@ -977,6 +1369,7 @@
       const legendEl = document.getElementById('legend-trunks');
 
       if (!ringsEl || !linksEl || !coreEl || !nodesEl) return;
+      initStarfield();
 
       // Legenda de Pontos de Maestria
       if (legendEl) {
@@ -985,11 +1378,11 @@
           : '<span class="text-slate-400">Nenhum tronco ativo</span>';
       }
 
-      // Anéis guias hexagonais concêntricos
-      ringsEl.innerHTML = [180, 325, 455, 575].map((r, i) => `
+      // Anéis guias hexagonais concêntricos (Troncos, Ramos, Sub-ramos, Atividades)
+      ringsEl.innerHTML = [180, 325, 455, 575, 685].map((r, i) => `
         <polygon points="${hexPoints(r)}" fill="none"
-          stroke="rgba(56, 189, 248, ${i === 0 ? 0.16 : 0.08})"
-          stroke-width="1" stroke-dasharray="${i === 0 ? '5 7' : '2 8'}" />
+          stroke="rgba(56, 189, 248, ${i === 0 ? 0.16 : 0.07})"
+          stroke-width="1" stroke-dasharray="${i === 0 ? '5 7' : '2 9'}" />
       `).join('');
 
       const activeKey = getSelectedKey();
@@ -1059,7 +1452,7 @@
         if (activeKey === trunkKey) frontNodesMarkup += trunkSvg;
         else backNodesMarkup += trunkSvg;
 
-        const usableArc = Math.min(sectorSize * 0.84, Math.PI * 0.92);
+        const usableArc = Math.min(sectorSize * 0.86, Math.PI * 0.94);
         const branchResult = collectBranchChildren(
           trunk,
           trunk.children || [],
@@ -1090,7 +1483,7 @@
       const count = children.length;
       if (!count) return { links, back, front };
 
-      const radius = depth === 2 ? 325 : 455 + (depth - 3) * 120;
+      const radius = depth === 2 ? 325 : 455;
       const span = endAngle - startAngle;
       const step = span / count;
 
@@ -1134,13 +1527,109 @@
         else back += nodeSvg;
 
         if (node.children && node.children.length) {
-          const sub = collectBranchChildren(trunk, node.children, nodeKey, nodeLayout, nx, ny, aStart, aEnd, depth + 1, focusActive, activeKey);
-          links += sub.links;
-          back += sub.back;
-          front += sub.front;
+          if (depth === 2) {
+            // Ramo -> Sub-ramos
+            const sub = collectBranchChildren(trunk, node.children, nodeKey, nodeLayout, nx, ny, aStart, aEnd, 3, focusActive, activeKey);
+            links += sub.links;
+            back += sub.back;
+            front += sub.front;
+          } else {
+            // Sub-ramo -> Nós de Atividade organizados por período e vínculo!
+            const actRes = collectActivityNodes(trunk, node.children, nodeKey, nodeLayout, nx, ny, radius, aStart, aEnd, focusActive, activeKey);
+            links += actRes.links;
+            back += actRes.back;
+            front += actRes.front;
+          }
         }
       });
 
+      return { links, back, front };
+    }
+
+    function collectActivityNodes(trunk, activities, subbranchKey, subbranchLayout, subX, subY, subRadius, startAngle, endAngle, focusActive, activeKey) {
+      let links = '';
+      let back = '';
+      let front = '';
+      if (!activities || !activities.length) return { links, back, front };
+
+      const byId = new Map(activities.map(a => [a.id, a]));
+      const childrenMap = new Map();
+      const roots = [];
+
+      // Separar atividades independentes (raiz) vs atividades ligadas a uma atividade maior
+      activities.forEach(a => {
+        const p = a.parentActivityId && byId.get(a.parentActivityId);
+        const pCfg = p && PERIOD_CONFIG[p.period];
+        const aCfg = PERIOD_CONFIG[a.period] || PERIOD_CONFIG.daily;
+        if (p && pCfg && pCfg.sizeRank > aCfg.sizeRank) {
+          if (!childrenMap.has(p.id)) childrenMap.set(p.id, []);
+          childrenMap.get(p.id).push(a);
+        } else {
+          roots.push(a);
+        }
+      });
+
+      // Ordenar raízes da maior periodicidade (Anual) para a menor (Diário)
+      roots.sort((a, b) => (PERIOD_CONFIG[b.period]?.sizeRank || 1) - (PERIOD_CONFIG[a.period]?.sizeRank || 1));
+
+      function placeGroup(list, pKey, pLayout, pX, pY, pRad, aStart, aEnd, isRootLevel) {
+        if (!list.length) return;
+        const span = aEnd - aStart;
+        const step = span / list.length;
+
+        list.forEach((act, idx) => {
+          const cfg = PERIOD_CONFIG[act.period] || PERIOD_CONFIG.daily;
+          const sA = aStart + idx * step;
+          const eA = sA + step;
+          const angle = (sA + eA) / 2;
+          // Atividades raiz: maior período fica MAIS PRÓXIMO do sub-ramo!
+          // Atividades filhas ligadas a uma maior: saem como ramo além da atividade maior!
+          const actRadius = isRootLevel ? (subRadius + cfg.radiusOffset) : (pRad + 94);
+          const ax = Math.cos(angle) * actRadius;
+          const ay = Math.sin(angle) * actRadius;
+          const actKey = `node:${trunk.id}:${act.id}`;
+
+          pLayout.childKeys.push(actKey);
+          const actLayout = {
+            key: actKey,
+            type: 'node',
+            trunkId: trunk.id,
+            nodeId: act.id,
+            name: act.name,
+            icon: getNodeIcon(act, trunk),
+            color: cfg.color,
+            x: ax,
+            y: ay,
+            parentKey: pKey,
+            childKeys: []
+          };
+          treeLayoutNodes.push(actLayout);
+
+          const linkRelated = !focusActive || activeKey === actKey || activeKey === pKey;
+          const mx = (pX + ax) / 2;
+          const my = (pY + ay) / 2;
+          links += `
+            <path class="tree-link" d="M ${pX.toFixed(1)} ${pY.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${ax.toFixed(1)} ${ay.toFixed(1)}"
+              fill="none" stroke="${cfg.color}"
+              stroke-opacity="${linkRelated ? 0.8 : 0.16}"
+              stroke-width="${linkRelated ? 2 : 1.1}"
+              stroke-dasharray="${isRootLevel ? '' : '4 3'}" />
+          `;
+
+          const actSvg = renderSkillNodeMarkup(trunk, act, ax, ay, 4, focusActive);
+          if (activeKey === actKey) front += actSvg;
+          else back += actSvg;
+
+          const subActs = (childrenMap.get(act.id) || []).slice().sort(
+            (x, y) => (PERIOD_CONFIG[y.period]?.sizeRank || 1) - (PERIOD_CONFIG[x.period]?.sizeRank || 1)
+          );
+          if (subActs.length) {
+            placeGroup(subActs, actKey, actLayout, ax, ay, actRadius, sA, eA, false);
+          }
+        });
+      }
+
+      placeGroup(roots, subbranchKey, subbranchLayout, subX, subY, subRadius, startAngle, endAngle, true);
       return { links, back, front };
     }
 
@@ -1151,22 +1640,21 @@
       const hexPerim = 6 * 88;
       const pct = Math.min(1, globalInfo.avgPct / 100);
       const dashOffset = hexPerim * (1 - pct);
-
-      // Forma de Escudo Arcano Central dentro de moldura hexagonal
       const shieldPath = 'M 0 -62 L 52 -36 L 46 20 C 42 46 19 60 0 70 C -19 60 -42 46 -46 20 L -52 -36 Z';
+      const letterSize = globalInfo.letter.length > 1 ? 32 : 40;
 
       container.innerHTML = `
-        <g class="node-group ${stateClass}" onclick="selectCore()">
+        <g class="node-group ${stateClass} ${globalInfo.hasSecret ? 'celestial-badge' : ''}" onclick="selectCore()">
           <polygon points="${hexPoints(98)}" fill="rgba(14,165,233,0.06)" stroke="rgba(56,189,248,0.28)" stroke-width="1.2" />
           <path d="${hexPath(88)}" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="5" stroke-linejoin="round" />
-          <path d="${hexPath(88)}" fill="none" stroke="#38bdf8" stroke-width="5.5" stroke-linejoin="round"
+          <path d="${hexPath(88)}" fill="none" stroke="${globalInfo.hasSecret ? '#fde047' : '#38bdf8'}" stroke-width="5.5" stroke-linejoin="round"
             stroke-dasharray="${hexPerim.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"
             filter="url(#glow-soft)" />
           <path d="${shieldPath}" fill="url(#core-grad)"
-            stroke="${isSelected ? '#f5b041' : '#38bdf8'}" stroke-width="${isSelected ? 3.5 : 2.5}"
+            stroke="${globalInfo.hasSecret ? '#fef08a' : (isSelected ? '#f5b041' : '#38bdf8')}" stroke-width="${isSelected ? 3.5 : 2.5}"
             filter="url(#glow-strong)" />
           <text class="node-label" x="0" y="-25" text-anchor="middle" fill="#7dd3fc" font-size="9" font-weight="700" letter-spacing="2">RANK GLOBAL</text>
-          <text x="0" y="16" text-anchor="middle" fill="#fef3c7" font-family="Cinzel, serif" font-size="40" font-weight="800" filter="url(#glow-soft)">${globalInfo.letter}</text>
+          <text x="0" y="16" text-anchor="middle" fill="#fef3c7" font-family="Cinzel, serif" font-size="${letterSize}" font-weight="800" filter="url(#glow-soft)">${globalInfo.letter}</text>
           <text class="node-label" x="0" y="42" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">${globalInfo.avgPct}% PRÓX.</text>
         </g>
       `;
@@ -1182,17 +1670,19 @@
       const dashOffset = perim * (1 - pct);
       const ascendReady = canAscendTrunk(trunk);
       const scaleAttr = isSelected ? ' scale(1.16)' : '';
+      const hasSecret = trunk.secretRank === 7;
+      const displayRank = getDisplayRank(trunk.rankIndex, trunk.secretRank);
 
       return `
-        <g class="node-group ${isSelected ? 'node-focused' : (isHazy ? 'node-hazy' : '')}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})${scaleAttr}" onclick="selectTrunk('${trunk.id}')">
-          <polygon points="${hexPoints(r + 8)}" fill="${trunk.color}" fill-opacity="${isSelected ? 0.24 : 0.08}" />
+        <g class="node-group ${isSelected ? 'node-focused' : (isHazy ? 'node-hazy' : '')} ${hasSecret ? 'celestial-badge' : ''}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})${scaleAttr}" onclick="selectTrunk('${trunk.id}')">
+          <polygon points="${hexPoints(r + 8)}" fill="${hasSecret ? '#fef08a' : trunk.color}" fill-opacity="${isSelected ? 0.24 : 0.08}" />
           <polygon points="${hexPoints(r)}" fill="#0b1325" stroke="rgba(148,163,184,0.28)" stroke-width="2.8" stroke-linejoin="round" />
-          <path d="${hexPath(r)}" fill="none" stroke="${isSelected ? '#fde047' : trunk.color}" stroke-width="${isSelected ? 4.2 : 3.2}"
+          <path d="${hexPath(r)}" fill="none" stroke="${hasSecret ? '#fef08a' : (isSelected ? '#fde047' : trunk.color)}" stroke-width="${isSelected ? 4.2 : 3.2}"
             stroke-linejoin="round" stroke-dasharray="${perim.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}"
             filter="${isSelected ? 'url(#glow-strong)' : 'url(#glow-soft)'}" />
           <text x="0" y="${isSelected ? -4 : 6}" text-anchor="middle" font-size="${isSelected ? 22 : 24}">${escapeHtml(trunk.icon || '🛡️')}</text>
           <text class="node-label" x="0" y="14" text-anchor="middle" fill="#f8fafc" font-family="Cinzel, serif" font-size="10.5" font-weight="700">${escapeHtml(trunk.name.toUpperCase())}</text>
-          <text class="node-label" x="0" y="27" text-anchor="middle" fill="${trunk.color}" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">RANK ${RANKS[trunk.rankIndex]}</text>
+          <text class="node-label" x="0" y="27" text-anchor="middle" fill="${hasSecret ? '#fef08a' : trunk.color}" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">RANK ${displayRank}</text>
           ${ascendReady ? `<polygon points="${hexPoints(10)}" transform="translate(30,-24)" fill="#f5b041" filter="url(#glow-soft)" /><text x="30" y="-20" text-anchor="middle" fill="#020617" font-size="11" font-weight="900">↑</text>` : ''}
         </g>
       `;
@@ -1202,12 +1692,15 @@
       const isSelected = selectedRef.type === 'node' && selectedRef.nodeId === node.id;
       const isHazy = !isSelected;
       const rusted = isNodeRusted(node);
-      const r = depth === 2 ? 29 : 24;
+      const isActivity = node.kind === 'activity';
+      const pCfg = isActivity ? (PERIOD_CONFIG[node.period] || PERIOD_CONFIG.daily) : null;
+      const r = isActivity ? pCfg.hexRadius : (depth === 2 ? 29 : 25);
       const unlocked = node.level > 0;
+      const hasSecret = node.secretRank === 7;
       const icon = getNodeIcon(node, trunk);
       const scaleAttr = isSelected ? ' scale(1.18)' : '';
+      const baseColor = isActivity ? pCfg.color : trunk.color;
 
-      // 5 quadradinhos de nível abaixo do hexágono (visíveis quando focado)
       let dots = '';
       const dotSize = 5;
       const gap = 2.5;
@@ -1216,26 +1709,26 @@
       for (let i = 0; i < 5; i++) {
         const filled = i < node.level;
         dots += `<rect x="${(startX + i * (dotSize + gap)).toFixed(1)}" y="${r + 19}" width="${dotSize}" height="${dotSize}" rx="1"
-          fill="${filled ? (rusted && i === node.level - 1 ? '#f97316' : trunk.color) : 'rgba(148,163,184,0.22)'}" />`;
+          fill="${filled ? (rusted && i === node.level - 1 ? '#f97316' : baseColor) : 'rgba(148,163,184,0.22)'}" />`;
       }
 
       const labelText = node.name.length > 22 ? node.name.slice(0, 21) + '…' : node.name;
-      const strokeColor = rusted ? '#f97316' : (isSelected ? '#fde047' : (unlocked ? trunk.color : 'rgba(148,163,184,0.4)'));
+      const strokeColor = hasSecret ? '#fef08a' : (rusted ? '#f97316' : (isSelected ? '#fde047' : (unlocked || isActivity ? baseColor : 'rgba(148,163,184,0.4)')));
 
       return `
-        <g class="node-group ${isSelected ? 'node-focused' : (isHazy ? 'node-hazy' : '')}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})${scaleAttr}" onclick="selectNode('${trunk.id}', '${node.id}')">
-          ${unlocked || isSelected ? `<polygon points="${hexPoints(r + 7)}" fill="${isSelected ? '#f5b041' : trunk.color}" fill-opacity="${isSelected ? 0.2 : (0.08 + node.level * 0.04)}" />` : ''}
+        <g class="node-group ${isSelected ? 'node-focused' : (isHazy ? 'node-hazy' : '')} ${hasSecret ? 'celestial-badge' : ''}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})${scaleAttr}" onclick="selectNode('${trunk.id}', '${node.id}')">
+          ${unlocked || isSelected || hasSecret ? `<polygon points="${hexPoints(r + 7)}" fill="${hasSecret ? '#fef08a' : (isSelected ? '#f5b041' : baseColor)}" fill-opacity="${isSelected || hasSecret ? 0.22 : (0.08 + node.level * 0.04)}" />` : ''}
           <polygon points="${hexPoints(r)}" fill="#0a1222" stroke="${strokeColor}"
-            stroke-width="${isSelected ? 3.2 : (unlocked ? 2.2 : 1.4)}" stroke-linejoin="round"
-            ${unlocked || isSelected ? `filter="${isSelected ? 'url(#glow-strong)' : 'url(#glow-soft)'}"` : ''}
+            stroke-width="${isSelected || hasSecret ? 3.2 : (unlocked ? 2.2 : 1.5)}" stroke-linejoin="round"
+            ${unlocked || isSelected || hasSecret ? `filter="${isSelected || hasSecret ? 'url(#glow-strong)' : 'url(#glow-soft)'}"` : ''}
             class="${rusted ? 'rust-pulse' : ''}" />
           ${rusted ? `<line x1="${-r * 0.55}" y1="${r * 0.55}" x2="${r * 0.55}" y2="${-r * 0.55}" stroke="#f97316" stroke-width="2.2" />` : ''}
-          <text x="0" y="${depth === 2 ? 2 : 1}" text-anchor="middle" font-size="${depth === 2 ? 17 : 14}">${escapeHtml(icon)}</text>
-          <text x="0" y="${depth === 2 ? 16 : 13}" text-anchor="middle" fill="${unlocked ? '#e0f2fe' : '#94a3b8'}" font-family="JetBrains Mono, monospace" font-size="${depth === 2 ? 9.5 : 8.5}" font-weight="700">
-            N${node.level}
+          <text x="0" y="${isActivity ? 1 : (depth === 2 ? 2 : 1)}" text-anchor="middle" font-size="${isActivity ? 13 : (depth === 2 ? 17 : 15)}">${escapeHtml(icon)}</text>
+          <text x="0" y="${isActivity ? 12 : (depth === 2 ? 16 : 13)}" text-anchor="middle" fill="${hasSecret ? '#fef08a' : (unlocked ? '#e0f2fe' : '#94a3b8')}" font-family="JetBrains Mono, monospace" font-size="${isActivity ? 8 : (depth === 2 ? 9.5 : 8.5)}" font-weight="700">
+            ${hasSecret ? getDisplayRank(0, 7) : (isActivity ? pCfg.short : `N${node.level}`)}
           </text>
           <g class="node-label">
-            <rect x="${-(Math.min(labelText.length * 3.4 + 10, 90))}" y="${r + 3}" width="${Math.min(labelText.length * 6.8 + 20, 180)}" height="14" rx="5" fill="rgba(2,6,23,0.86)" stroke="${strokeColor}" stroke-opacity="0.45" stroke-width="0.8" />
+            <rect x="${-(Math.min(labelText.length * 3.4 + 10, 92))}" y="${r + 3}" width="${Math.min(labelText.length * 6.8 + 20, 184)}" height="14" rx="5" fill="rgba(2,6,23,0.88)" stroke="${strokeColor}" stroke-opacity="0.45" stroke-width="0.8" />
             <text x="0" y="${r + 13}" text-anchor="middle" fill="#f8fafc" font-size="${depth === 2 ? 10 : 9.5}" font-weight="600">
               ${escapeHtml(labelText)}
             </text>
@@ -1250,7 +1743,7 @@
     }
 
     /* =========================================================================
-       6. CÂMERA (PAN, ZOOM, CENTRALIZAÇÃO SUAVE), BUSCA INSTANTÂNEA E TECLADO
+       6. CÂMERA (PAN, ZOOM, CENTRALIZAÇÃO SUAVE + PARALAXE ESTELAR), BUSCA E TECLADO
        ========================================================================= */
     function cancelCameraAnimation() {
       if (cameraAnimFrame !== null) {
@@ -1262,10 +1755,16 @@
     function applyCameraTransform() {
       const viewport = document.getElementById('tree-viewport');
       const cam = document.getElementById('tree-camera');
+      const stars = document.getElementById('tree-starfield');
       if (!viewport || !cam) return;
       const cx = viewport.clientWidth / 2 + camera.x;
       const cy = viewport.clientHeight / 2 + camera.y;
       cam.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) scale(${camera.scale.toFixed(3)})`);
+      if (stars) {
+        const sx = viewport.clientWidth / 2 + camera.x * 0.16;
+        const sy = viewport.clientHeight / 2 + camera.y * 0.16;
+        stars.setAttribute('transform', `translate(${sx.toFixed(1)}, ${sy.toFixed(1)})`);
+      }
     }
 
     function animateCameraTo(targetX, targetY, targetScale, duration = 340) {
@@ -1540,7 +2039,7 @@
     }
 
     /* =========================================================================
-       7. INSPETOR LATERAL (NÚCLEO, TRONCO E NÓ DE HABILIDADE)
+       7. INSPETOR LATERAL (NÚCLEO, TRONCO, RAMO, SUB-RAMO E ATIVIDADE)
        ========================================================================= */
     function openInspectorMobile() {
       document.getElementById('inspector-panel').classList.remove('translate-x-full');
@@ -1549,28 +2048,49 @@
       document.getElementById('inspector-panel').classList.add('translate-x-full');
     }
 
+    function updateMobileInspectorButton() {
+      const btn = document.getElementById('mobile-inspector-btn');
+      if (!btn) return;
+      if (selectedRef.type === 'core') {
+        btn.textContent = '🛡️ Inspetor: Núcleo';
+      } else if (selectedRef.type === 'trunk') {
+        const t = findTrunk(selectedRef.trunkId);
+        btn.textContent = t ? `${t.icon || '🛡️'} ${t.name}` : '📋 Inspetor';
+      } else if (selectedRef.type === 'node') {
+        const t = findTrunk(selectedRef.trunkId);
+        const n = t && findNodeInList(t.children, selectedRef.nodeId);
+        btn.textContent = n ? `${getNodeIcon(n, t)} ${n.name}` : '📋 Inspetor';
+      }
+    }
+
     function selectCore() {
+      const already = selectedRef.type === 'core';
       selectedRef = { type: 'core', trunkId: null, nodeId: null };
       renderTree();
       focusSelectedNode();
       renderInspector();
-      openInspectorMobile();
+      updateMobileInspectorButton();
+      if (window.innerWidth < 1024 && already) openInspectorMobile();
     }
 
     function selectTrunk(trunkId) {
+      const already = selectedRef.type === 'trunk' && selectedRef.trunkId === trunkId;
       selectedRef = { type: 'trunk', trunkId, nodeId: null };
       renderTree();
       focusSelectedNode();
       renderInspector();
-      openInspectorMobile();
+      updateMobileInspectorButton();
+      if (window.innerWidth < 1024 && already) openInspectorMobile();
     }
 
     function selectNode(trunkId, nodeId) {
+      const already = selectedRef.type === 'node' && selectedRef.trunkId === trunkId && selectedRef.nodeId === nodeId;
       selectedRef = { type: 'node', trunkId, nodeId };
       renderTree();
       focusSelectedNode();
       renderInspector();
-      openInspectorMobile();
+      updateMobileInspectorButton();
+      if (window.innerWidth < 1024 && already) openInspectorMobile();
     }
 
     function renderInspector() {
@@ -1583,20 +2103,21 @@
         bodyEl.innerHTML = `
           <div class="holo-card rounded-xl p-4 text-center space-y-2">
             <div class="text-xs uppercase tracking-widest text-sky-400">Rank Global Atual</div>
-            <div class="font-rpg text-5xl font-extrabold text-amber-300">${g.letter}</div>
+            <div class="font-rpg text-5xl font-extrabold ${g.hasSecret ? 'text-yellow-200 celestial-badge' : 'text-amber-300'}">${g.letter}</div>
             <div class="text-xs text-slate-400">Escala: F • E • D • C • B • A • S</div>
             ${g.lockedBy ? `<div class="text-xs text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5">🔒 Travado pelo elo mais fraco: <strong>${escapeHtml(g.lockedBy)}</strong></div>` : ''}
           </div>
           <div class="space-y-2">
-            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Troncos Ativos (${state.trunks.length})</div>
-            ${state.trunks.length === 0 ? '<p class="text-xs text-slate-400">Nenhum tronco criado. Use a aba ⚙️ Configurar para adicionar.</p>' : state.trunks.map(t => {
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pilares Fixos (${state.trunks.length})</div>
+            ${state.trunks.map(t => {
               const target = getTrunkXpTarget(t);
               const pct = t.rankIndex >= 6 ? 100 : Math.min(100, Math.round((t.xp / Math.max(1, target)) * 100));
+              const dispRank = getDisplayRank(t.rankIndex, t.secretRank);
               return `
                 <div onclick="selectTrunk('${t.id}')" class="holo-card rounded-xl p-3 cursor-pointer space-y-1.5">
                   <div class="flex items-center justify-between">
                     <span class="font-semibold text-slate-100">${t.icon} ${escapeHtml(t.name)} <span class="text-xs text-slate-400">(Peso ${t.weight}x)</span></span>
-                    <span class="font-rpg font-bold text-sm" style="color:${t.color}">Rank ${RANKS[t.rankIndex]}</span>
+                    <span class="font-rpg font-bold text-sm ${t.secretRank === 7 ? 'text-yellow-200' : ''}" style="${t.secretRank === 7 ? '' : `color:${t.color}`}">Rank ${dispRank}</span>
                   </div>
                   <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
                     <div class="h-full rounded-full" style="width:${pct}%; background:${t.color}"></div>
@@ -1620,6 +2141,8 @@
         const gate = checkAscensionGate(trunk);
         const canAscend = canAscendTrunk(trunk);
         const pct = trunk.rankIndex >= 6 ? 100 : Math.min(100, Math.round((trunk.xp / Math.max(1, target)) * 100));
+        const dispRank = getDisplayRank(trunk.rankIndex, trunk.secretRank);
+        const daysIdle = trunk.lastActivityDate ? daysBetweenISO(trunk.lastActivityDate, todayISO()) : null;
 
         titleEl.textContent = `${trunk.icon} Tronco: ${trunk.name}`;
         bodyEl.innerHTML = `
@@ -1627,20 +2150,23 @@
             <div class="flex items-center justify-between">
               <div>
                 <div class="text-xs text-slate-400">Patente do Tronco</div>
-                <div class="font-rpg text-3xl font-bold" style="color:${trunk.color}">RANK ${RANKS[trunk.rankIndex]}</div>
+                <div class="font-rpg text-3xl font-bold ${trunk.secretRank === 7 ? 'text-yellow-200 celestial-badge' : ''}" style="${trunk.secretRank === 7 ? '' : `color:${trunk.color}`}">RANK ${dispRank}</div>
               </div>
               <div class="text-right">
-                <div class="text-xs text-slate-400">Peso Hierárquico</div>
+                <div class="text-xs text-slate-400">Peso Fixo</div>
                 <div class="font-mono-num text-lg font-bold text-slate-100">${trunk.weight}x</div>
               </div>
             </div>
             <div>
               <div class="flex justify-between text-xs font-mono-num mb-1">
-                <span class="text-slate-300">Barra de XP</span>
+                <span class="text-slate-300">XP Absoluto</span>
                 <span style="color:${trunk.color}">${trunk.rankIndex >= 6 ? 'RANK S (MÁX)' : `${trunk.xp} / ${target} XP`}</span>
               </div>
               <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
                 <div class="h-full rounded-full transition-all" style="width:${pct}%; background:${trunk.color}"></div>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-1">
+                ${daysIdle === null ? 'Sem registros recentes.' : (daysIdle === 0 ? 'Consistência ativa hoje.' : `Última atividade há ${daysIdle} dia(s). Inatividade prolongada reduz o ranking.`)}
               </div>
             </div>
             <div class="text-xs bg-slate-900/70 rounded-lg p-2.5 border border-slate-700/60 space-y-1">
@@ -1657,13 +2183,13 @@
           </div>
 
           <div class="flex gap-2">
-            <button onclick="openNodeModal('${trunk.id}', null)" class="flex-1 btn-holo py-2 rounded-xl text-xs font-semibold">+ Novo Ramo Filho</button>
-            <button onclick="openTrunkModal('${trunk.id}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Editar</button>
+            <button onclick="openNodeModal('${trunk.id}', null, 'branch')" class="flex-1 btn-holo py-2 rounded-xl text-xs font-semibold">+ Novo Ramo</button>
+            <button onclick="openTrunkModal('${trunk.id}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">🎨 Aparência</button>
           </div>
 
           <div class="space-y-1.5">
             <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ramos Diretos (${trunk.children.length})</div>
-            ${trunk.children.length === 0 ? '<p class="text-xs text-slate-400">Nenhum ramo ainda. Clique em "+ Novo Ramo Filho".</p>' : trunk.children.map(c => `
+            ${trunk.children.length === 0 ? '<p class="text-xs text-slate-400">Nenhum ramo ainda. Clique em "+ Novo Ramo".</p>' : trunk.children.map(c => `
               <div onclick="selectNode('${trunk.id}', '${c.id}')" class="holo-card rounded-lg px-3 py-2 cursor-pointer flex items-center justify-between text-xs">
                 <span class="text-slate-100 font-medium">${escapeHtml(getNodeIcon(c, trunk))} ${escapeHtml(c.name)}</span>
                 <span class="font-mono-num text-sky-300">N${c.level} • ${c.children.length} sub</span>
@@ -1680,20 +2206,57 @@
         const node = findNodeInList(trunk.children, selectedRef.nodeId);
         if (!node) return selectTrunk(trunk.id);
 
+        const kind = getNodeKind(trunk, node.id);
         const rusted = isNodeRusted(node);
         const nextLevel = node.level + 1;
         const neededLogs = getNeededLogsForNode(node);
         const canValidate = node.level < 5 && node.consistencyCount >= neededLogs && !rusted;
         const nextReward = nextLevel * trunk.weight * 10;
         const nodeIcon = getNodeIcon(node, trunk);
+        const pCfg = kind === 'activity' ? (PERIOD_CONFIG[node.period] || PERIOD_CONFIG.daily) : null;
+        const syncedTask = kind === 'activity' ? state.tasks.find(t => t.id === node.taskId || t.nodeId === node.id) : null;
+        const kindLabel = kind === 'activity' ? `Atividade • ${pCfg.label}` : (kind === 'subbranch' ? 'Sub-ramo' : 'Ramo');
+
+        let parentActivityName = null;
+        if (kind === 'activity' && node.parentActivityId) {
+          const info = findSubbranchOfActivity(trunk, node.id);
+          const pAct = info && info.subbranch.children.find(a => a.id === node.parentActivityId);
+          if (pAct) parentActivityName = `${getNodeIcon(pAct, trunk)} ${pAct.name} (${PERIOD_CONFIG[pAct.period]?.label || ''})`;
+        }
+
+        const pKey = syncedTask ? getPeriodKey(syncedTask.period) : todayISO();
+        const taskLog = syncedTask && syncedTask.logs && syncedTask.logs[pKey];
 
         titleEl.textContent = `${nodeIcon} ${node.name}`;
         bodyEl.innerHTML = `
           <div class="holo-card rounded-xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs px-2 py-0.5 rounded-full border" style="color:${trunk.color}; border-color:${trunk.color}66; background:${trunk.color}18">${trunk.icon} ${escapeHtml(trunk.name)}</span>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs px-2 py-0.5 rounded-full border" style="color:${trunk.color}; border-color:${trunk.color}66; background:${trunk.color}18">${trunk.icon} ${escapeHtml(trunk.name)}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full border ${pCfg ? pCfg.badge : 'bg-slate-800 text-slate-300 border-slate-700'}">${escapeHtml(kindLabel)}</span>
+                ${node.secretRank === 7 ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-400/20 border border-yellow-300/70 text-yellow-200 font-rpg font-bold celestial-badge">RANK ${getDisplayRank(0, 7)}</span>` : ''}
+              </div>
               <span class="font-mono-num text-xs text-slate-400">Unidade: <strong class="text-slate-200">${escapeHtml(node.unit)}</strong></span>
             </div>
+
+            ${parentActivityName ? `<div class="text-[11px] text-sky-300 bg-sky-500/10 border border-sky-400/25 rounded-lg px-2.5 py-1.5">🔗 Vinculada a: <strong>${escapeHtml(parentActivityName)}</strong></div>` : ''}
+
+            ${kind === 'activity' && syncedTask ? `
+              <div class="bg-slate-900/80 border border-sky-500/30 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-sky-200">${pCfg.icon} Check-in (${pCfg.label})</span>
+                  <span class="font-mono-num text-[11px] text-slate-400">Meta: <strong class="text-slate-100">${escapeHtml(syncedTask.targetValue)} ${escapeHtml(syncedTask.unit)}</strong> • Grau ${RANKS[syncedTask.grade]}</span>
+                </div>
+                ${taskLog && taskLog.status === 'done'
+                  ? `<div class="text-xs font-bold text-emerald-300 bg-emerald-500/15 rounded-lg px-3 py-1.5 text-center">✅ Concluída neste período (${escapeHtml(taskLog.value || syncedTask.targetValue)} ${escapeHtml(syncedTask.unit)})</div>`
+                  : `<div class="flex items-center gap-2">
+                      <input id="insp-act-val" type="text" value="${escapeHtml(syncedTask.targetValue)}" class="w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100 font-mono-num text-center" />
+                      <span class="text-[11px] text-slate-400">${escapeHtml(syncedTask.unit)}</span>
+                      <button onclick="completeTask('${syncedTask.id}', document.getElementById('insp-act-val').value)" class="flex-1 btn-holo py-1.5 rounded-lg text-xs font-semibold">✅ Cumprir</button>
+                    </div>`
+                }
+              </div>
+            ` : ''}
 
             <div class="flex items-center justify-between">
               <div class="font-rpg text-2xl font-bold text-slate-100">Nível ${node.level} <span class="text-sm text-slate-400">/ 5</span></div>
@@ -1725,9 +2288,12 @@
                 <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
                   <div class="h-full rounded-full bg-sky-400 transition-all" style="width:${Math.min(100, Math.round((node.consistencyCount / Math.max(1, neededLogs)) * 100))}%"></div>
                 </div>
-                <button onclick="logNodeSession('${trunk.id}', '${node.id}')" class="w-full btn-holo py-2 rounded-xl text-xs font-semibold mt-1">
-                  + Registrar Sessão Mensurável (+1 Lastro)
-                </button>
+                <div class="flex items-center gap-1.5 mt-1">
+                  <input id="insp-sess-val" type="text" value="1" title="Quantidade executada (${escapeHtml(node.unit)})" class="w-16 rounded-xl bg-slate-950 border border-slate-700 py-1.5 px-2 text-xs text-slate-100 font-mono-num text-center" />
+                  <button onclick="logNodeSession('${trunk.id}', '${node.id}', document.getElementById('insp-sess-val').value)" class="flex-1 btn-holo py-2 rounded-xl text-xs font-semibold">
+                    + Registrar Sessão (+1 Lastro)
+                  </button>
+                </div>
               </div>
 
               <div class="bg-slate-900/75 border border-slate-700/70 rounded-xl p-3 space-y-2">
@@ -1741,21 +2307,32 @@
           </div>
 
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="openNodeModal('${trunk.id}', '${node.id}')" class="btn-holo py-2 rounded-xl text-xs font-semibold">+ Sub-ramo Filho</button>
-            <button onclick="openEditNodeModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Nó</button>
+            ${kind === 'branch'
+              ? `<button onclick="openNodeModal('${trunk.id}', '${node.id}', 'subbranch')" class="btn-holo py-2 rounded-xl text-xs font-semibold">+ Novo Sub-ramo</button>`
+              : (kind === 'subbranch'
+                ? `<button onclick="openActivityModal('${trunk.id}', '${node.id}')" class="btn-holo py-2 rounded-xl text-xs font-semibold">+ Nó de Atividade</button>`
+                : `<button onclick="switchTab('checkin'); setCheckinPeriod('${node.period || 'daily'}')" class="btn-holo py-2 rounded-xl text-xs font-semibold">✅ Ver no Check-in</button>`)}
+            ${kind === 'activity'
+              ? `<button onclick="openEditActivityModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Atividade</button>`
+              : `<button onclick="openEditNodeModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Nó</button>`}
             ${node.level >= 1 && !rusted ? `<button onclick="simulateRust('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-slate-800/70 hover:bg-orange-500/20 border border-slate-700 text-[11px] text-orange-300">🧪 Simular Ferrugem</button>` : '<div></div>'}
-            <button onclick="confirmDeleteNode('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] text-rose-300">🗑️ Excluir Nó</button>
+            <button onclick="confirmDeleteNode('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] text-rose-300">🗑️ Excluir</button>
           </div>
 
           ${node.children && node.children.length ? `
             <div class="space-y-1.5">
-              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sub-ramos (${node.children.length})</div>
-              ${node.children.map(c => `
-                <div onclick="selectNode('${trunk.id}', '${c.id}')" class="holo-card rounded-lg px-3 py-2 cursor-pointer flex items-center justify-between text-xs">
-                  <span class="text-slate-100">${escapeHtml(getNodeIcon(c, trunk))} ${escapeHtml(c.name)}</span>
-                  <span class="font-mono-num text-sky-300">N${c.level}</span>
-                </div>
-              `).join('')}
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                ${kind === 'branch' ? `Sub-ramos (${node.children.length})` : `Nós de Atividade (${node.children.length})`}
+              </div>
+              ${node.children.map(c => {
+                const cCfg = c.kind === 'activity' ? PERIOD_CONFIG[c.period] : null;
+                return `
+                  <div onclick="selectNode('${trunk.id}', '${c.id}')" class="holo-card rounded-lg px-3 py-2 cursor-pointer flex items-center justify-between text-xs gap-2">
+                    <span class="text-slate-100 truncate">${escapeHtml(getNodeIcon(c, trunk))} ${escapeHtml(c.name)}</span>
+                    <span class="font-mono-num shrink-0 ${cCfg ? 'text-[10px] px-1.5 py-0.5 rounded border ' + cCfg.badge : 'text-sky-300'}">${cCfg ? cCfg.label : `N${c.level}`}</span>
+                  </div>
+                `;
+              }).join('')}
             </div>
           ` : ''}
         `;
@@ -1773,15 +2350,35 @@
       renderInspector();
     }
 
+    function recordTrunkConsistency(trunk, node, executedVal, targetVal) {
+      const today = todayISO();
+      if (trunk) {
+        trunk.lastActivityDate = today;
+        trunk.lastDecayCheckDate = today;
+        if (trunk.secretRank === 7) trunk.secretLastMaintainDate = today;
+      }
+      if (node) {
+        node.lastLogDate = today;
+      }
+      if (isExtraordinaryFeat(executedVal, targetVal)) {
+        if (node) node.secretRank = 7;
+        if (trunk) {
+          trunk.secretRank = 7;
+          trunk.secretLastMaintainDate = today;
+        }
+        showToast(`🌟 Feito extraordinário! Patente oculta ${getDisplayRank(0, 7)} despertada em ${node ? node.name : trunk.name}!`, 'gold');
+      }
+    }
+
     /* =========================================================================
        8. AÇÕES DE PROGRESSÃO (LASTRO, PROVA, FERRUGEM, ASCENSÃO)
        ========================================================================= */
-    function logNodeSession(trunkId, nodeId) {
+    function logNodeSession(trunkId, nodeId, rawAmount = '1') {
       const trunk = findTrunk(trunkId);
       const node = trunk && findNodeInList(trunk.children, nodeId);
       if (!node) return;
       node.consistencyCount += 1;
-      node.lastLogDate = todayISO();
+      recordTrunkConsistency(trunk, node, rawAmount, node.targetValue || '1');
       saveState();
       refreshAll();
       showToast(`Sessão registrada em ${node.name} (${node.consistencyCount} registros).`, 'sky');
@@ -1802,6 +2399,8 @@
       state.wallet += reward;
       trunk.masteryPoints += reward;
       trunk.xp += reward;
+      trunk.lastActivityDate = todayISO();
+      trunk.lastDecayCheckDate = todayISO();
 
       saveState();
       refreshAll();
@@ -1834,14 +2433,22 @@
       if (!trunk || !canAscendTrunk(trunk)) return;
       trunk.rankIndex += 1;
       trunk.xp = 0;
+      trunk.lastActivityDate = todayISO();
+      trunk.lastDecayCheckDate = todayISO();
       saveState();
       refreshAll();
       showToast(`⚔️ ${trunk.name} ascendeu para RANK ${RANKS[trunk.rankIndex]}! Barra de XP zerada.`, 'gold');
     }
 
     /* =========================================================================
-       9. ABA CHECK-IN DIÁRIO (ECONOMIA & DECAIMENTO DE XP)
+       9. ABA CHECK-IN (DIÁRIO, SEMANAL, MENSAL, ANUAL & DECAIMENTO DE XP)
        ========================================================================= */
+    function setCheckinPeriod(period) {
+      if (!PERIOD_CONFIG[period]) return;
+      activeCheckinPeriod = period;
+      renderCheckin();
+    }
+
     function getTaskDecayInfo(task) {
       const trunk = findTrunk(task.trunkId);
       if (!trunk) return { xp: 0, label: 'Sem tronco', pct: 0 };
@@ -1858,8 +2465,26 @@
         state.dailyDamageToday = 0;
       }
 
-      document.getElementById('checkin-date-label').textContent = today;
+      const periodCfg = PERIOD_CONFIG[activeCheckinPeriod] || PERIOD_CONFIG.daily;
+      const pKey = getPeriodKey(activeCheckinPeriod);
+      document.getElementById('checkin-date-label').textContent = `${periodCfg.label} (${pKey})`;
       document.getElementById('checkin-daily-damage').textContent = state.dailyDamageToday;
+
+      // Sub-abas de período
+      const tabsEl = document.getElementById('checkin-period-tabs');
+      if (tabsEl) {
+        tabsEl.innerHTML = PERIOD_ORDER.map(p => {
+          const cfg = PERIOD_CONFIG[p];
+          const pk = getPeriodKey(p);
+          const list = state.tasks.filter(t => (t.period || 'daily') === p);
+          const doneCount = list.filter(t => t.logs && t.logs[pk] && t.logs[pk].status === 'done').length;
+          return `
+            <button type="button" onclick="setCheckinPeriod('${p}')" class="period-tab ${p === activeCheckinPeriod ? 'active' : ''}">
+              ${cfg.icon} ${cfg.label} <span class="font-mono-num text-[11px] opacity-80 ml-1">${doneCount}/${list.length}</span>
+            </button>
+          `;
+        }).join('');
+      }
 
       const frozenReason = state.frozenDays[today];
       const frozenBanner = document.getElementById('frozen-banner');
@@ -1871,15 +2496,16 @@
       }
 
       const container = document.getElementById('checkin-tasks-container');
-      if (!state.tasks.length) {
-        container.innerHTML = `<div class="holo-panel rounded-2xl p-8 text-center text-slate-400 text-sm">Nenhuma tarefa diária cadastrada. Clique em <strong>"+ Nova Tarefa Diária"</strong> para começar.</div>`;
+      const periodTasks = state.tasks.filter(t => (t.period || 'daily') === activeCheckinPeriod);
+      if (!periodTasks.length) {
+        container.innerHTML = `<div class="holo-panel rounded-2xl p-8 text-center text-slate-400 text-sm">Nenhuma atividade cadastrada no período <strong>${periodCfg.label}</strong>. Crie um <strong>Nó de Atividade</strong> em qualquer Sub-ramo da Árvore ou clique em <strong>"+ Nova Tarefa"</strong>.</div>`;
         return;
       }
 
       const groups = ['anchor', 'focus', 'boost'];
       container.innerHTML = groups.map(catKey => {
         const cat = TASK_CATEGORIES[catKey];
-        const list = state.tasks.filter(t => t.category === catKey);
+        const list = periodTasks.filter(t => t.category === catKey);
         if (!list.length) return '';
         return `
           <div class="holo-panel rounded-2xl p-4 space-y-3">
@@ -1891,7 +2517,7 @@
               ${list.map(task => {
                 const trunk = findTrunk(task.trunkId);
                 const decay = getTaskDecayInfo(task);
-                const log = task.logs && task.logs[today];
+                const log = task.logs && task.logs[pKey];
                 const done = log && log.status === 'done';
                 const failed = log && log.status === 'failed';
                 return `
@@ -1907,10 +2533,12 @@
                         <span>Rank XP: <strong class="${decay.xp > 0 ? 'text-amber-300' : 'text-slate-500'}">+${decay.xp} XP (${decay.label})</strong></span>
                       </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                      ${done ? `<span class="text-xs font-bold text-emerald-300 px-2.5 py-1 rounded-lg bg-emerald-500/15">✅ Cumprida</span>` :
+                    <div class="flex items-center gap-2 flex-wrap">
+                      ${done ? `<span class="text-xs font-bold text-emerald-300 px-2.5 py-1 rounded-lg bg-emerald-500/15">✅ Cumprida (${escapeHtml(log.value || task.targetValue)} ${escapeHtml(task.unit)})</span>` :
                         failed ? `<span class="text-xs font-bold text-rose-300 px-2.5 py-1 rounded-lg bg-rose-500/15">❌ Falhada</span>` : `
-                        <button onclick="completeTask('${task.id}')" ${frozenReason ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-semibold disabled:opacity-40">✅ Cumprir</button>
+                        <input id="task-val-${task.id}" type="text" value="${escapeHtml(task.targetValue)}" title="Valor real executado (${escapeHtml(task.unit)})"
+                          class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100 font-mono-num text-center" />
+                        <button onclick="completeTask('${task.id}', document.getElementById('task-val-${task.id}').value)" ${frozenReason ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-semibold disabled:opacity-40">✅ Cumprir</button>
                         <button onclick="failTask('${task.id}')" ${frozenReason ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-semibold disabled:opacity-40">❌ Falhar</button>
                       `}
                       <button onclick="deleteTask('${task.id}')" title="Excluir tarefa" class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-rose-300 text-xs">🗑️</button>
@@ -1924,35 +2552,48 @@
       }).join('');
     }
 
-    function completeTask(taskId) {
+    function completeTask(taskId, executedAmount = null) {
       const today = todayISO();
       if (state.frozenDays[today]) return;
       const task = state.tasks.find(t => t.id === taskId);
       if (!task) return;
+      const period = task.period || 'daily';
+      const pKey = getPeriodKey(period);
       if (!task.logs) task.logs = {};
-      if (task.logs[today]) return;
+      if (task.logs[pKey]) return;
 
-      const cat = TASK_CATEGORIES[task.category];
+      const finalVal = (executedAmount !== null && String(executedAmount).trim() !== '') ? String(executedAmount).trim() : task.targetValue;
+      const cat = TASK_CATEGORIES[task.category] || TASK_CATEGORIES.focus;
       const decay = getTaskDecayInfo(task);
       const trunk = findTrunk(task.trunkId);
 
-      task.logs[today] = { status: 'done', date: today };
+      task.logs[pKey] = { status: 'done', date: today, periodKey: pKey, value: finalVal };
       state.wallet += cat.win;
 
+      let linkedNode = null;
       if (trunk) {
         trunk.xp += decay.xp;
         if (task.nodeId) {
-          const node = findNodeInList(trunk.children, task.nodeId);
-          if (node) {
-            node.consistencyCount += 1;
-            node.lastLogDate = today;
+          linkedNode = findNodeInList(trunk.children, task.nodeId);
+          if (linkedNode) {
+            linkedNode.consistencyCount += 1;
+            linkedNode.lastLogDate = today;
           }
         }
+        // Também alimenta consistência do sub-ramo pai se houver
+        if (task.subbranchId && task.subbranchId !== task.nodeId) {
+          const sb = findNodeInList(trunk.children, task.subbranchId);
+          if (sb) {
+            sb.consistencyCount += 1;
+            sb.lastLogDate = today;
+          }
+        }
+        recordTrunkConsistency(trunk, linkedNode, finalVal, task.targetValue);
       }
 
       saveState();
       refreshAll();
-      showToast(`✅ ${task.title}: +${cat.win} pts na Carteira e +${decay.xp} XP de Rank!`, 'sky');
+      showToast(`✅ ${task.title} (${finalVal} ${task.unit}): +${cat.win} pts e +${decay.xp} XP!`, 'sky');
     }
 
     function failTask(taskId) {
@@ -1960,14 +2601,16 @@
       if (state.frozenDays[today]) return;
       const task = state.tasks.find(t => t.id === taskId);
       if (!task) return;
+      const period = task.period || 'daily';
+      const pKey = getPeriodKey(period);
       if (!task.logs) task.logs = {};
-      if (task.logs[today]) return;
+      if (task.logs[pKey]) return;
 
-      const cat = TASK_CATEGORIES[task.category];
+      const cat = TASK_CATEGORIES[task.category] || TASK_CATEGORIES.focus;
       const remainingCap = Math.max(0, 25 - state.dailyDamageToday);
       const actualLoss = Math.min(cat.lose, remainingCap);
 
-      task.logs[today] = { status: 'failed', date: today, loss: actualLoss };
+      task.logs[pKey] = { status: 'failed', date: today, periodKey: pKey, loss: actualLoss };
       state.dailyDamageToday += actualLoss;
       state.weeklyLosses += actualLoss;
       state.wallet = Math.max(0, state.wallet - actualLoss);
@@ -1979,6 +2622,19 @@
 
     function deleteTask(taskId) {
       state.tasks = state.tasks.filter(t => t.id !== taskId);
+      // Remove também o nó de atividade sincronizado na árvore, se existir
+      const found = findActivityByTaskId(taskId);
+      if (found) {
+        const loc = findNodeAndParent(found.trunk, found.node.id);
+        if (loc) {
+          // Desvincula filhas ligadas a ela
+          loc.list.forEach(a => { if (a.parentActivityId === found.node.id) a.parentActivityId = null; });
+          loc.list.splice(loc.index, 1);
+          if (selectedRef.nodeId === found.node.id) {
+            selectedRef = { type: 'trunk', trunkId: found.trunk.id, nodeId: null };
+          }
+        }
+      }
       saveState();
       refreshAll();
     }
@@ -2090,8 +2746,22 @@
     }
 
     function concludeSundayClosing(zoneName) {
+      const today = todayISO();
+      // Falta grave de consistência na Zona Crítica derruba 1 degrau de ranking em troncos inativos na semana
+      if (state.weeklyLosses >= 80) {
+        state.trunks.forEach(t => {
+          const idle = !t.lastActivityDate || daysBetweenISO(t.lastActivityDate, today) >= 7;
+          if (idle) {
+            if (t.secretRank === 7) delete t.secretRank;
+            if (t.rankIndex > 0) {
+              t.rankIndex = Math.max(0, t.rankIndex - 1);
+              t.xp = 0;
+            }
+          }
+        });
+      }
       state.sundayHistory.unshift({
-        date: todayISO(),
+        date: today,
         losses: state.weeklyLosses,
         zone: zoneName,
         bonus: currentSundayRoll ? currentSundayRoll.bonus : 0
@@ -2181,18 +2851,13 @@
     }
 
     /* =========================================================================
-       12. ABA CONFIGURAR (TRONCOS, HIERARQUIA & BACKUP JSON)
+       12. ABA CONFIGURAR (TRONCOS FIXOS, HIERARQUIA & BACKUP JSON)
        ========================================================================= */
     function renderConfig() {
       document.getElementById('cfg-weakest-lock').checked = !!state.settings.weakestLinkLock;
       document.getElementById('cfg-weighted-hierarchy').checked = !!state.settings.weightedHierarchy;
 
       const listEl = document.getElementById('config-trunks-list');
-      if (!state.trunks.length) {
-        listEl.innerHTML = '<div class="col-span-full text-xs text-slate-400 p-4 text-center border border-dashed border-slate-700 rounded-xl">Nenhum tronco cadastrado. Clique em "+ Adicionar Tronco".</div>';
-        return;
-      }
-
       listEl.innerHTML = state.trunks.map(t => `
         <div class="holo-card rounded-xl p-3.5 space-y-2">
           <div class="flex items-center justify-between">
@@ -2200,12 +2865,11 @@
               <span class="w-3 h-3 rounded-full" style="background:${t.color}"></span>
               <span class="font-rpg font-bold text-sm text-slate-100">${t.icon} ${escapeHtml(t.name)}</span>
             </div>
-            <span class="font-mono-num text-xs text-sky-300">Peso ${t.weight}x</span>
+            <span class="font-mono-num text-xs text-sky-300">Peso Fixo ${t.weight}x</span>
           </div>
-          <div class="text-xs text-slate-400">Rank ${RANKS[t.rankIndex]} • ${getAllNodesOfTrunk(t).length} nós • ${t.masteryPoints} PM</div>
+          <div class="text-xs text-slate-400">Rank ${getDisplayRank(t.rankIndex, t.secretRank)} • ${getAllNodesOfTrunk(t).length} nós • ${t.masteryPoints} PM</div>
           <div class="flex gap-2 pt-1">
-            <button onclick="openTrunkModal('${t.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Editar</button>
-            <button onclick="confirmAction('Excluir tronco ${escapeHtml(t.name)}?', 'Todos os ramos e sub-ramos deste tronco serão removidos.', () => deleteTrunk('${t.id}'))" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-xs text-rose-300">Excluir</button>
+            <button onclick="openTrunkModal('${t.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">🎨 Personalizar Ícone e Cor</button>
           </div>
         </div>
       `).join('');
@@ -2223,29 +2887,24 @@
       refreshAll();
     }
 
-    function deleteTrunk(trunkId) {
-      state.trunks = state.trunks.filter(t => t.id !== trunkId);
-      state.tasks = state.tasks.filter(t => t.trunkId !== trunkId);
-      if (selectedRef.trunkId === trunkId) selectedRef = { type: 'core', trunkId: null, nodeId: null };
-      saveState();
-      refreshAll();
-      showToast('Tronco removido.', 'warn');
-    }
-
     function restoreDefaultPreset() {
       state = createDefaultPreset();
+      enforceFixedTrunks();
       selectedRef = { type: 'core', trunkId: null, nodeId: null };
       saveState();
       refreshAll();
+      focusSelectedNode();
       showToast('✨ Preset Alma / Mente / Corpo restaurado!', 'gold');
     }
 
     function startEmptyTree() {
       state = createEmptyState();
+      enforceFixedTrunks();
       selectedRef = { type: 'core', trunkId: null, nodeId: null };
       saveState();
       refreshAll();
-      showToast('🗑️ Árvore limpa! Adicione seus troncos em ⚙️ Configurar.', 'sky');
+      focusSelectedNode();
+      showToast('🗑️ Ramos e tarefas limpos! Os 3 troncos fixos (Alma, Mente, Corpo) foram mantidos.', 'sky');
     }
 
     function exportJSON() {
@@ -2274,6 +2933,8 @@
           const parsed = JSON.parse(e.target.result);
           if (!Array.isArray(parsed.trunks)) throw new Error('Formato inválido');
           state = parsed;
+          enforceFixedTrunks();
+          applyConsistencyDecay();
           saveState();
           refreshAll();
           showToast('⬆️ Backup importado com sucesso!', 'gold');
@@ -2285,7 +2946,7 @@
     }
 
     /* =========================================================================
-       13. MODAIS DE CRIAÇÃO / EDIÇÃO (TRONCO, NÓ, TAREFA, RECOMPENSA)
+       13. MODAIS DE CRIAÇÃO / EDIÇÃO (TRONCO, RAMO, SUB-RAMO, ATIVIDADE, TAREFA)
        ========================================================================= */
     function openModal(title, html) {
       document.getElementById('modal-title').textContent = title;
@@ -2319,64 +2980,54 @@
       if (fn) fn();
     }
 
-    function openTrunkModal(editId = null) {
+    function openTrunkModal(editId) {
       const t = editId ? findTrunk(editId) : null;
-      openModal(t ? `Editar Tronco: ${t.name}` : 'Novo Tronco', `
+      if (!t) return;
+      openModal(`Personalizar Tronco: ${t.name}`, `
         <div class="space-y-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Nome do Tronco</label>
-            <input id="m-trunk-name" value="${t ? escapeHtml(t.name) : ''}" placeholder="Ex.: Finanças, Família, Artes..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+          <div class="holo-card rounded-xl p-2.5 flex items-center justify-between text-xs">
+            <span class="text-slate-300">Pilar fixo: <strong class="text-slate-100 font-rpg">${escapeHtml(t.name)}</strong></span>
+            <span class="font-mono-num text-sky-300">Peso fixo: ${t.weight}x</span>
           </div>
-          <div class="grid grid-cols-3 gap-2">
+          <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-xs text-slate-400 mb-1">Ícone (Emoji)</label>
-              <input id="m-trunk-icon" value="${t ? escapeHtml(t.icon) : '🛡️'}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100 text-center" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Peso (1–10)</label>
-              <input id="m-trunk-weight" type="number" min="1" max="10" value="${t ? t.weight : 1}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+              <input id="m-trunk-icon" value="${escapeHtml(t.icon)}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100 text-center" />
             </div>
             <div>
               <label class="block text-xs text-slate-400 mb-1">Cor</label>
-              <input id="m-trunk-color" type="color" value="${t ? t.color : '#a78bfa'}" class="w-full h-9 rounded-xl bg-slate-900 border border-slate-700 p-1 cursor-pointer" />
+              <input id="m-trunk-color" type="color" value="${t.color}" class="w-full h-9 rounded-xl bg-slate-900 border border-slate-700 p-1 cursor-pointer" />
             </div>
           </div>
           <div>
             <label class="block text-[11px] text-slate-400">Escolha rápida de ícone:</label>
             ${renderIconPicker('m-trunk-icon')}
           </div>
-          <button onclick="saveTrunkModal('${editId || ''}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Salvar Tronco</button>
+          <button onclick="saveTrunkModal('${t.id}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Salvar Aparência</button>
         </div>
       `);
     }
 
     function saveTrunkModal(editId) {
-      const name = document.getElementById('m-trunk-name').value.trim();
-      if (!name) return showToast('Digite um nome para o tronco.', 'warn');
-      const icon = document.getElementById('m-trunk-icon').value.trim() || '🛡️';
-      const weight = Math.max(1, Math.min(10, parseInt(document.getElementById('m-trunk-weight').value, 10) || 1));
-      const color = document.getElementById('m-trunk-color').value || '#38bdf8';
-
-      if (editId) {
-        const t = findTrunk(editId);
-        if (t) { t.name = name; t.icon = icon; t.weight = weight; t.color = color; }
-      } else {
-        state.trunks.push({ id: uid('trunk'), name, icon, weight, color, rankIndex: 0, xp: 0, masteryPoints: 0, children: [] });
-      }
+      const t = findTrunk(editId);
+      if (!t) return;
+      t.icon = document.getElementById('m-trunk-icon').value.trim() || t.icon;
+      t.color = document.getElementById('m-trunk-color').value || t.color;
       saveState();
       closeModal();
       refreshAll();
     }
 
-    function openNodeModal(trunkId, parentNodeId) {
+    function openNodeModal(trunkId, parentNodeId, kind = 'branch') {
       const trunk = findTrunk(trunkId);
       const defaultIcon = (trunk && trunk.icon) ? trunk.icon : '✨';
-      openModal('Novo Ramo / Habilidade', `
+      const title = kind === 'subbranch' ? 'Novo Sub-ramo' : 'Novo Ramo';
+      openModal(title, `
         <div class="space-y-3">
           <div class="grid grid-cols-4 gap-2">
             <div class="col-span-3">
-              <label class="block text-xs text-slate-400 mb-1">Nome da Habilidade</label>
-              <input id="m-node-name" placeholder="Ex.: Estudo de Latim, Barras Fixas..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+              <label class="block text-xs text-slate-400 mb-1">Nome do ${kind === 'subbranch' ? 'Sub-ramo' : 'Ramo'}</label>
+              <input id="m-node-name" placeholder="Ex.: Santo Rosário, Estudo de Latim, Barras Fixas..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
             </div>
             <div>
               <label class="block text-xs text-slate-400 mb-1">Ícone</label>
@@ -2402,12 +3053,12 @@
               `).join('')}
             </div>
           </div>
-          <button onclick="saveNewNode('${trunkId}', '${parentNodeId || ''}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Adicionar à Árvore</button>
+          <button onclick="saveNewNode('${trunkId}', '${parentNodeId || ''}', '${kind}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Adicionar à Árvore</button>
         </div>
       `);
     }
 
-    function saveNewNode(trunkId, parentNodeId) {
+    function saveNewNode(trunkId, parentNodeId, kind = 'branch') {
       const name = document.getElementById('m-node-name').value.trim();
       if (!name) return showToast('Digite o nome do nó.', 'warn');
       const icon = document.getElementById('m-node-icon').value.trim() || '✨';
@@ -2415,7 +3066,8 @@
       const thresholds = [0,1,2,3,4].map(i => Math.max(1, parseInt(document.getElementById(`m-node-th-${i}`).value, 10) || LEVEL_THRESHOLDS[i]));
       const trunk = findTrunk(trunkId);
       if (!trunk) return;
-      const newNode = makeNode(name, unit, null, [], icon, thresholds);
+      const actualKind = parentNodeId ? 'subbranch' : 'branch';
+      const newNode = makeNode(name, unit, null, [], icon, thresholds, actualKind);
       if (parentNodeId) {
         const parent = findNodeInList(trunk.children, parentNodeId);
         if (parent) parent.children.push(newNode);
@@ -2425,7 +3077,235 @@
       saveState();
       closeModal();
       selectNode(trunkId, newNode.id);
-      showToast(`Nó "${name}" adicionado!`, 'sky');
+      showToast(`${actualKind === 'subbranch' ? 'Sub-ramo' : 'Ramo'} "${name}" adicionado!`, 'sky');
+    }
+
+    function populateParentActivityOptions(trunkId, subbranchId, selectedPeriod, currentActivityId = null, selectedParentId = null) {
+      const sel = document.getElementById('act-parent');
+      if (!sel) return;
+      const trunk = findTrunk(trunkId);
+      const sub = trunk && findNodeInList(trunk.children, subbranchId);
+      const myRank = PERIOD_CONFIG[selectedPeriod]?.sizeRank || 1;
+      const candidates = (sub && sub.children ? sub.children : []).filter(a => {
+        if (a.kind !== 'activity') return false;
+        if (currentActivityId && a.id === currentActivityId) return false;
+        return (PERIOD_CONFIG[a.period]?.sizeRank || 1) > myRank;
+      });
+      sel.innerHTML = `<option value="">(Independente — ligada direto ao sub-ramo)</option>` +
+        candidates.map(a => `<option value="${a.id}" ${a.id === selectedParentId ? 'selected' : ''}>${escapeHtml(a.icon || '🎯')} ${escapeHtml(a.name)} (${PERIOD_CONFIG[a.period]?.label})</option>`).join('');
+    }
+
+    function openActivityModal(trunkId, subbranchId) {
+      const trunk = findTrunk(trunkId);
+      const sub = trunk && findNodeInList(trunk.children, subbranchId);
+      if (!trunk || !sub) return;
+      openModal(`Novo Nó de Atividade — ${sub.name}`, `
+        <div class="space-y-3 max-h-[75vh] overflow-y-auto pr-1">
+          <div class="grid grid-cols-4 gap-2">
+            <div class="col-span-3">
+              <label class="block text-xs text-slate-400 mb-1">Nome da Atividade (vai direto para o Check-in)</label>
+              <input id="act-name" placeholder="Ex.: 1 Terço Meditado, Corrida Semanal..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Ícone</label>
+              <input id="act-icon" value="${escapeHtml(sub.icon || '🎯')}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100 text-center" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400">Escolha rápida de ícone:</label>
+            ${renderIconPicker('act-icon')}
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Período</label>
+              <select id="act-period" onchange="populateParentActivityOptions('${trunkId}', '${subbranchId}', this.value)" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                ${PERIOD_ORDER.map(p => `<option value="${p}">${PERIOD_CONFIG[p].icon} ${PERIOD_CONFIG[p].label}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Categoria no Check-in</label>
+              <select id="act-cat" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                <option value="anchor">Âncora (+5 / -10)</option>
+                <option value="focus" selected>Bloco de Foco (+10 / -10)</option>
+                <option value="boost">Superação (+15 / 0)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-sky-300 mb-1">Vincular a uma atividade maior deste sub-ramo (opcional)</label>
+            <select id="act-parent" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100"></select>
+            <p class="text-[11px] text-slate-400 mt-1">Se vinculada, esta atividade aparecerá na árvore como ramo da atividade maior.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Grau (F–S)</label>
+              <select id="act-grade" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                ${RANKS.map((r, i) => `<option value="${i}">Rank ${r}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Meta Numérica</label>
+              <input id="act-target" value="1" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Unidade</label>
+              <input id="act-unit" value="${escapeHtml(sub.unit || 'min')}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+          </div>
+          <button onclick="saveNewActivity('${trunkId}', '${subbranchId}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Criar Atividade + Tarefa no Check-in</button>
+        </div>
+      `);
+      populateParentActivityOptions(trunkId, subbranchId, 'daily');
+    }
+
+    function saveNewActivity(trunkId, subbranchId) {
+      const name = document.getElementById('act-name').value.trim();
+      if (!name) return showToast('Digite o nome da atividade.', 'warn');
+      const trunk = findTrunk(trunkId);
+      const sub = trunk && findNodeInList(trunk.children, subbranchId);
+      if (!trunk || !sub) return;
+
+      const icon = document.getElementById('act-icon').value.trim() || '🎯';
+      const period = document.getElementById('act-period').value || 'daily';
+      const category = document.getElementById('act-cat').value || 'focus';
+      const parentActivityId = document.getElementById('act-parent').value || null;
+      const grade = parseInt(document.getElementById('act-grade').value, 10) || 0;
+      const targetValue = document.getElementById('act-target').value.trim() || '1';
+      const unit = document.getElementById('act-unit').value.trim() || 'sessões';
+
+      const taskId = uid('task');
+      const act = makeActivityNode(name, period, unit, targetValue, category, grade, icon, parentActivityId, taskId);
+      sub.children.push(act);
+
+      state.tasks.push({
+        id: taskId,
+        title: name,
+        period,
+        trunkId,
+        nodeId: act.id,
+        subbranchId,
+        category,
+        grade,
+        targetValue,
+        unit,
+        logs: {}
+      });
+
+      saveState();
+      closeModal();
+      selectNode(trunkId, act.id);
+      showToast(`🎯 Atividade "${name}" (${PERIOD_CONFIG[period].label}) criada na Árvore e no Check-in!`, 'gold');
+    }
+
+    function openEditActivityModal(trunkId, activityId) {
+      const trunk = findTrunk(trunkId);
+      const info = trunk && findSubbranchOfActivity(trunk, activityId);
+      const act = info && info.subbranch.children.find(a => a.id === activityId);
+      if (!trunk || !info || !act) return openEditNodeModal(trunkId, activityId);
+
+      const thresholds = getNodeThresholds(act);
+      const crits = act.criteria || ['', '', '', '', ''];
+      openModal(`Editar Atividade: ${act.name}`, `
+        <div class="space-y-2.5 max-h-[75vh] overflow-y-auto pr-1">
+          <div class="grid grid-cols-4 gap-2">
+            <div class="col-span-3">
+              <label class="block text-xs text-slate-400 mb-1">Nome da Atividade</label>
+              <input id="act-name" value="${escapeHtml(act.name)}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Ícone</label>
+              <input id="act-icon" value="${escapeHtml(getNodeIcon(act, trunk))}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100 text-center" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400">Escolha rápida de ícone:</label>
+            ${renderIconPicker('act-icon')}
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Período</label>
+              <select id="act-period" onchange="populateParentActivityOptions('${trunkId}', '${info.subbranch.id}', this.value, '${act.id}', '${act.parentActivityId || ''}')" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                ${PERIOD_ORDER.map(p => `<option value="${p}" ${p === act.period ? 'selected' : ''}>${PERIOD_CONFIG[p].icon} ${PERIOD_CONFIG[p].label}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Categoria</label>
+              <select id="act-cat" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                <option value="anchor" ${act.category === 'anchor' ? 'selected' : ''}>Âncora (+5 / -10)</option>
+                <option value="focus" ${act.category === 'focus' ? 'selected' : ''}>Bloco de Foco (+10 / -10)</option>
+                <option value="boost" ${act.category === 'boost' ? 'selected' : ''}>Superação (+15 / 0)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-sky-300 mb-1">Atividade maior vinculada (opcional)</label>
+            <select id="act-parent" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100"></select>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Grau (F–S)</label>
+              <select id="act-grade" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                ${RANKS.map((r, i) => `<option value="${i}" ${i === (act.grade || 0) ? 'selected' : ''}>Rank ${r}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Meta</label>
+              <input id="act-target" value="${escapeHtml(act.targetValue || '1')}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Unidade</label>
+              <input id="act-unit" value="${escapeHtml(act.unit || 'sessões')}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-sky-300 mb-1">Sessões necessárias (Lastro) N1 a N5:</label>
+            <div class="grid grid-cols-5 gap-1.5">
+              ${thresholds.map((val, i) => `
+                <div>
+                  <label class="block text-[10px] text-slate-400 text-center mb-0.5">N${i + 1}</label>
+                  <input id="e-node-th-${i}" type="number" min="1" value="${val}" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-100 text-center font-mono-num" />
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="text-xs font-semibold text-amber-300 pt-1">Critérios das Provas (N1 a N5):</div>
+          ${[0,1,2,3,4].map(i => `
+            <input id="e-crit-${i}" value="${escapeHtml(crits[i] || '')}" placeholder="Critério N${i + 1}" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-200" />
+          `).join('')}
+          <button onclick="saveEditActivity('${trunkId}', '${act.id}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold mt-2">Salvar Alterações</button>
+        </div>
+      `);
+      populateParentActivityOptions(trunkId, info.subbranch.id, act.period || 'daily', act.id, act.parentActivityId || '');
+    }
+
+    function saveEditActivity(trunkId, activityId) {
+      const trunk = findTrunk(trunkId);
+      const act = trunk && findNodeInList(trunk.children, activityId);
+      if (!act) return;
+      act.name = document.getElementById('act-name').value.trim() || act.name;
+      act.icon = document.getElementById('act-icon').value.trim() || act.icon;
+      act.period = document.getElementById('act-period').value || act.period;
+      act.category = document.getElementById('act-cat').value || act.category;
+      act.parentActivityId = document.getElementById('act-parent').value || null;
+      act.grade = parseInt(document.getElementById('act-grade').value, 10) || 0;
+      act.targetValue = document.getElementById('act-target').value.trim() || '1';
+      act.unit = document.getElementById('act-unit').value.trim() || 'sessões';
+      act.thresholds = [0,1,2,3,4].map(i => Math.max(1, parseInt(document.getElementById(`e-node-th-${i}`).value, 10) || LEVEL_THRESHOLDS[i]));
+      act.criteria = [0,1,2,3,4].map(i => document.getElementById(`e-crit-${i}`).value.trim());
+
+      const synced = state.tasks.find(t => t.id === act.taskId || t.nodeId === act.id);
+      if (synced) {
+        synced.title = act.name;
+        synced.period = act.period;
+        synced.category = act.category;
+        synced.grade = act.grade;
+        synced.targetValue = act.targetValue;
+        synced.unit = act.unit;
+      }
+
+      saveState();
+      closeModal();
+      refreshAll();
     }
 
     function openEditNodeModal(trunkId, nodeId) {
@@ -2490,11 +3370,26 @@
     }
 
     function confirmDeleteNode(trunkId, nodeId) {
-      confirmAction('Excluir este nó?', 'Todos os sub-ramos filhos deste nó também serão removidos.', () => {
+      confirmAction('Excluir este nó?', 'Todos os filhos e tarefas de Check-in vinculadas a este nó também serão removidos.', () => {
         const trunk = findTrunk(trunkId);
         const found = trunk && findNodeAndParent(trunk, nodeId);
         if (found) {
+          const removedIds = new Set();
+          function collectIds(n) {
+            removedIds.add(n.id);
+            (n.children || []).forEach(collectIds);
+          }
+          collectIds(found.node);
+
+          // Desvincula atividades que apontavam para o nó removido
+          found.list.forEach(sibling => {
+            if (sibling.parentActivityId && removedIds.has(sibling.parentActivityId)) {
+              sibling.parentActivityId = null;
+            }
+          });
+
           found.list.splice(found.index, 1);
+          state.tasks = state.tasks.filter(t => !removedIds.has(t.nodeId) && !removedIds.has(t.subbranchId));
           selectedRef = { type: 'trunk', trunkId, nodeId: null };
           saveState();
           refreshAll();
@@ -2505,8 +3400,7 @@
     }
 
     function openNewTaskModal() {
-      if (!state.trunks.length) return showToast('Crie ao menos um tronco antes de adicionar tarefas.', 'warn');
-      openModal('Nova Tarefa Diária', `
+      openModal('Nova Tarefa de Check-in', `
         <div class="space-y-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Descrição Mensurável</label>
@@ -2514,15 +3408,21 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
+              <label class="block text-xs text-slate-400 mb-1">Período</label>
+              <select id="t-period" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                ${PERIOD_ORDER.map(p => `<option value="${p}" ${p === activeCheckinPeriod ? 'selected' : ''}>${PERIOD_CONFIG[p].icon} ${PERIOD_CONFIG[p].label}</option>`).join('')}
+              </select>
+            </div>
+            <div>
               <label class="block text-xs text-slate-400 mb-1">Tronco</label>
               <select id="t-trunk" onchange="populateTaskNodes(this.value)" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
                 ${state.trunks.map(t => `<option value="${t.id}">${t.icon} ${escapeHtml(t.name)}</option>`).join('')}
               </select>
             </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Nó Vinculado (opcional)</label>
-              <select id="t-node" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100"></select>
-            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Sub-ramo Vinculado (cria Nó de Atividade na Árvore)</label>
+            <select id="t-node" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100"></select>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -2560,24 +3460,49 @@
       const sel = document.getElementById('t-node');
       const trunk = findTrunk(trunkId);
       if (!sel || !trunk) return;
-      const nodes = getAllNodesOfTrunk(trunk);
-      sel.innerHTML = `<option value="">(Nenhum nó específico)</option>` + nodes.map(n => `<option value="${n.id}">${escapeHtml(n.name)}</option>`).join('');
+      const subs = getSubbranchesOfTrunk(trunk);
+      sel.innerHTML = `<option value="">(Avulsa — sem nó na árvore)</option>` +
+        subs.map(({ branch, subbranch }) => `<option value="${subbranch.id}">${escapeHtml(branch.name)} → ${escapeHtml(subbranch.name)}</option>`).join('');
     }
 
     function saveNewTask() {
       const title = document.getElementById('t-title').value.trim();
       if (!title) return showToast('Digite a descrição da tarefa.', 'warn');
+      const period = document.getElementById('t-period').value || 'daily';
+      const trunkId = document.getElementById('t-trunk').value;
+      const subbranchId = document.getElementById('t-node').value || null;
+      const category = document.getElementById('t-cat').value;
+      const grade = parseInt(document.getElementById('t-grade').value, 10) || 0;
+      const targetValue = document.getElementById('t-target').value.trim() || '1';
+      const unit = document.getElementById('t-unit').value.trim() || 'Sim/Não';
+
+      const taskId = uid('task');
+      let nodeId = null;
+
+      if (subbranchId) {
+        const trunk = findTrunk(trunkId);
+        const sub = trunk && findNodeInList(trunk.children, subbranchId);
+        if (sub) {
+          const act = makeActivityNode(title, period, unit, targetValue, category, grade, sub.icon || PERIOD_CONFIG[period].icon, null, taskId);
+          sub.children.push(act);
+          nodeId = act.id;
+        }
+      }
+
       state.tasks.push({
-        id: uid('task'),
+        id: taskId,
         title,
-        trunkId: document.getElementById('t-trunk').value,
-        nodeId: document.getElementById('t-node').value || null,
-        category: document.getElementById('t-cat').value,
-        grade: parseInt(document.getElementById('t-grade').value, 10) || 0,
-        targetValue: document.getElementById('t-target').value.trim() || '1',
-        unit: document.getElementById('t-unit').value.trim() || 'Sim/Não',
+        period,
+        trunkId,
+        nodeId,
+        subbranchId,
+        category,
+        grade,
+        targetValue,
+        unit,
         logs: {}
       });
+      activeCheckinPeriod = period;
       saveState();
       closeModal();
       refreshAll();
@@ -2708,8 +3633,8 @@
               <p class="text-[11px] text-amber-300/90 mt-1"><em>Intenção:</em> permitir que hábitos já dominados continuem mantendo sua disciplina sem gerar a ilusão de que você está evoluindo para a maestria.</p>
             </div>
             <div class="holo-card rounded-xl p-3">
-              <div class="font-semibold text-emerald-200">🧩 3. Arquitetura Modular</div>
-              <p class="text-slate-300 mt-1">Embora o modelo padrão venha com <strong>Alma (peso 4x)</strong>, <strong>Mente (peso 2x)</strong> e <strong>Corpo (peso 1x)</strong>, você define livremente quantos troncos quer, seus pesos, ícones, ramos e sub-ramos.</p>
+              <div class="font-semibold text-emerald-200">🧩 3. Pilares Fixos e Expansão Modular</div>
+              <p class="text-slate-300 mt-1">Os três troncos são fixos e imutáveis — <strong>Alma (peso 4x)</strong>, <strong>Mente (peso 2x)</strong> e <strong>Corpo (peso 1x)</strong> — com escala absoluta de XP (do zero absoluto em <strong>F</strong> até o ápice histórico em <strong>S</strong>). A partir deles, você cria livremente <strong>Ramos → Sub-ramos → Nós de Atividade</strong> (Diário, Semanal, Mensal e Anual).</p>
             </div>
           </div>
         `
@@ -2736,10 +3661,10 @@
               <strong class="text-sky-300">Troncos Radiais (Primeiro Anel):</strong> orbitam ao redor do escudo central (ex.: Alma, Mente, Corpo), exibindo ícone, patente individual (F a S), borda de progresso de XP e o indicador de ascensão (<strong class="text-amber-300">↑</strong>) quando prontos para subir de letra.
             </div>
             <div class="holo-card rounded-xl p-2.5">
-              <strong class="text-emerald-300">Ramos e Sub-ramos (Anéis Externos):</strong> cada hexágono mostra seu ícone personalizável, o nível atual (<strong>N0 a N5</strong>) e os 5 quadradinhos abaixo. Nós em N0 ficam apagados; em N1+ acendem na cor do tronco; se enferrujarem (&gt;30 dias inativos), brilham em <strong class="text-orange-300">laranja</strong>.
+              <strong class="text-emerald-300">Ramos, Sub-ramos e Nós de Atividade:</strong> cada tronco abre <strong>Ramos</strong>, que abrem <strong>Sub-ramos</strong>, aos quais se conectam os <strong>Nós de Atividade</strong> (Anual, Mensal, Semanal e Diário). Atividades maiores ficam mais próximas do sub-ramo — e quando ligadas entre si, a menor sai como um ramo da maior!
             </div>
             <div class="bg-sky-500/10 border border-sky-400/30 rounded-xl p-2.5 text-[12px]">
-              <strong class="text-sky-200">Navegação rápida no PC:</strong> ao selecionar qualquer hexágono, ele <strong>centraliza automaticamente</strong> e os demais ficam nebulosos (mantendo os ícones visíveis). Use as <strong>setas do teclado (↑ ↓ ← →)</strong> para navegar, <strong>digite direto</strong> qualquer nome para buscar sem clicar em pesquisar, ou arraste o fundo e use a roda do mouse para zoom.
+              <strong class="text-sky-200">Navegação:</strong> ao selecionar qualquer hexágono, ele <strong>centraliza automaticamente</strong> e os demais ficam nebulosos (mantendo os ícones visíveis). No PC, use as <strong>setas (↑ ↓ ← →)</strong> ou <strong>digite direto</strong> para buscar; no celular, toque 1 vez para centralizar e 2 vezes (ou no botão inferior) para abrir o Inspetor.
             </div>
           </div>
         `
@@ -2844,7 +3769,7 @@
           switchTab('checkin');
         },
         body: `
-          <p>Aqui você passa <strong>2 minutos por noite</strong> marcando o que foi cumprido ou falhado com valores 100% mensuráveis.</p>
+          <p>Aqui você registra suas atividades separadas por <strong>Diário, Semanal, Mensal e Anual</strong>, informando o valor real executado. Todo <strong>Nó de Atividade</strong> criado em um Sub-ramo aparece automaticamente aqui!</p>
           <div class="holo-card rounded-xl p-2.5">
             <div class="font-semibold text-sky-300 mb-1.5">Três Níveis de Tarefa (Aversão à Perda calibrada):</div>
             <table class="w-full text-[11px] border-collapse">
@@ -2964,8 +3889,8 @@
         },
         body: `
           <div class="holo-card rounded-xl p-2.5 space-y-1">
-            <div class="font-semibold text-sky-300">Personalização Total &amp; Backup JSON:</div>
-            <p class="text-slate-300">Adicione ou remova troncos (ex.: Finanças, Ofício, Família), personalize nome, ícone, cor e peso, ative/desative a <strong>Hierarquia Ponderada</strong> e a <strong>Trava do Elo Mais Fraco</strong>, e use <strong>Exportar / Importar JSON</strong> para guardar cópias de segurança ou transferir seu progresso.</p>
+            <div class="font-semibold text-sky-300">Personalização &amp; Backup JSON:</div>
+            <p class="text-slate-300">Personalize ícone e cor dos 3 pilares fixos (Alma 4x, Mente 2x, Corpo 1x), ative/desative a <strong>Hierarquia Ponderada</strong> e a <strong>Trava do Elo Mais Fraco</strong>, e use <strong>Exportar / Importar JSON</strong> para guardar cópias de segurança ou transferir seu progresso.</p>
           </div>
           <div class="holo-card rounded-xl p-3 space-y-1.5 border-amber-400/35">
             <div class="font-semibold text-amber-300">🗓️ Rotina Sugerida (Para Não Virar Burocracia):</div>
@@ -3079,8 +4004,13 @@
       if (markSeen) {
         try { localStorage.setItem(TUTORIAL_SEEN_KEY, '1'); } catch (e) {}
       }
+      closeInspectorMobile();
       switchTab('tree');
-      selectCore();
+      selectedRef = { type: 'core', trunkId: null, nodeId: null };
+      renderTree();
+      focusSelectedNode();
+      renderInspector();
+      updateMobileInspectorButton();
     }
 
     window.onload = function () {
@@ -3088,6 +4018,7 @@
       setupTreeControls();
       resetCamera();
       refreshAll();
+      updateMobileInspectorButton();
       try {
         if (!localStorage.getItem(TUTORIAL_SEEN_KEY)) {
           setTimeout(() => openTutorial(0), 250);

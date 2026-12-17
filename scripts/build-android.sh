@@ -7,8 +7,9 @@ export JAVA_HOME="$TOOLCHAIN/jdk"
 export ANDROID_HOME="$TOOLCHAIN/sdk"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/build-tools/34.0.0:$TOOLCHAIN/gradle/bin:$PATH"
 
-# Sync offline static assets (fonts & tailwind) without overwriting mobile index.html
+# Sync latest offline web files into Android assets
 mkdir -p "$PROJECT_DIR/android/app/src/main/assets/assets"
+cp "$PROJECT_DIR/src/index.html" "$PROJECT_DIR/android/app/src/main/assets/index.html"
 cp -r "$PROJECT_DIR/src/assets/"* "$PROJECT_DIR/android/app/src/main/assets/assets/"
 
 # Build signed release APK
