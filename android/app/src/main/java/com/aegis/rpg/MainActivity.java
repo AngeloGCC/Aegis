@@ -5,7 +5,9 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -22,9 +24,15 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends AppCompatActivity {
@@ -32,6 +40,7 @@ public class MainActivity extends AppCompatActivity {
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private String pendingBackupContent;
+    private File pendingUpdateApk;
     private long lastBackPressMs = 0L;
 
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
@@ -68,6 +77,17 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
                 pendingBackupContent = null;
+            });
+
+    private final ActivityResultLauncher<Intent> unknownSourcesLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (pendingUpdateApk != null && pendingUpdateApk.exists()) {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls()) {
+                        launchApkInstaller(pendingUpdateApk);
+                    } else {
+                        notifyUpdateProgress(0, "Permissão necessária para instalar atualização.", false, "permission");
+                    }
+                }
             });
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -187,7 +207,56 @@ public class MainActivity extends AppCompatActivity {
         webView.saveState(outState);
     }
 
+    private void notifyUpdateProgress(int percent, String status, boolean done, @Nullable String error) {
+        String safeStatus = status == null ? "" : status.replace("\\", "\\\\").replace("'", "\\'");
+        String errPart = error == null ? "null" : ("'" + error.replace("\\", "\\\\").replace("'", "\\'") + "'");
+        String js = "if (typeof window.onNativeUpdateProgress === 'function') window.onNativeUpdateProgress({percent:" +
+                percent + ",status:'" + safeStatus + "',done:" + done + ",error:" + errPart + "});";
+        runOnUiThread(() -> webView.evaluateJavascript(js, null));
+    }
+
+    private void launchApkInstaller(File apkFile) {
+        runOnUiThread(() -> {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+                    pendingUpdateApk = apkFile;
+                    Toast.makeText(this, "Autorize 'Permitir desta fonte' para atualizar o AEGIS.", Toast.LENGTH_LONG).show();
+                    Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:" + getPackageName()));
+                    unknownSourcesLauncher.launch(permIntent);
+                    return;
+                }
+                Uri contentUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apkFile);
+                Intent install = new Intent(Intent.ACTION_VIEW);
+                install.setDataAndType(contentUri, "application/vnd.android.package-archive");
+                install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                notifyUpdateProgress(100, "Abrindo instalador do Android...", true, null);
+                startActivity(install);
+                pendingUpdateApk = null;
+            } catch (Exception e) {
+                notifyUpdateProgress(0, "Erro ao abrir instalador: " + e.getMessage(), false, e.getMessage());
+            }
+        });
+    }
+
     private class AndroidBridge {
+        @JavascriptInterface
+        public String getPlatform() {
+            return "android";
+        }
+
+        @JavascriptInterface
+        public String getAppVersion() {
+            return "2.2.0";
+        }
+
+        @JavascriptInterface
+        public String getDeviceLabel() {
+            String mfg = Build.MANUFACTURER != null ? Build.MANUFACTURER : "Android";
+            String model = Build.MODEL != null ? Build.MODEL : "";
+            return (mfg + " " + model).trim();
+        }
+
         @JavascriptInterface
         public void saveBackup(String filename, String jsonContent) {
             pendingBackupContent = jsonContent;
@@ -202,6 +271,74 @@ public class MainActivity extends AppCompatActivity {
                     Toast.makeText(MainActivity.this, "Não foi possível salvar o arquivo.", Toast.LENGTH_SHORT).show();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void downloadAndInstallApk(String urlStr, String version) {
+            if (urlStr == null || !urlStr.startsWith("https://")) {
+                notifyUpdateProgress(0, "URL inválida para atualização.", false, "invalid_url");
+                return;
+            }
+            new Thread(() -> {
+                HttpURLConnection conn = null;
+                try {
+                    notifyUpdateProgress(2, "Conectando ao servidor...", false, null);
+                    String currentUrl = urlStr;
+                    int redirects = 0;
+                    while (redirects < 8) {
+                        URL u = new URL(currentUrl);
+                        conn = (HttpURLConnection) u.openConnection();
+                        conn.setInstanceFollowRedirects(false);
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(30000);
+                        conn.setRequestProperty("User-Agent", "AEGIS-Android-Updater/2.2.0");
+                        int code = conn.getResponseCode();
+                        if (code >= 300 && code < 400) {
+                            String loc = conn.getHeaderField("Location");
+                            conn.disconnect();
+                            if (loc == null) throw new Exception("Redirecionamento inválido");
+                            currentUrl = new URL(u, loc).toString();
+                            redirects++;
+                            continue;
+                        }
+                        if (code != 200) {
+                            throw new Exception("Servidor retornou HTTP " + code);
+                        }
+                        break;
+                    }
+                    if (conn == null) throw new Exception("Falha de conexão");
+
+                    File dir = new File(getCacheDir(), "updates");
+                    if (!dir.exists()) dir.mkdirs();
+                    String safeVer = (version == null ? "latest" : version).replaceAll("[^0-9A-Za-z._-]", "");
+                    File apkFile = new File(dir, "AEGIS-" + safeVer + ".apk");
+
+                    long total = conn.getContentLengthLong();
+                    long received = 0;
+                    int lastPct = -1;
+                    byte[] buf = new byte[16384];
+                    try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(apkFile)) {
+                        int n;
+                        while ((n = in.read(buf)) != -1) {
+                            out.write(buf, 0, n);
+                            received += n;
+                            if (total > 0) {
+                                int pct = (int) Math.min(99, (received * 100L) / total);
+                                if (pct != lastPct) {
+                                    lastPct = pct;
+                                    notifyUpdateProgress(pct, "Baixando atualização... " + pct + "%", false, null);
+                                }
+                            }
+                        }
+                        out.flush();
+                    }
+                    launchApkInstaller(apkFile);
+                } catch (Exception e) {
+                    notifyUpdateProgress(0, "Erro no download: " + e.getMessage(), false, e.getMessage());
+                } finally {
+                    if (conn != null) conn.disconnect();
+                }
+            }).start();
         }
     }
 }

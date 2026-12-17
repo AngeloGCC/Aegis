@@ -1,9 +1,13 @@
-const { app, BrowserWindow, Menu, protocol, net, shell } = require('electron');
+const { app, BrowserWindow, Menu, protocol, net, shell, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const https = require('https');
+const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 
 // Register custom scheme before app is ready so localStorage origin is stable
-// even when launched from a Windows portable .exe or Linux AppImage.
+// even when launched from a Windows portable .exe or Linux package.
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'aegis',
@@ -23,6 +27,149 @@ if (process.platform === 'win32') {
 
 let mainWindow = null;
 
+function sendUpdateProgress(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('aegis:update-progress', payload);
+  }
+}
+
+function downloadFileWithProgress(urlStr, destPath, onProgress, redirectsLeft = 8) {
+  return new Promise((resolve, reject) => {
+    if (!urlStr || !urlStr.startsWith('https://')) {
+      return reject(new Error('URL de atualização inválida (precisa ser HTTPS).'));
+    }
+    const req = https.get(urlStr, { headers: { 'User-Agent': 'AEGIS-Updater/2.2.0' } }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        if (redirectsLeft <= 0) return reject(new Error('Muitos redirecionamentos no download.'));
+        const nextUrl = new URL(res.headers.location, urlStr).toString();
+        return downloadFileWithProgress(nextUrl, destPath, onProgress, redirectsLeft - 1)
+          .then(resolve)
+          .catch(reject);
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error(`Servidor retornou HTTP ${res.statusCode}`));
+      }
+
+      const total = parseInt(res.headers['content-length'] || '0', 10) || 0;
+      let received = 0;
+      let lastPct = -1;
+
+      const out = fs.createWriteStream(destPath);
+      res.on('data', (chunk) => {
+        received += chunk.length;
+        if (total > 0) {
+          const pct = Math.min(99, Math.round((received / total) * 100));
+          if (pct !== lastPct) {
+            lastPct = pct;
+            onProgress(pct, `Baixando atualização... ${pct}%`);
+          }
+        } else {
+          const mb = (received / (1024 * 1024)).toFixed(1);
+          onProgress(50, `Baixando atualização... ${mb} MB`);
+        }
+      });
+
+      res.pipe(out);
+      out.on('finish', () => {
+        out.close(() => resolve(destPath));
+      });
+      out.on('error', (err) => {
+        try { fs.unlinkSync(destPath); } catch (_) {}
+        reject(err);
+      });
+    });
+
+    req.on('error', (err) => {
+      try { fs.unlinkSync(destPath); } catch (_) {}
+      reject(err);
+    });
+    req.setTimeout(30000, () => {
+      req.destroy(new Error('Tempo esgotado ao baixar atualização.'));
+    });
+  });
+}
+
+function registerIpcHandlers() {
+  ipcMain.handle('aegis:get-info', () => ({
+    platform: process.platform === 'win32' ? 'windows' : (process.platform === 'darwin' ? 'mac' : 'linux'),
+    appVersion: app.getVersion(),
+    deviceLabel: `${os.hostname()} (${process.platform === 'win32' ? 'Windows' : 'Linux'})`,
+  }));
+
+  ipcMain.handle('aegis:open-external', (_ev, url) => {
+    if (typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://'))) {
+      return shell.openExternal(url);
+    }
+    return false;
+  });
+
+  ipcMain.handle('aegis:install-update', async (_ev, { url, version }) => {
+    try {
+      const safeVer = String(version || 'latest').replace(/[^0-9A-Za-z._-]/g, '');
+      const cleanUrlPath = new URL(url).pathname;
+      const ext = cleanUrlPath.endsWith('.tar.gz')
+        ? '.tar.gz'
+        : path.extname(cleanUrlPath) || (process.platform === 'win32' ? '.exe' : '.tar.gz');
+      const fileName = `AEGIS-Update-${safeVer}${ext}`;
+      const targetDir = process.platform === 'linux' && (ext === '.deb' || ext === '.pacman')
+        ? app.getPath('downloads')
+        : os.tmpdir();
+      const destPath = path.join(targetDir, fileName);
+
+      sendUpdateProgress({ percent: 2, status: 'Conectando ao servidor de atualização...' });
+      await downloadFileWithProgress(url, destPath, (percent, status) => {
+        sendUpdateProgress({ percent, status });
+      });
+
+      if (process.platform === 'win32' && ext.toLowerCase() === '.exe') {
+        sendUpdateProgress({ percent: 100, status: 'Abrindo instalador da nova versão...', done: true });
+        const child = spawn(destPath, [], { detached: true, stdio: 'ignore' });
+        child.unref();
+        setTimeout(() => app.quit(), 800);
+        return { ok: true, mode: 'windows-installer' };
+      }
+
+      if (process.platform === 'linux' && ext === '.tar.gz') {
+        sendUpdateProgress({ percent: 95, status: 'Aplicando atualização no Linux...' });
+        const extractDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aegis-update-'));
+        await new Promise((resolve, reject) => {
+          const tar = spawn('tar', ['-xzf', destPath, '-C', extractDir]);
+          tar.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`tar exited ${code}`))));
+          tar.on('error', reject);
+        });
+        const installScript = path.join(extractDir, 'AEGIS-Linux', 'instalar.sh');
+        if (fs.existsSync(installScript)) {
+          await new Promise((resolve, reject) => {
+            const sh = spawn('bash', [installScript], { cwd: path.join(extractDir, 'AEGIS-Linux') });
+            sh.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`instalar.sh exited ${code}`))));
+            sh.on('error', reject);
+          });
+          sendUpdateProgress({ percent: 100, status: 'Atualizado! Reiniciando o AEGIS...', done: true });
+          const localBin = path.join(os.homedir(), '.local', 'bin', 'aegis-rpg');
+          if (fs.existsSync(localBin)) {
+            const child = spawn(localBin, [], { detached: true, stdio: 'ignore' });
+            child.unref();
+          } else {
+            app.relaunch();
+          }
+          setTimeout(() => app.quit(), 800);
+          return { ok: true, mode: 'linux-self-update' };
+        }
+      }
+
+      sendUpdateProgress({ percent: 100, status: 'Baixado! Abrindo pasta do instalador...', done: true });
+      shell.showItemInFolder(destPath);
+      return { ok: true, mode: 'downloaded', path: destPath };
+    } catch (err) {
+      const msg = err && err.message ? err.message : String(err);
+      sendUpdateProgress({ percent: 0, status: `Erro: ${msg}`, error: msg });
+      return { ok: false, error: msg };
+    }
+  });
+}
+
 function createWindow() {
   const iconPath = path.join(__dirname, 'build', 'icon.png');
 
@@ -37,6 +184,7 @@ function createWindow() {
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -120,6 +268,7 @@ if (!gotLock) {
       return net.fetch(pathToFileURL(resolved).toString());
     });
 
+    registerIpcHandlers();
     buildMenu();
     createWindow();
 

@@ -1,10 +1,10 @@
 {
   "name": "aegis-rpg",
   "productName": "AEGIS",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "AEGIS — Árvore de Habilidades Circular",
   "main": "main.js",
-  "homepage": "https://aegis.local",
+  "homepage": "https://github.com/AngeloGCC/Aegis",
   "author": {
     "name": "AEGIS",
     "email": "aegis@aegis.local"
@@ -28,6 +28,7 @@
     },
     "files": [
       "main.js",
+      "preload.js",
       "src/**/*",
       "build/icon.png",
       "!node_modules/**/*"

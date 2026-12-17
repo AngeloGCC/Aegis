@@ -328,11 +328,41 @@
         <button class="tab-btn" data-tab="checkin" onclick="switchTab('checkin')">✅ Check-in</button>
         <button class="tab-btn" data-tab="sunday" onclick="switchTab('sunday')">⚖️ Domingo</button>
         <button class="tab-btn" data-tab="shop" onclick="switchTab('shop')">🛒 Loja</button>
+        <button class="tab-btn" data-tab="ranking" onclick="switchTab('ranking')">🏆 Ranking</button>
         <button class="tab-btn" data-tab="config" onclick="switchTab('config')">⚙️ Configurar</button>
+        <button id="hud-cloud-btn" type="button" onclick="openAccountModal()" title="Conta na nuvem e sincronização" class="tab-btn border border-sky-400/35 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200 flex items-center gap-1.5">
+          <span id="hud-cloud-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="hud-cloud-label">☁️ Entrar</span>
+        </button>
         <button type="button" onclick="openTutorial(0)" title="Abrir Tutorial Guiado do AEGIS" class="tab-btn text-amber-300 border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20">📖 Tutorial</button>
       </nav>
     </div>
   </header>
+
+  <!-- BANNER DE NOVA VERSÃO / ATUALIZAÇÃO AUTOMÁTICA -->
+  <div id="update-banner" class="hidden sticky top-[62px] z-30 border-b border-amber-400/40 bg-gradient-to-r from-amber-950/95 via-slate-900/95 to-sky-950/95 backdrop-blur-md">
+    <div class="max-w-[1700px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="text-lg shrink-0">🚀</span>
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-bold text-amber-200">
+            Nova versão disponível: <span id="update-banner-version" class="font-mono-num text-amber-300"></span>
+          </div>
+          <div id="update-banner-notes" class="text-[11px] text-slate-300 truncate max-w-xl"></div>
+          <div id="update-progress-wrap" class="hidden mt-1.5 w-64 max-w-full">
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div id="update-progress-bar" class="h-full bg-amber-400 transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <div id="update-progress-text" class="text-[10px] text-amber-200 mt-0.5">Preparando...</div>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="update-install-btn" type="button" onclick="startNativeUpdate()" class="btn-gold px-3.5 py-1.5 rounded-xl text-xs font-bold">⬆️ Atualizar Agora</button>
+        <button type="button" onclick="dismissUpdateBanner()" class="text-slate-400 hover:text-white text-xs px-2 py-1 rounded-lg bg-slate-800/80">Depois</button>
+      </div>
+    </div>
+  </div>
 
   <!-- =====================================================================
        CONTEÚDO PRINCIPAL (5 ABAS)
@@ -511,8 +541,66 @@
       </div>
     </section>
 
-    <!-- 5. ABA CONFIGURAR -->
+    <!-- 5. ABA RANKING GLOBAL -->
+    <section id="tab-ranking" class="tab-section hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
+      <div class="holo-panel rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="font-rpg text-xl font-bold text-amber-200">🏆 Ranking Global</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Classificação em tempo real de todas as contas sincronizadas no AEGIS.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="fetchLeaderboard(currentRankingMetric, true)" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">🔄 Atualizar</button>
+          <button onclick="openAccountModal()" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">☁️ Minha Conta</button>
+        </div>
+      </div>
+
+      <!-- Aviso se não estiver logado -->
+      <div id="ranking-guest-banner" class="hidden holo-card rounded-2xl p-4 border border-sky-400/40 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-slate-200">
+          <strong class="text-sky-300">Quer aparecer no Ranking Global e salvar seu progresso na nuvem?</strong>
+          <div class="text-slate-400 mt-0.5">Crie uma conta gratuita em segundos para sincronizar PC e celular automaticamente.</div>
+        </div>
+        <button onclick="openAccountModal('signup')" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold shrink-0">✨ Criar Conta / Entrar</button>
+      </div>
+
+      <!-- Filtros por Pilar -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-rank-metric="global_xp" onclick="setRankingMetric('global_xp')" class="rank-metric-btn tab-btn active">🌐 Geral</button>
+          <button type="button" data-rank-metric="alma_xp" onclick="setRankingMetric('alma_xp')" class="rank-metric-btn tab-btn">✨ Alma</button>
+          <button type="button" data-rank-metric="mente_xp" onclick="setRankingMetric('mente_xp')" class="rank-metric-btn tab-btn">🧠 Mente</button>
+          <button type="button" data-rank-metric="corpo_xp" onclick="setRankingMetric('corpo_xp')" class="rank-metric-btn tab-btn">⚔️ Corpo</button>
+        </div>
+        <div id="ranking-status-text" class="text-[11px] text-slate-400"></div>
+      </div>
+
+      <!-- Pódio Top 3 -->
+      <div id="ranking-podium" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <!-- Tabela Completa -->
+      <div class="holo-panel rounded-2xl overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-800 flex items-center justify-between">
+          <span class="font-rpg text-xs font-bold uppercase tracking-wider text-sky-300">Classificação Geral</span>
+          <span id="ranking-my-position" class="text-xs font-mono-num text-amber-300"></span>
+        </div>
+        <div id="ranking-table-body" class="divide-y divide-slate-800/70"></div>
+      </div>
+    </section>
+
+    <!-- 6. ABA CONFIGURAR -->
     <section id="tab-config" class="tab-section hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
+      <!-- Conta na Nuvem & Sincronização -->
+      <div class="holo-panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-rpg text-base font-bold text-sky-200">☁️ Conta, Backup Automático &amp; Sincronização</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Sincronize automaticamente sua árvore, check-ins e recompensas entre computador e celular.</p>
+          </div>
+          <div id="config-cloud-badge" class="text-xs font-mono-num px-3 py-1 rounded-full bg-slate-800 text-slate-300">Offline / Local</div>
+        </div>
+        <div id="config-cloud-panel"></div>
+      </div>
+
       <!-- Regras do Rank Global -->
       <div class="holo-panel rounded-2xl p-5 space-y-4">
         <h3 class="font-rpg text-base font-bold text-sky-200">Regras do Rank Global</h3>
@@ -555,6 +643,18 @@
             <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
           </label>
         </div>
+      </div>
+
+      <!-- Versão & Atualizações Automáticas -->
+      <div class="holo-panel rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v2.2.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+          </div>
+          <button onclick="checkForUpdates(true)" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">🔄 Verificar Atualizações</button>
+        </div>
+        <div id="cfg-update-status" class="text-xs text-slate-400">O AEGIS verifica novas versões automaticamente sempre que você estiver conectado.</div>
       </div>
     </section>
   </main>
@@ -1118,9 +1218,15 @@
       if (changed) saveState();
     }
 
-    function saveState() {
+    function saveState(skipCloudSync = false) {
       try {
+        if (!skipCloudSync) {
+          state.lastModifiedAt = new Date().toISOString();
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (!skipCloudSync && typeof scheduleCloudSync === 'function') {
+          scheduleCloudSync();
+        }
       } catch (e) {
         console.error('Erro ao salvar no localStorage:', e);
       }
@@ -3248,6 +3354,7 @@
           <div class="text-[11px] text-slate-500 pt-0.5">🔒 Pilar imutável (edite ramos, sub-ramos e tarefas na Árvore)</div>
         </div>
       `).join('');
+      if (typeof renderConfigCloudPanel === 'function') renderConfigCloudPanel();
     }
 
     function toggleWeakestLock(val) {
@@ -3907,7 +4014,10 @@
       } else if (tabName === 'checkin') renderCheckin();
       else if (tabName === 'sunday') renderSunday();
       else if (tabName === 'shop') renderShop();
-      else if (tabName === 'config') renderConfig();
+      else if (tabName === 'ranking') {
+        renderRanking();
+        fetchLeaderboard(currentRankingMetric, false);
+      } else if (tabName === 'config') renderConfig();
     }
 
     function updateHud() {
@@ -4361,12 +4471,966 @@
       updateMobileInspectorButton();
     }
 
+    /* =========================================================================
+       16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
+       ========================================================================= */
+    const APP_VERSION = '2.2.0';
+    const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
+    const GITHUB_REPO = 'AngeloGCC/Aegis';
+    const CLOUD_SESSION_KEY = 'aegis_cloud_session_v1';
+    const CLOUD_PROFILE_KEY = 'aegis_cloud_profile_v1';
+    const LEADERBOARD_CACHE_KEY = 'aegis_leaderboard_cache_v1';
+
+    let cloudSession = null;
+    let cloudProfile = { displayName: '', avatarIcon: '🛡️', showInRanking: true };
+    let cloudSyncStatus = 'idle'; // 'idle' | 'syncing' | 'synced' | 'offline' | 'error'
+    let cloudLastSyncAt = null;
+    let cloudSyncTimer = null;
+    let cloudIsPulling = false;
+    let currentRankingMetric = 'global_xp';
+    let leaderboardRows = [];
+    let leaderboardLastFetch = 0;
+    let pendingUpdateInfo = null;
+    let nativePlatformInfo = { platform: 'web', appVersion: APP_VERSION, deviceLabel: 'Navegador' };
+
+    function detectNativePlatformSync() {
+      if (window.aegisNative && window.aegisNative.platform) {
+        return {
+          platform: window.aegisNative.platform,
+          appVersion: APP_VERSION,
+          deviceLabel: window.aegisNative.platform === 'windows' ? 'Windows PC' : 'Linux PC'
+        };
+      }
+      if (window.AndroidBridge && typeof window.AndroidBridge.getPlatform === 'function') {
+        return {
+          platform: 'android',
+          appVersion: window.AndroidBridge.getAppVersion ? window.AndroidBridge.getAppVersion() : APP_VERSION,
+          deviceLabel: window.AndroidBridge.getDeviceLabel ? window.AndroidBridge.getDeviceLabel() : 'Android'
+        };
+      }
+      return { platform: 'web', appVersion: APP_VERSION, deviceLabel: 'Navegador' };
+    }
+
+    function loadCloudLocal() {
+      try {
+        const s = localStorage.getItem(CLOUD_SESSION_KEY);
+        if (s) cloudSession = JSON.parse(s);
+      } catch (_) { cloudSession = null; }
+      try {
+        const p = localStorage.getItem(CLOUD_PROFILE_KEY);
+        if (p) cloudProfile = { displayName: '', avatarIcon: '🛡️', showInRanking: true, ...JSON.parse(p) };
+      } catch (_) {}
+      try {
+        const c = localStorage.getItem(LEADERBOARD_CACHE_KEY);
+        if (c) leaderboardRows = JSON.parse(c) || [];
+      } catch (_) {}
+    }
+
+    function persistCloudSession() {
+      try {
+        if (cloudSession) localStorage.setItem(CLOUD_SESSION_KEY, JSON.stringify(cloudSession));
+        else localStorage.removeItem(CLOUD_SESSION_KEY);
+      } catch (_) {}
+    }
+
+    function persistCloudProfile() {
+      try {
+        localStorage.setItem(CLOUD_PROFILE_KEY, JSON.stringify(cloudProfile));
+      } catch (_) {}
+    }
+
+    function getCloudDisplayName() {
+      if (cloudProfile.displayName && cloudProfile.displayName.trim()) return cloudProfile.displayName.trim();
+      const metaName = cloudSession?.user?.user_metadata?.display_name;
+      if (metaName && metaName.trim()) return metaName.trim();
+      const email = cloudSession?.user?.email || '';
+      return (email.split('@')[0] || 'Guardião').slice(0, 32);
+    }
+
+    function updateCloudHud() {
+      const dot = document.getElementById('hud-cloud-dot');
+      const label = document.getElementById('hud-cloud-label');
+      if (!dot || !label) return;
+      if (!cloudSession || !cloudSession.user) {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        label.textContent = '☁️ Entrar';
+      } else {
+        const name = getCloudDisplayName();
+        const shortName = name.length > 12 ? name.slice(0, 12) + '…' : name;
+        if (!navigator.onLine || cloudSyncStatus === 'offline') {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          label.textContent = `📴 ${shortName}`;
+        } else if (cloudSyncStatus === 'syncing') {
+          dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
+          label.textContent = '⏳ Sinc...';
+        } else if (cloudSyncStatus === 'error') {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+          label.textContent = `⚠️ ${shortName}`;
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          label.textContent = `☁️ ${shortName}`;
+        }
+      }
+      renderConfigCloudPanel();
+      const guestBanner = document.getElementById('ranking-guest-banner');
+      if (guestBanner) {
+        guestBanner.classList.toggle('hidden', !!(cloudSession && cloudSession.user));
+      }
+    }
+
+    async function supaFetch(path, options = {}, withAuth = false) {
+      const headers = {
+        'apikey': SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+      };
+      if (withAuth) {
+        const ok = await ensureValidSession();
+        if (!ok) throw new Error('Sessão expirada. Faça login novamente.');
+        headers['Authorization'] = `Bearer ${cloudSession.access_token}`;
+      } else if (!headers['Authorization']) {
+        headers['Authorization'] = `Bearer ${SUPABASE_KEY}`;
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const resp = await fetch(`${SUPABASE_URL}${path}`, {
+          ...options,
+          headers,
+          signal: controller.signal
+        });
+        const text = await resp.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+        if (!resp.ok) {
+          const msg = (data && (data.msg || data.error_description || data.message || data.error)) || `HTTP ${resp.status}`;
+          throw new Error(translateCloudError(msg));
+        }
+        return data;
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw new Error('Tempo esgotado ao conectar com a nuvem.');
+        if (!navigator.onLine) throw new Error('Sem conexão com a internet.');
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function translateCloudError(raw) {
+      const s = String(raw || '');
+      if (/invalid login credentials/i.test(s)) return 'E-mail ou senha incorretos.';
+      if (/user already registered/i.test(s)) return 'Este e-mail já está cadastrado. Tente entrar na aba "Entrar".';
+      if (/password should be at least/i.test(s)) return 'A senha precisa ter pelo menos 6 caracteres.';
+      if (/unable to validate email|invalid email/i.test(s)) return 'Digite um e-mail válido.';
+      if (/email not confirmed/i.test(s)) return 'Confirme seu e-mail para entrar.';
+      if (/rate limit/i.test(s)) return 'Muitas tentativas em sequência. Aguarde um instante e tente de novo.';
+      return s || 'Erro de conexão com a nuvem.';
+    }
+
+    async function ensureValidSession() {
+      if (!cloudSession || !cloudSession.access_token) return false;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const exp = cloudSession.expires_at || 0;
+      if (exp && exp - nowSec > 90) return true;
+      if (!cloudSession.refresh_token) return false;
+      try {
+        const refreshed = await supaFetch('/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST',
+          body: JSON.stringify({ refresh_token: cloudSession.refresh_token })
+        }, false);
+        if (refreshed && refreshed.access_token) {
+          cloudSession = {
+            ...refreshed,
+            expires_at: Math.floor(Date.now() / 1000) + (refreshed.expires_in || 3600)
+          };
+          persistCloudSession();
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function computeLeaderboardStats() {
+      const globalInfo = getGlobalRankInfo();
+      let almaXp = 0, menteXp = 0, corpoXp = 0;
+      let almaRank = 'F', menteRank = 'F', corpoRank = 'F';
+      let totalLevels = 0;
+
+      (state.trunks || []).forEach(t => {
+        const xp = Math.max(0, Math.round(Number(t.xp) || 0));
+        const rank = getDisplayRank(t.rankIndex, t.secretRank);
+        if (t.fixedKey === 'alma') { almaXp = xp; almaRank = rank; }
+        else if (t.fixedKey === 'mente') { menteXp = xp; menteRank = rank; }
+        else if (t.fixedKey === 'corpo') { corpoXp = xp; corpoRank = rank; }
+        getAllNodesOfTrunk(t).forEach(n => { totalLevels += Math.max(0, Number(n.level) || 0); });
+      });
+
+      const globalXp = almaXp + menteXp + corpoXp;
+      return {
+        global_rank: globalInfo.letter || 'F',
+        global_xp: globalXp,
+        alma_xp: almaXp,
+        mente_xp: menteXp,
+        corpo_xp: corpoXp,
+        alma_rank: almaRank,
+        mente_rank: menteRank,
+        corpo_rank: corpoRank,
+        total_levels: totalLevels
+      };
+    }
+
+    function hasMeaningfulLocalProgress() {
+      const stats = computeLeaderboardStats();
+      if (stats.global_xp > 0 || stats.total_levels > 0) return true;
+      if ((state.tasks || []).length > 0 || (state.wallet || 0) > 0) return true;
+      return false;
+    }
+
+    function scheduleCloudSync() {
+      if (!cloudSession || !cloudSession.user || cloudIsPulling) return;
+      if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => {
+        cloudSyncTimer = null;
+        cloudPushState(true);
+      }, 2200);
+    }
+
+    async function cloudPushState(silent = false) {
+      if (!cloudSession || !cloudSession.user) return false;
+      if (!navigator.onLine) {
+        cloudSyncStatus = 'offline';
+        updateCloudHud();
+        return false;
+      }
+      cloudSyncStatus = 'syncing';
+      updateCloudHud();
+      try {
+        const uid = cloudSession.user.id;
+        const nowIso = state.lastModifiedAt || new Date().toISOString();
+        state.lastModifiedAt = nowIso;
+
+        // 1. Salvar estado privado completo (backup automático)
+        await supaFetch('/rest/v1/user_saves?on_conflict=user_id', {
+          method: 'POST',
+          headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({
+            user_id: uid,
+            state,
+            state_updated_at: nowIso,
+            device_label: nativePlatformInfo.deviceLabel || 'AEGIS',
+            app_version: APP_VERSION,
+            updated_at: new Date().toISOString()
+          })
+        }, true);
+
+        // 2. Atualizar entrada no Ranking Global
+        const stats = computeLeaderboardStats();
+        await supaFetch('/rest/v1/leaderboard_entries?on_conflict=user_id', {
+          method: 'POST',
+          headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({
+            user_id: uid,
+            display_name: getCloudDisplayName(),
+            avatar_icon: cloudProfile.avatarIcon || '🛡️',
+            ...stats,
+            show_in_ranking: cloudProfile.showInRanking !== false,
+            updated_at: new Date().toISOString()
+          })
+        }, true);
+
+        cloudSyncStatus = 'synced';
+        cloudLastSyncAt = new Date().toISOString();
+        updateCloudHud();
+        if (!silent) showToast('☁️ Backup e Ranking Global sincronizados!', 'sky');
+        return true;
+      } catch (err) {
+        console.warn('Cloud push failed:', err);
+        cloudSyncStatus = navigator.onLine ? 'error' : 'offline';
+        updateCloudHud();
+        if (!silent) showToast(`Erro ao sincronizar: ${err.message}`, 'warn');
+        return false;
+      }
+    }
+
+    function applyCloudStateToLocal(remoteState, remoteUpdatedAt) {
+      cloudIsPulling = true;
+      try {
+        state = remoteState;
+        if (!state.settings) state.settings = { weakestLinkLock: true, weightedHierarchy: true };
+        if (!state.frozenDays) state.frozenDays = {};
+        if (!state.rewardHistory) state.rewardHistory = [];
+        if (!state.sundayHistory) state.sundayHistory = [];
+        state.lastModifiedAt = remoteUpdatedAt || new Date().toISOString();
+        enforceFixedTrunks();
+        applyConsistencyDecay();
+        saveState(true);
+        selectedRef = { type: 'core', trunkId: null, nodeId: null };
+        refreshAll();
+        focusSelectedNode();
+      } finally {
+        cloudIsPulling = false;
+      }
+    }
+
+    async function cloudPullAndSync(mode = 'auto') {
+      if (!cloudSession || !cloudSession.user) return;
+      if (!navigator.onLine) {
+        cloudSyncStatus = 'offline';
+        updateCloudHud();
+        return;
+      }
+      cloudSyncStatus = 'syncing';
+      updateCloudHud();
+      try {
+        const uid = cloudSession.user.id;
+        // Também carrega perfil do ranking se existir
+        try {
+          const lbMine = await supaFetch(`/rest/v1/leaderboard_entries?user_id=eq.${uid}&select=display_name,avatar_icon,show_in_ranking`, { method: 'GET' }, true);
+          if (Array.isArray(lbMine) && lbMine[0]) {
+            cloudProfile.displayName = lbMine[0].display_name || cloudProfile.displayName;
+            cloudProfile.avatarIcon = lbMine[0].avatar_icon || cloudProfile.avatarIcon;
+            cloudProfile.showInRanking = lbMine[0].show_in_ranking !== false;
+            persistCloudProfile();
+          }
+        } catch (_) {}
+
+        const rows = await supaFetch(`/rest/v1/user_saves?user_id=eq.${uid}&select=state,state_updated_at,device_label`, { method: 'GET' }, true);
+        const remote = Array.isArray(rows) ? rows[0] : null;
+
+        if (!remote || !remote.state || !Array.isArray(remote.state.trunks)) {
+          await cloudPushState(mode === 'auto');
+          return;
+        }
+
+        const remoteMs = Date.parse(remote.state_updated_at || 0) || 0;
+        const localMs = Date.parse(state.lastModifiedAt || 0) || 0;
+
+        if (mode === 'force-pull' || (!hasMeaningfulLocalProgress() && remoteMs > 0)) {
+          applyCloudStateToLocal(remote.state, remote.state_updated_at);
+          cloudSyncStatus = 'synced';
+          cloudLastSyncAt = new Date().toISOString();
+          updateCloudHud();
+          showToast('☁️ Progresso sincronizado da nuvem!', 'gold');
+          return;
+        }
+
+        if (mode === 'login' && hasMeaningfulLocalProgress() && Math.abs(remoteMs - localMs) > 5000) {
+          cloudSyncStatus = 'synced';
+          updateCloudHud();
+          openSyncConflictModal(remote);
+          return;
+        }
+
+        if (remoteMs > localMs + 4000) {
+          applyCloudStateToLocal(remote.state, remote.state_updated_at);
+          cloudSyncStatus = 'synced';
+          cloudLastSyncAt = new Date().toISOString();
+          updateCloudHud();
+          showToast('☁️ Atualizado com o progresso mais recente da nuvem!', 'sky');
+        } else {
+          await cloudPushState(mode === 'auto');
+        }
+      } catch (err) {
+        console.warn('Cloud pull failed:', err);
+        cloudSyncStatus = navigator.onLine ? 'error' : 'offline';
+        updateCloudHud();
+        if (mode !== 'auto') showToast(`Erro na sincronização: ${err.message}`, 'warn');
+      }
+    }
+
+    function openSyncConflictModal(remote) {
+      const remoteDate = remote.state_updated_at ? new Date(remote.state_updated_at).toLocaleString('pt-BR') : 'recente';
+      const localDate = state.lastModifiedAt ? new Date(state.lastModifiedAt).toLocaleString('pt-BR') : 'agora';
+      const remoteXp = (remote.state.trunks || []).reduce((acc, t) => acc + (Number(t.xp) || 0), 0);
+      const localXp = computeLeaderboardStats().global_xp;
+      window._pendingRemoteSave = remote;
+
+      openModal('☁️ Escolher Versão da Sincronização', `
+        <div class="space-y-3 text-xs text-slate-300">
+          <p>Encontramos progresso salvo <strong>neste aparelho</strong> e também <strong>na sua conta na nuvem</strong>. Qual deseja manter?</p>
+          <div class="holo-card rounded-xl p-3 space-y-1 border border-sky-400/40">
+            <div class="font-bold text-sky-300">☁️ Dados da Nuvem</div>
+            <div class="text-slate-400">XP Total: <strong class="text-white font-mono-num">${remoteXp}</strong> • Salvo em: ${escapeHtml(remoteDate)}</div>
+            <div class="text-[11px] text-slate-500">Aparelho: ${escapeHtml(remote.device_label || 'Outro dispositivo')}</div>
+          </div>
+          <div class="holo-card rounded-xl p-3 space-y-1 border border-amber-400/40">
+            <div class="font-bold text-amber-300">💻 Dados Deste Aparelho</div>
+            <div class="text-slate-400">XP Total: <strong class="text-white font-mono-num">${localXp}</strong> • Alterado em: ${escapeHtml(localDate)}</div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <button onclick="resolveSyncConflict('cloud')" class="btn-holo py-2.5 rounded-xl text-xs font-bold">☁️ Baixar da Nuvem</button>
+            <button onclick="resolveSyncConflict('local')" class="btn-gold py-2.5 rounded-xl text-xs font-bold">📤 Enviar deste Aparelho</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function resolveSyncConflict(choice) {
+      const remote = window._pendingRemoteSave;
+      window._pendingRemoteSave = null;
+      closeModal();
+      if (choice === 'cloud' && remote && remote.state) {
+        applyCloudStateToLocal(remote.state, remote.state_updated_at);
+        cloudSyncStatus = 'synced';
+        cloudLastSyncAt = new Date().toISOString();
+        updateCloudHud();
+        showToast('☁️ Dados da nuvem carregados neste aparelho!', 'gold');
+      } else {
+        await cloudPushState(false);
+      }
+    }
+
+    function openAccountModal(initialMode = 'login') {
+      if (cloudSession && cloudSession.user) {
+        const email = cloudSession.user.email || '';
+        const name = getCloudDisplayName();
+        const syncText = cloudLastSyncAt ? new Date(cloudLastSyncAt).toLocaleTimeString('pt-BR') : 'ainda não sincronizado';
+        openModal('☁️ Minha Conta AEGIS', `
+          <div class="space-y-3 text-xs">
+            <div class="holo-card rounded-xl p-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-2xl">${escapeHtml(cloudProfile.avatarIcon || '🛡️')}</span>
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-100 truncate">${escapeHtml(name)}</div>
+                  <div class="text-[11px] text-slate-400 truncate">${escapeHtml(email)}</div>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 shrink-0">Conectado</span>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2">
+              <div class="col-span-3">
+                <label class="block text-slate-400 mb-1">Nome no Ranking Global</label>
+                <input id="acc-display-name" value="${escapeHtml(name)}" maxlength="40" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-1">Brasão</label>
+                <input id="acc-avatar-icon" value="${escapeHtml(cloudProfile.avatarIcon || '🛡️')}" maxlength="4" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100 text-center" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400">Escolha rápida de brasão:</label>
+              ${renderIconPicker('acc-avatar-icon')}
+            </div>
+
+            <label class="flex items-center gap-2.5 cursor-pointer pt-1">
+              <input id="acc-show-ranking" type="checkbox" ${cloudProfile.showInRanking !== false ? 'checked' : ''} class="w-4 h-4 accent-sky-400 rounded" />
+              <span class="text-slate-200">Aparecer no Ranking Global de contas</span>
+            </label>
+
+            <div class="text-[11px] text-slate-400">Última sincronização: <span class="text-sky-300 font-mono-num">${escapeHtml(syncText)}</span></div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="saveAccountProfile()" class="btn-gold py-2 rounded-xl text-xs font-bold">💾 Salvar &amp; Sincronizar</button>
+              <button onclick="cloudPullAndSync('manual')" class="btn-holo py-2 rounded-xl text-xs font-semibold">🔄 Sincronizar Agora</button>
+            </div>
+            <button onclick="handleCloudLogout()" class="w-full py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold">🚪 Sair da Conta</button>
+          </div>
+        `);
+        return;
+      }
+
+      const isSignup = initialMode === 'signup';
+      openModal(isSignup ? '✨ Criar Conta no AEGIS' : '☁️ Entrar na Conta AEGIS', `
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+            <button type="button" onclick="openAccountModal('login')" class="py-1.5 rounded-lg font-semibold ${!isSignup ? 'bg-sky-500/25 text-sky-200 border border-sky-400/40' : 'text-slate-400 hover:text-slate-200'}">Entrar</button>
+            <button type="button" onclick="openAccountModal('signup')" class="py-1.5 rounded-lg font-semibold ${isSignup ? 'bg-amber-500/25 text-amber-200 border border-amber-400/40' : 'text-slate-400 hover:text-slate-200'}">Criar Conta</button>
+          </div>
+
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            ${isSignup
+              ? 'Crie sua conta gratuita para salvar automaticamente seu progresso na nuvem, sincronizar entre PC e celular e entrar no Ranking Global.'
+              : 'Entre com seu e-mail e senha para sincronizar sua árvore e participar do Ranking Global.'}
+          </p>
+
+          ${isSignup ? `
+            <div>
+              <label class="block text-slate-300 mb-1">Nome / Apelido (aparece no Ranking)</label>
+              <input id="auth-name" type="text" maxlength="40" placeholder="Ex.: Angelo" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100" />
+            </div>
+          ` : ''}
+
+          <div>
+            <label class="block text-slate-300 mb-1">E-mail</label>
+            <input id="auth-email" type="email" placeholder="voce@email.com" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100" />
+          </div>
+
+          <div>
+            <label class="block text-slate-300 mb-1">Senha ${isSignup ? '(mínimo 6 caracteres)' : ''}</label>
+            <input id="auth-password" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter') submitCloudAuth('${isSignup ? 'signup' : 'login'}')" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100" />
+          </div>
+
+          <div id="auth-error-box" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-[11px] text-rose-200"></div>
+
+          <button id="auth-submit-btn" type="button" onclick="submitCloudAuth('${isSignup ? 'signup' : 'login'}')" class="w-full ${isSignup ? 'btn-gold' : 'btn-holo'} py-2.5 rounded-xl text-xs font-bold">
+            ${isSignup ? '✨ Criar Conta e Sincronizar' : '☁️ Entrar e Sincronizar'}
+          </button>
+        </div>
+      `);
+    }
+
+    async function submitCloudAuth(mode) {
+      const email = (document.getElementById('auth-email')?.value || '').trim();
+      const password = document.getElementById('auth-password')?.value || '';
+      const displayName = (document.getElementById('auth-name')?.value || '').trim();
+      const errBox = document.getElementById('auth-error-box');
+      const btn = document.getElementById('auth-submit-btn');
+
+      const showErr = (msg) => {
+        if (!errBox) return;
+        errBox.textContent = msg;
+        errBox.classList.remove('hidden');
+      };
+
+      if (!email || !email.includes('@')) return showErr('Digite um e-mail válido.');
+      if (password.length < 6) return showErr('A senha precisa ter pelo menos 6 caracteres.');
+      if (mode === 'signup' && !displayName) return showErr('Digite seu nome ou apelido para o Ranking.');
+
+      if (errBox) errBox.classList.add('hidden');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Conectando...'; }
+
+      try {
+        let data;
+        if (mode === 'signup') {
+          data = await supaFetch('/auth/v1/signup', {
+            method: 'POST',
+            body: JSON.stringify({ email, password, data: { display_name: displayName } })
+          }, false);
+          if (!data || !data.access_token) {
+            showErr('Conta criada! Verifique seu e-mail para confirmar e depois faça login.');
+            if (btn) { btn.disabled = false; btn.textContent = '✨ Criar Conta e Sincronizar'; }
+            return;
+          }
+          cloudProfile.displayName = displayName;
+          persistCloudProfile();
+        } else {
+          data = await supaFetch('/auth/v1/token?grant_type=password', {
+            method: 'POST',
+            body: JSON.stringify({ email, password })
+          }, false);
+        }
+
+        cloudSession = {
+          ...data,
+          expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600)
+        };
+        if (mode === 'login' && data.user?.user_metadata?.display_name && !cloudProfile.displayName) {
+          cloudProfile.displayName = data.user.user_metadata.display_name;
+          persistCloudProfile();
+        }
+        persistCloudSession();
+        updateCloudHud();
+        closeModal();
+        showToast(mode === 'signup' ? `✨ Bem-vindo, ${getCloudDisplayName()}! Sincronizando...` : `☁️ Conectado como ${getCloudDisplayName()}!`, 'gold');
+        await cloudPullAndSync(mode === 'signup' ? 'auto' : 'login');
+        fetchLeaderboard(currentRankingMetric, true);
+      } catch (err) {
+        showErr(err.message || 'Falha ao conectar.');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = mode === 'signup' ? '✨ Criar Conta e Sincronizar' : '☁️ Entrar e Sincronizar';
+        }
+      }
+    }
+
+    async function saveAccountProfile() {
+      const name = (document.getElementById('acc-display-name')?.value || '').trim();
+      const icon = (document.getElementById('acc-avatar-icon')?.value || '').trim() || '🛡️';
+      const showRank = !!document.getElementById('acc-show-ranking')?.checked;
+      if (!name) return showToast('Digite um nome para exibir no Ranking.', 'warn');
+      cloudProfile = { displayName: name.slice(0, 40), avatarIcon: icon, showInRanking: showRank };
+      persistCloudProfile();
+      closeModal();
+      await cloudPushState(false);
+      fetchLeaderboard(currentRankingMetric, true);
+    }
+
+    async function handleCloudLogout() {
+      try {
+        if (cloudSession?.access_token && navigator.onLine) {
+          await supaFetch('/auth/v1/logout', { method: 'POST' }, true);
+        }
+      } catch (_) {}
+      cloudSession = null;
+      cloudSyncStatus = 'idle';
+      cloudLastSyncAt = null;
+      persistCloudSession();
+      closeModal();
+      updateCloudHud();
+      renderRanking();
+      showToast('Você saiu da conta. Seus dados continuam salvos localmente.', 'sky');
+    }
+
+    function renderConfigCloudPanel() {
+      const panel = document.getElementById('config-cloud-panel');
+      const badge = document.getElementById('config-cloud-badge');
+      const verEl = document.getElementById('cfg-app-version');
+      const platEl = document.getElementById('cfg-app-platform');
+      if (verEl) verEl.textContent = `v${APP_VERSION}`;
+      if (platEl) {
+        const labels = { windows: 'Windows (Desktop)', linux: 'Linux (Desktop)', android: 'Android (APK)', web: 'Web' };
+        platEl.textContent = labels[nativePlatformInfo.platform] || nativePlatformInfo.platform;
+      }
+      if (!panel || !badge) return;
+
+      if (!cloudSession || !cloudSession.user) {
+        badge.textContent = 'Modo Local (Offline)';
+        badge.className = 'text-xs font-mono-num px-3 py-1 rounded-full bg-slate-800 text-slate-300';
+        panel.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-slate-300">
+              Você ainda não conectou uma conta. Seus dados ficam salvos só neste aparelho até você entrar.
+            </div>
+            <div class="flex gap-2">
+              <button onclick="openAccountModal('login')" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">☁️ Entrar</button>
+              <button onclick="openAccountModal('signup')" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">✨ Criar Conta</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const statusLabel = cloudSyncStatus === 'syncing' ? 'Sincronizando...'
+          : (cloudSyncStatus === 'offline' ? 'Offline' : (cloudSyncStatus === 'error' ? 'Erro de Sync' : 'Sincronizado'));
+        badge.textContent = `☁️ ${statusLabel}`;
+        badge.className = 'text-xs font-mono-num px-3 py-1 rounded-full ' + (cloudSyncStatus === 'synced' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300');
+        panel.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">${escapeHtml(cloudProfile.avatarIcon || '🛡️')}</span>
+              <div>
+                <div class="text-sm font-bold text-slate-100">${escapeHtml(getCloudDisplayName())}</div>
+                <div class="text-xs text-slate-400">${escapeHtml(cloudSession.user.email || '')} • Ranking Global: ${cloudProfile.showInRanking !== false ? 'Visível' : 'Oculto'}</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="cloudPullAndSync('manual')" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">🔄 Sincronizar Agora</button>
+              <button onclick="openAccountModal()" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✏️ Perfil da Conta</button>
+              <button onclick="handleCloudLogout()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-semibold">Sair</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    /* --- RANKING GLOBAL --- */
+    function setRankingMetric(metric) {
+      currentRankingMetric = metric;
+      document.querySelectorAll('.rank-metric-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.rankMetric === metric);
+      });
+      fetchLeaderboard(metric, false);
+    }
+
+    async function fetchLeaderboard(metric = currentRankingMetric, force = false) {
+      const statusEl = document.getElementById('ranking-status-text');
+      const allowed = ['global_xp', 'alma_xp', 'mente_xp', 'corpo_xp'];
+      const orderCol = allowed.includes(metric) ? metric : 'global_xp';
+
+      if (!navigator.onLine) {
+        if (statusEl) statusEl.textContent = '📴 Modo offline — exibindo último ranking salvo.';
+        renderRanking();
+        return;
+      }
+      if (!force && leaderboardRows.length && Date.now() - leaderboardLastFetch < 15000) {
+        renderRanking();
+        return;
+      }
+      if (statusEl) statusEl.textContent = '⏳ Carregando Ranking Global...';
+      try {
+        const useAuth = !!(cloudSession && cloudSession.user);
+        const rows = await supaFetch(`/rest/v1/leaderboard_entries?select=user_id,display_name,avatar_icon,global_rank,global_xp,alma_xp,mente_xp,corpo_xp,alma_rank,mente_rank,corpo_rank,total_levels,updated_at&order=${orderCol}.desc,updated_at.asc&limit=100`, { method: 'GET' }, useAuth);
+        leaderboardRows = Array.isArray(rows) ? rows : [];
+        leaderboardLastFetch = Date.now();
+        try { localStorage.setItem(LEADERBOARD_CACHE_KEY, JSON.stringify(leaderboardRows)); } catch (_) {}
+        if (statusEl) statusEl.textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR')} • ${leaderboardRows.length} conta(s)`;
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `⚠️ Não foi possível atualizar agora (${err.message})`;
+      }
+      renderRanking();
+    }
+
+    function renderRanking() {
+      const podiumEl = document.getElementById('ranking-podium');
+      const tbodyEl = document.getElementById('ranking-table-body');
+      const myPosEl = document.getElementById('ranking-my-position');
+      const guestBanner = document.getElementById('ranking-guest-banner');
+      if (!podiumEl || !tbodyEl) return;
+
+      if (guestBanner) {
+        guestBanner.classList.toggle('hidden', !!(cloudSession && cloudSession.user));
+      }
+
+      const metricLabels = {
+        global_xp: { label: 'XP Geral', rankField: 'global_rank', color: 'text-amber-300' },
+        alma_xp: { label: 'XP Alma', rankField: 'alma_rank', color: 'text-amber-300' },
+        mente_xp: { label: 'XP Mente', rankField: 'mente_rank', color: 'text-sky-300' },
+        corpo_xp: { label: 'XP Corpo', rankField: 'corpo_rank', color: 'text-emerald-300' }
+      };
+      const meta = metricLabels[currentRankingMetric] || metricLabels.global_xp;
+      const myUid = cloudSession?.user?.id || null;
+
+      const sorted = [...leaderboardRows].sort((a, b) => (Number(b[currentRankingMetric]) || 0) - (Number(a[currentRankingMetric]) || 0));
+
+      if (!sorted.length) {
+        podiumEl.innerHTML = '';
+        tbodyEl.innerHTML = `
+          <div class="p-8 text-center text-xs text-slate-400 space-y-2">
+            <div class="text-2xl">🏆</div>
+            <div>Ainda não há contas sincronizadas no Ranking Global.</div>
+            <div>Crie sua conta e seja o primeiro a entrar na classificação!</div>
+          </div>
+        `;
+        if (myPosEl) myPosEl.textContent = '';
+        return;
+      }
+
+      const medals = ['🥇 1º Lugar', '🥈 2º Lugar', '🥉 3º Lugar'];
+      const borders = ['border-amber-400/60 bg-amber-500/10', 'border-slate-300/40 bg-slate-500/10', 'border-orange-400/40 bg-orange-500/10'];
+      podiumEl.innerHTML = sorted.slice(0, 3).map((row, idx) => {
+        const isMe = myUid && row.user_id === myUid;
+        return `
+          <div class="holo-card rounded-2xl p-4 border ${borders[idx]} space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-200">${medals[idx]}</span>
+              <span class="font-rpg text-sm font-extrabold px-2.5 py-0.5 rounded-lg bg-slate-900/80 border border-slate-700 ${meta.color}">Rank ${escapeHtml(row[meta.rankField] || 'F')}</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${escapeHtml(row.avatar_icon || '🛡️')}</span>
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-slate-100 truncate">${escapeHtml(row.display_name)}${isMe ? ' <span class="text-[10px] text-sky-300">(Você)</span>' : ''}</div>
+                <div class="font-mono-num text-xs ${meta.color} font-bold">${Number(row[currentRankingMetric] || 0).toLocaleString('pt-BR')} ${meta.label}</div>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-800/70">
+              <span>✨ ${escapeHtml(row.alma_rank || 'F')} • 🧠 ${escapeHtml(row.mente_rank || 'F')} • ⚔️ ${escapeHtml(row.corpo_rank || 'F')}</span>
+              <span class="font-mono-num">Níveis: ${Number(row.total_levels || 0)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const myIndex = myUid ? sorted.findIndex(r => r.user_id === myUid) : -1;
+      if (myPosEl) {
+        myPosEl.textContent = myIndex >= 0 ? `Sua posição: #${myIndex + 1} de ${sorted.length}` : `${sorted.length} participantes`;
+      }
+
+      tbodyEl.innerHTML = sorted.map((row, idx) => {
+        const isMe = myUid && row.user_id === myUid;
+        return `
+          <div class="px-5 py-3 flex items-center justify-between gap-3 text-xs ${isMe ? 'bg-sky-500/15' : 'hover:bg-slate-800/40'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="font-mono-num font-bold w-8 text-center ${idx < 3 ? 'text-amber-300' : 'text-slate-400'}">#${idx + 1}</span>
+              <span class="text-lg shrink-0">${escapeHtml(row.avatar_icon || '🛡️')}</span>
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-100 truncate">
+                  ${escapeHtml(row.display_name)}
+                  ${isMe ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 text-[10px] font-bold">Você</span>' : ''}
+                </div>
+                <div class="text-[11px] text-slate-400">✨ ${escapeHtml(row.alma_rank || 'F')} • 🧠 ${escapeHtml(row.mente_rank || 'F')} • ⚔️ ${escapeHtml(row.corpo_rank || 'F')} • ${Number(row.total_levels || 0)} níveis</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-rpg font-extrabold text-sm ${meta.color}">Rank ${escapeHtml(row[meta.rankField] || 'F')}</div>
+              <div class="font-mono-num text-[11px] text-slate-300">${Number(row[currentRankingMetric] || 0).toLocaleString('pt-BR')} XP</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* --- VERIFICAÇÃO E INSTALAÇÃO DE ATUALIZAÇÕES (1 CLIQUE) --- */
+    function compareSemver(a, b) {
+      const pa = String(a || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      const pb = String(b || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      for (let i = 0; i < 3; i++) {
+        if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+        if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+      }
+      return 0;
+    }
+
+    function pickDownloadUrlForPlatform(release, platform) {
+      if (!release) return '';
+      if (platform === 'windows') return release.windows_url || release.release_page_url || '';
+      if (platform === 'android') return release.android_url || release.release_page_url || '';
+      if (platform === 'linux') return release.linux_tar_url || release.linux_pacman_url || release.linux_deb_url || release.release_page_url || '';
+      return release.release_page_url || '';
+    }
+
+    async function fetchLatestFromGitHub() {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 9000);
+      try {
+        const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+          headers: { 'Accept': 'application/vnd.github+json' },
+          signal: controller.signal
+        });
+        if (!r.ok) return null;
+        const gh = await r.json();
+        const ver = String(gh.tag_name || '').replace(/^v/i, '');
+        if (!ver) return null;
+        const assets = Array.isArray(gh.assets) ? gh.assets : [];
+        const findAsset = (re) => (assets.find(a => re.test(a.name || '')) || {}).browser_download_url || '';
+        return {
+          version: ver,
+          notes: (gh.body || gh.name || 'Melhorias e novidades no AEGIS.').split('\n')[0].slice(0, 180),
+          windows_url: findAsset(/\.exe$/i),
+          android_url: findAsset(/\.apk$/i),
+          linux_tar_url: findAsset(/\.tar\.gz$/i),
+          linux_pacman_url: findAsset(/\.pacman$/i),
+          linux_deb_url: findAsset(/\.deb$/i),
+          release_page_url: gh.html_url || `https://github.com/${GITHUB_REPO}/releases/latest`
+        };
+      } catch (_) {
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchLatestFromSupabase() {
+      try {
+        const rows = await supaFetch('/rest/v1/app_releases?is_latest=eq.true&order=id.desc&limit=1', { method: 'GET' }, false);
+        const rel = Array.isArray(rows) ? rows[0] : null;
+        if (!rel || !rel.version) return null;
+        return {
+          ...rel,
+          release_page_url: `https://github.com/${GITHUB_REPO}/releases/latest`
+        };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function checkForUpdates(manual = false) {
+      const cfgStatus = document.getElementById('cfg-update-status');
+      if (!navigator.onLine) {
+        if (manual) showToast('Sem conexão com a internet para verificar atualizações.', 'warn');
+        if (cfgStatus) cfgStatus.textContent = '📴 Sem conexão para verificar atualizações no momento.';
+        return;
+      }
+      if (manual && cfgStatus) cfgStatus.textContent = '⏳ Verificando se há nova versão...';
+
+      const [ghRel, sbRel] = await Promise.all([fetchLatestFromGitHub(), fetchLatestFromSupabase()]);
+      let best = null;
+      if (ghRel && sbRel) {
+        best = compareSemver(ghRel.version, sbRel.version) >= 0 ? ghRel : sbRel;
+      } else {
+        best = ghRel || sbRel;
+      }
+
+      if (best && compareSemver(best.version, APP_VERSION) > 0) {
+        pendingUpdateInfo = best;
+        showUpdateBanner(best);
+        if (cfgStatus) cfgStatus.textContent = `🚀 Nova versão v${best.version} disponível! Clique em "Atualizar Agora" no topo.`;
+        if (manual) showToast(`🚀 Nova versão v${best.version} disponível!`, 'gold');
+      } else {
+        if (cfgStatus) cfgStatus.textContent = `✅ Você já está na versão mais recente (v${APP_VERSION}).`;
+        if (manual) showToast(`✅ Você já está usando a versão mais recente (v${APP_VERSION})!`, 'sky');
+      }
+    }
+
+    function showUpdateBanner(rel) {
+      const banner = document.getElementById('update-banner');
+      if (!banner) return;
+      document.getElementById('update-banner-version').textContent = `v${rel.version}`;
+      document.getElementById('update-banner-notes').textContent = rel.notes || 'Nova atualização disponível.';
+      banner.classList.remove('hidden');
+    }
+
+    function dismissUpdateBanner() {
+      const banner = document.getElementById('update-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    window.onNativeUpdateProgress = function (payload) {
+      const wrap = document.getElementById('update-progress-wrap');
+      const bar = document.getElementById('update-progress-bar');
+      const txt = document.getElementById('update-progress-text');
+      const btn = document.getElementById('update-install-btn');
+      if (wrap) wrap.classList.remove('hidden');
+      if (bar) bar.style.width = `${Math.max(0, Math.min(100, Number(payload.percent) || 0))}%`;
+      if (txt) txt.textContent = payload.status || '';
+      if (payload.error) {
+        if (btn) { btn.disabled = false; btn.textContent = '⬆️ Tentar Novamente'; }
+        showToast(payload.status || 'Erro ao atualizar.', 'warn');
+      } else if (payload.done) {
+        if (btn) { btn.disabled = false; btn.textContent = '✅ Pronto'; }
+      }
+    };
+
+    async function startNativeUpdate() {
+      if (!pendingUpdateInfo) return;
+      const url = pickDownloadUrlForPlatform(pendingUpdateInfo, nativePlatformInfo.platform);
+      const btn = document.getElementById('update-install-btn');
+      if (!url) {
+        showToast('Link da atualização ainda não publicado para esta plataforma.', 'warn');
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Atualizando...'; }
+
+      if (window.aegisNative && typeof window.aegisNative.downloadAndInstallUpdate === 'function') {
+        window.aegisNative.onUpdateProgress(window.onNativeUpdateProgress);
+        if (url === pendingUpdateInfo.release_page_url && !/\.(exe|tar\.gz|deb|pacman)$/i.test(url)) {
+          await window.aegisNative.openExternal(url);
+          if (btn) { btn.disabled = false; btn.textContent = '⬆️ Atualizar Agora'; }
+          return;
+        }
+        await window.aegisNative.downloadAndInstallUpdate(url, pendingUpdateInfo.version);
+        return;
+      }
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.downloadAndInstallApk === 'function') {
+        if (/\.apk$/i.test(url)) {
+          window.AndroidBridge.downloadAndInstallApk(url, pendingUpdateInfo.version);
+          return;
+        }
+      }
+
+      window.open(url, '_blank', 'noopener');
+      if (btn) { btn.disabled = false; btn.textContent = '⬆️ Atualizar Agora'; }
+    }
+
+    async function initCloudAndUpdates() {
+      nativePlatformInfo = detectNativePlatformSync();
+      if (window.aegisNative && typeof window.aegisNative.getInfo === 'function') {
+        try {
+          const info = await window.aegisNative.getInfo();
+          if (info) nativePlatformInfo = { ...nativePlatformInfo, ...info };
+        } catch (_) {}
+      }
+
+      loadCloudLocal();
+      updateCloudHud();
+
+      window.addEventListener('online', () => {
+        if (cloudSession && cloudSession.user) cloudPullAndSync('auto');
+      });
+      window.addEventListener('offline', () => {
+        cloudSyncStatus = 'offline';
+        updateCloudHud();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && cloudSession && cloudSession.user && navigator.onLine) {
+          cloudPullAndSync('auto');
+        }
+      });
+
+      if (cloudSession && cloudSession.user && navigator.onLine) {
+        cloudPullAndSync('auto');
+      }
+      setTimeout(() => checkForUpdates(false), 3000);
+    }
+
     window.onload = function () {
       loadState();
       setupTreeControls();
       resetCamera();
       refreshAll();
       updateMobileInspectorButton();
+      initCloudAndUpdates();
       try {
         if (!localStorage.getItem(TUTORIAL_SEEN_KEY)) {
           setTimeout(() => openTutorial(0), 250);
