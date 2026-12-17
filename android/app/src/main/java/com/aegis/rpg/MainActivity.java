@@ -1,13 +1,18 @@
 package com.aegis.rpg;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.HapticFeedbackConstants;
+import android.view.Window;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -24,7 +29,10 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 import java.io.File;
@@ -41,7 +49,14 @@ public class MainActivity extends AppCompatActivity {
     private ValueCallback<Uri[]> filePathCallback;
     private String pendingBackupContent;
     private File pendingUpdateApk;
+    private String pendingOpenTab;
+    private boolean pageLoaded = false;
     private long lastBackPressMs = 0L;
+
+    private final ActivityResultLauncher<String> notifPermLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                // Permissão tratada nativamente
+            });
 
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -95,8 +110,22 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // Barra de status e navegação nativas combinando com o tema escuro do AEGIS
+        Window win = getWindow();
+        win.setStatusBarColor(Color.parseColor("#020617"));
+        win.setNavigationBarColor(Color.parseColor("#050C1D"));
+        WindowInsetsControllerCompat insetsCtrl = WindowCompat.getInsetsController(win, win.getDecorView());
+        if (insetsCtrl != null) {
+            insetsCtrl.setAppearanceLightStatusBars(false);
+            insetsCtrl.setAppearanceLightNavigationBars(false);
+        }
+
+        AegisReminderReceiver.ensureChannel(this);
+        pendingOpenTab = getIntent() != null ? getIntent().getStringExtra("open_tab") : null;
+
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#020617"));
+        webView.setHapticFeedbackEnabled(true);
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
@@ -120,6 +149,13 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                pageLoaded = true;
+                deliverPendingTab();
             }
 
             @Override
@@ -175,8 +211,10 @@ public class MainActivity extends AppCompatActivity {
                         "if(ov && !ov.classList.contains('hidden')){ if(typeof closeModal==='function') closeModal(); return 'closed'; }" +
                         "var cv=document.getElementById('confirm-overlay');" +
                         "if(cv && !cv.classList.contains('hidden')){ cv.classList.add('hidden'); cv.classList.remove('flex'); return 'closed'; }" +
+                        "var ms=document.getElementById('mobile-more-sheet');" +
+                        "if(ms && !ms.classList.contains('translate-y-full')){ if(typeof closeMobileMoreSheet==='function') closeMobileMoreSheet(); return 'closed'; }" +
                         "var insp=document.getElementById('inspector-panel');" +
-                        "if(insp && !insp.classList.contains('translate-x-full') && window.innerWidth < 1024){ if(typeof closeInspectorMobile==='function') closeInspectorMobile(); return 'closed'; }" +
+                        "if(insp && !insp.classList.contains('translate-y-full') && window.innerWidth < 1024){ if(typeof closeInspectorMobile==='function') closeInspectorMobile(); return 'closed'; }" +
                         "return 'none';" +
                         "})()";
                 webView.evaluateJavascript(checkJs, value -> {
@@ -198,6 +236,35 @@ public class MainActivity extends AppCompatActivity {
             webView.restoreState(savedInstanceState);
         } else {
             webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.hasExtra("open_tab")) {
+            pendingOpenTab = intent.getStringExtra("open_tab");
+            if (pageLoaded) deliverPendingTab();
+        }
+    }
+
+    private void deliverPendingTab() {
+        if (pendingOpenTab == null || pendingOpenTab.isEmpty()) return;
+        final String tab = pendingOpenTab.replaceAll("[^a-z]", "");
+        pendingOpenTab = null;
+        runOnUiThread(() -> webView.evaluateJavascript(
+                "if (typeof window.openTabFromAndroid === 'function') window.openTabFromAndroid('" + tab + "');",
+                null
+        ));
+    }
+
+    private void requestNotifPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS));
+            }
         }
     }
 
@@ -247,7 +314,7 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "3.2.0";
+            return "3.3.0";
         }
 
         @JavascriptInterface
@@ -255,6 +322,43 @@ public class MainActivity extends AppCompatActivity {
             String mfg = Build.MANUFACTURER != null ? Build.MANUFACTURER : "Android";
             String model = Build.MODEL != null ? Build.MODEL : "";
             return (mfg + " " + model).trim();
+        }
+
+        @JavascriptInterface
+        public void haptic(String kind) {
+            runOnUiThread(() -> {
+                int code = "confirm".equals(kind) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                        ? HapticFeedbackConstants.CONFIRM
+                        : HapticFeedbackConstants.CLOCK_TICK;
+                webView.performHapticFeedback(code);
+            });
+        }
+
+        @JavascriptInterface
+        public void updateWidgets(String jsonSnapshot) {
+            if (jsonSnapshot == null) return;
+            SharedPreferences prefs = getSharedPreferences(AegisStatusWidgetProvider.PREFS_NAME, MODE_PRIVATE);
+            prefs.edit().putString(AegisStatusWidgetProvider.KEY_SNAPSHOT, jsonSnapshot).apply();
+            AegisStatusWidgetProvider.updateAll(MainActivity.this);
+            AegisCheckinWidgetProvider.updateAll(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void showNotification(String title, String body, String targetTab) {
+            requestNotifPermissionIfNeeded();
+            AegisReminderReceiver.postNotification(
+                    MainActivity.this,
+                    (int) (System.currentTimeMillis() % 10000),
+                    title != null ? title : "AEGIS",
+                    body != null ? body : "",
+                    targetTab
+            );
+        }
+
+        @JavascriptInterface
+        public void scheduleNotifications(boolean enabled, int hour, int minute) {
+            if (enabled) requestNotifPermissionIfNeeded();
+            AegisReminderReceiver.scheduleDailyAlarm(MainActivity.this, enabled, hour, minute);
         }
 
         @JavascriptInterface
@@ -291,7 +395,7 @@ public class MainActivity extends AppCompatActivity {
                         conn.setInstanceFollowRedirects(false);
                         conn.setConnectTimeout(15000);
                         conn.setReadTimeout(30000);
-                        conn.setRequestProperty("User-Agent", "AEGIS-Android-Updater/3.2.0");
+                        conn.setRequestProperty("User-Agent", "AEGIS-Android-Updater/3.3.0");
                         int code = conn.getResponseCode();
                         if (code >= 300 && code < 400) {
                             String loc = conn.getHeaderField("Location");

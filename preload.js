@@ -5,6 +5,12 @@ contextBridge.exposeInMainWorld('aegisNative', {
   getInfo: () => ipcRenderer.invoke('aegis:get-info'),
   openExternal: (url) => ipcRenderer.invoke('aegis:open-external', url),
   downloadAndInstallUpdate: (url, version) => ipcRenderer.invoke('aegis:install-update', { url, version }),
+  notify: (title, body, targetTab) => ipcRenderer.invoke('aegis:notify', { title, body, targetTab }),
+  onNotificationClick: (callback) => {
+    if (typeof callback !== 'function') return;
+    ipcRenderer.removeAllListeners('aegis:notification-click');
+    ipcRenderer.on('aegis:notification-click', (_event, tab) => callback(tab));
+  },
   onUpdateProgress: (callback) => {
     if (typeof callback !== 'function') return;
     ipcRenderer.removeAllListeners('aegis:update-progress');

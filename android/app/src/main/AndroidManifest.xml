@@ -3,6 +3,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -26,6 +27,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -33,6 +35,37 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Widget 1: Status & Nós Enferrujando -->
+        <receiver
+            android:name=".AegisStatusWidgetProvider"
+            android:exported="true"
+            android:label="AEGIS • Status &amp; Ferrugem">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_aegis_status_info" />
+        </receiver>
+
+        <!-- Widget 2: Check-in Hoje & Nós Enferrujando -->
+        <receiver
+            android:name=".AegisCheckinWidgetProvider"
+            android:exported="true"
+            android:label="AEGIS • Check-in &amp; Ferrugem">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_aegis_checkin_info" />
+        </receiver>
+
+        <!-- Lembretes Diários / Ferrugem / Domingo mesmo com o app fechado -->
+        <receiver
+            android:name=".AegisReminderReceiver"
+            android:exported="false" />
 
     </application>
 </manifest>

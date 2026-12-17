@@ -133,6 +133,66 @@
       box-shadow: 0 0 14px rgba(56, 189, 248, 0.16);
     }
 
+    /* Mobile App Native Feel (< 1024px) */
+    #tree-viewport {
+      touch-action: none;
+    }
+    .mobile-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 12px;
+      transition: color 0.16s ease, transform 0.14s ease;
+      position: relative;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mobile-nav-item.active {
+      color: #7dd3fc;
+    }
+    .mobile-nav-item:active {
+      transform: scale(0.93);
+    }
+    .mobile-nav-center {
+      width: 50px;
+      height: 50px;
+      margin-top: -18px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #0d2244, #071329);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 8px 22px rgba(2, 6, 23, 0.75), 0 0 18px rgba(56, 189, 248, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .mobile-nav-item.active .mobile-nav-center {
+      background: linear-gradient(145deg, rgba(14, 165, 233, 0.42), rgba(15, 23, 42, 0.96));
+      border-color: #f5b041;
+      box-shadow: 0 8px 24px rgba(245, 176, 65, 0.28), 0 0 18px rgba(56, 189, 248, 0.35);
+    }
+    @media (max-width: 1023px) {
+      #tab-tree {
+        min-height: calc(100vh - 54px) !important;
+        height: calc(100vh - 54px);
+      }
+      #tree-viewport {
+        min-height: 0 !important;
+      }
+      .tab-section:not(#tab-tree) {
+        padding-bottom: 92px !important;
+      }
+      button, input, select {
+        -webkit-tap-highlight-color: transparent;
+      }
+    }
+
     /* Nós SVG Interativos (Estilo Herói do Escudo — GPU 60fps) */
     .node-group {
       cursor: pointer;
@@ -289,39 +349,44 @@
        HUD SUPERIOR E BARRA DE NAVEGAÇÃO
        ===================================================================== -->
   <header class="sticky top-0 z-30 holo-panel border-b border-sky-500/20">
-    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 lg:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
       <!-- Marca -->
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/50 flex items-center justify-center text-lg shadow-lg shadow-sky-500/10">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-8 h-8 lg:w-9 lg:h-9 rounded-xl bg-sky-500/15 border border-sky-400/50 flex items-center justify-center text-base lg:text-lg shadow-lg shadow-sky-500/10 shrink-0">
           🛡️
         </div>
-        <div>
-          <h1 class="font-rpg text-base sm:text-lg font-extrabold tracking-wider text-sky-100 leading-tight">AEGIS</h1>
-          <p class="text-[11px] text-sky-400/90 tracking-wide">Árvore de Habilidades Circular</p>
+        <div class="min-w-0">
+          <h1 class="font-rpg text-sm sm:text-lg font-extrabold tracking-wider text-sky-100 leading-tight">AEGIS</h1>
+          <p class="hidden lg:block text-[11px] text-sky-400/90 tracking-wide">Árvore de Habilidades Circular</p>
         </div>
       </div>
 
       <!-- Indicadores do HUD -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <div class="holo-card rounded-xl px-3 py-1.5 flex items-center gap-2">
-          <span class="text-[10px] uppercase tracking-wider text-slate-400">Rank Global</span>
-          <span id="hud-global-rank" class="font-rpg text-base font-extrabold text-amber-300">F</span>
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <div class="holo-card rounded-xl px-2.5 lg:px-3 py-1 lg:py-1.5 flex items-center gap-1.5">
+          <span class="hidden sm:inline text-[10px] uppercase tracking-wider text-slate-400">Rank</span>
+          <span id="hud-global-rank" class="font-rpg text-sm lg:text-base font-extrabold text-amber-300">F</span>
         </div>
-        <div class="holo-card rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+        <div class="holo-card rounded-xl px-2.5 lg:px-3 py-1 lg:py-1.5 flex items-center gap-1">
           <span class="text-xs">🪙</span>
-          <span id="hud-wallet" class="font-mono-num text-sm font-bold text-emerald-300">0</span>
-          <span class="text-[10px] text-slate-400">pts</span>
+          <span id="hud-wallet" class="font-mono-num text-xs lg:text-sm font-bold text-emerald-300">0</span>
+          <span class="hidden sm:inline text-[10px] text-slate-400">pts</span>
         </div>
-        <div class="holo-card rounded-xl px-3 py-1.5 hidden sm:flex items-center gap-1.5">
+        <div class="holo-card rounded-xl px-3 py-1.5 hidden lg:flex items-center gap-1.5">
           <span class="text-xs">📉</span>
           <span class="text-[10px] uppercase tracking-wider text-slate-400">Perdas:</span>
           <span id="hud-weekly-losses" class="font-mono-num text-sm font-bold text-rose-300">0</span>
           <span class="text-[10px] text-slate-400">pts</span>
         </div>
+        <!-- Botão compacto de Conta no topo mobile -->
+        <button id="mobile-cloud-btn" type="button" onclick="openAccountModal()" title="Conta na nuvem" class="lg:hidden holo-card rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs text-sky-200 border border-sky-400/35">
+          <span id="mobile-cloud-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span>☁️</span>
+        </button>
       </div>
 
-      <!-- Abas de Navegação -->
-      <nav class="w-full lg:w-auto flex items-center gap-1 overflow-x-auto pb-0.5 lg:pb-0">
+      <!-- Abas de Navegação (Desktop apenas — no celular usa a Barra Inferior nativa!) -->
+      <nav class="hidden lg:flex items-center gap-1">
         <button class="tab-btn active" data-tab="tree" onclick="switchTab('tree')">🌳 Árvore</button>
         <button class="tab-btn" data-tab="checkin" onclick="switchTab('checkin')">✅ Check-in</button>
         <button class="tab-btn" data-tab="sunday" onclick="switchTab('sunday')">⚖️ Domingo</button>
@@ -403,27 +468,34 @@
           </g>
         </svg>
 
-        <!-- Legenda / Resumo dos Pilares -->
-        <div id="tree-legend" class="absolute top-3 left-3 holo-panel rounded-xl px-3 py-2 text-xs z-10 max-w-xs hidden sm:block">
+        <!-- Legenda / Resumo dos Pilares (Desktop apenas) -->
+        <div id="tree-legend" class="absolute top-3 left-3 holo-panel rounded-xl px-3 py-2 text-xs z-10 max-w-xs hidden lg:block">
           <div class="text-[11px] uppercase tracking-wider text-sky-400 font-semibold mb-1">Pilares (Rank &amp; XP)</div>
           <div id="legend-trunks" class="flex flex-wrap gap-x-3 gap-y-1 text-slate-200"></div>
         </div>
 
-        <!-- Busca Rápida de Nó -->
-        <div class="absolute top-3 right-3 z-10 w-52 sm:w-64">
-          <div class="relative">
-            <input id="node-search-input" type="text" placeholder="🔍 Buscar habilidade..." oninput="handleNodeSearch(this.value)"
-              class="w-full holo-panel rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-400" />
+        <!-- Busca Rápida de Nó (lupa compacta expansível no mobile, barra fixa no desktop) -->
+        <div class="absolute top-3 right-3 z-10 flex items-start justify-end gap-1.5">
+          <button id="mobile-search-toggle" type="button" onclick="toggleMobileSearch()" title="Buscar habilidade"
+            class="lg:hidden w-10 h-10 rounded-2xl holo-panel flex items-center justify-center text-base text-sky-200 shadow-lg">
+            🔍
+          </button>
+          <div id="tree-search-box" class="hidden lg:block w-56 sm:w-64">
+            <div class="relative flex items-center">
+              <input id="node-search-input" type="text" placeholder="🔍 Buscar habilidade..." oninput="handleNodeSearch(this.value)"
+                class="w-full holo-panel rounded-2xl lg:rounded-xl px-3.5 py-2.5 lg:py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-400" />
+              <button type="button" onclick="toggleMobileSearch(false)" class="lg:hidden absolute right-2.5 text-slate-400 hover:text-white text-xs px-1">✕</button>
+            </div>
             <div id="node-search-results" class="hidden absolute left-0 right-0 mt-1 holo-panel rounded-xl max-h-56 overflow-y-auto divide-y divide-slate-800/80 shadow-xl"></div>
           </div>
         </div>
 
         <!-- Controles de Câmera -->
-        <div class="absolute bottom-4 left-4 z-10 flex items-center gap-2">
-          <div class="flex items-center gap-1.5 holo-panel rounded-xl p-1.5">
-            <button onclick="zoomTree(1.18)" title="Aproximar" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-sky-500/25 text-sky-200 font-bold text-sm flex items-center justify-center">+</button>
-            <button onclick="zoomTree(0.85)" title="Afastar" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-sky-500/25 text-sky-200 font-bold text-sm flex items-center justify-center">−</button>
-            <button onclick="selectCore()" title="Centralizar no Núcleo" class="px-2.5 h-8 rounded-lg bg-slate-800/80 hover:bg-sky-500/25 text-sky-200 text-xs font-semibold flex items-center justify-center">🎯 Centro</button>
+        <div class="absolute bottom-[86px] lg:bottom-4 left-3 lg:left-4 z-10 flex items-center gap-2">
+          <div class="flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 holo-panel rounded-2xl lg:rounded-xl p-1 lg:p-1.5">
+            <button onclick="zoomTree(1.18)" title="Aproximar" class="w-9 h-9 lg:w-8 lg:h-8 rounded-xl lg:rounded-lg bg-slate-800/80 hover:bg-sky-500/25 text-sky-200 font-bold text-base lg:text-sm flex items-center justify-center">+</button>
+            <button onclick="zoomTree(0.85)" title="Afastar" class="w-9 h-9 lg:w-8 lg:h-8 rounded-xl lg:rounded-lg bg-slate-800/80 hover:bg-sky-500/25 text-sky-200 font-bold text-base lg:text-sm flex items-center justify-center">−</button>
+            <button onclick="selectCore()" title="Centralizar no Núcleo" class="w-9 h-9 lg:w-auto lg:px-2.5 lg:h-8 rounded-xl lg:rounded-lg bg-slate-800/80 hover:bg-sky-500/25 text-sky-200 text-sm lg:text-xs font-semibold flex items-center justify-center">🎯<span class="hidden lg:inline ml-1">Centro</span></button>
           </div>
           <div class="hidden lg:flex items-center gap-2 holo-panel rounded-xl px-3 py-2 text-[11px] text-slate-400">
             <span>⌨️ <strong class="text-sky-300">Setas</strong> navegar</span>
@@ -434,20 +506,26 @@
           </div>
         </div>
 
-        <!-- Botão para abrir inspetor no Mobile -->
-        <button id="mobile-inspector-btn" onclick="openInspectorMobile()" class="lg:hidden absolute bottom-4 right-4 z-10 btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold shadow-lg max-w-[55vw] truncate">
+        <!-- Pílula flutuante para abrir Bottom Sheet do Inspetor no Mobile -->
+        <button id="mobile-inspector-btn" onclick="openInspectorMobile()" class="lg:hidden absolute bottom-[86px] right-3 z-10 btn-holo px-4 py-2.5 rounded-2xl text-xs font-bold shadow-xl max-w-[66vw] truncate flex items-center gap-1.5">
           📋 Inspetor
         </button>
       </div>
 
-      <!-- Painel Lateral Inspetor -->
+      <!-- Fundo escuro do Bottom Sheet no Mobile -->
+      <div id="inspector-backdrop" onclick="closeInspectorMobile()" class="hidden lg:hidden fixed inset-0 z-40 bg-slate-950/65"></div>
+
+      <!-- Painel Inspetor (Lateral no Desktop / Bottom Sheet Nativo no Mobile!) -->
       <aside id="inspector-panel"
-        class="fixed lg:static inset-y-0 right-0 z-20 w-full max-w-sm lg:w-96 holo-panel border-l border-sky-500/20 flex flex-col transform translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
-        <div class="px-4 py-3 border-b border-slate-800/90 flex items-center justify-between gap-2">
-          <h2 id="inspector-title" class="font-rpg text-sm font-bold text-sky-200 truncate">🛡️ Núcleo Central</h2>
-          <button onclick="closeInspectorMobile()" class="lg:hidden px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 hover:text-white">✕ Fechar</button>
+        class="fixed lg:static inset-x-0 bottom-0 lg:inset-y-0 lg:right-0 lg:left-auto z-50 lg:z-20 w-full lg:w-96 max-h-[82vh] lg:max-h-none rounded-t-3xl lg:rounded-none holo-panel border-t lg:border-t-0 lg:border-l border-sky-400/35 lg:border-sky-500/20 flex flex-col transform translate-y-full lg:translate-y-0 transition-transform duration-200 ease-out shadow-2xl">
+        <div id="inspector-drag-handle" onclick="closeInspectorMobile()" class="lg:hidden pt-2.5 pb-1 flex justify-center cursor-pointer">
+          <div class="w-11 h-1.5 rounded-full bg-slate-600/80"></div>
         </div>
-        <div id="inspector-content" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+        <div class="px-4 py-2.5 lg:py-3 border-b border-slate-800/90 flex items-center justify-between gap-2">
+          <h2 id="inspector-title" class="font-rpg text-sm font-bold text-sky-200 truncate">🛡️ Núcleo Central</h2>
+          <button onclick="closeInspectorMobile()" class="lg:hidden px-3 py-1.5 rounded-xl bg-slate-800 text-xs text-slate-200 font-semibold">Fechar</button>
+        </div>
+        <div id="inspector-content" class="flex-1 overflow-y-auto p-4 pb-8 lg:pb-4 space-y-4"></div>
       </aside>
     </section>
 
@@ -650,12 +728,33 @@
         </div>
       </div>
 
+      <!-- Notificações Inteligentes (PC & Android) -->
+      <div class="holo-panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-rpg text-base font-bold text-sky-200">🔔 Notificações &amp; Lembretes</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Avisos nativos de Check-in pendente, nós enferrujando (&gt;14 dias), Julgamento de Domingo (19h) e novas versões.</p>
+          </div>
+          <button type="button" onclick="testNativeNotification()" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">🔔 Testar Notificação</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <label class="flex items-center gap-3 cursor-pointer">
+            <input type="checkbox" id="cfg-notifications-enabled" onchange="toggleNotificationsEnabled(this.checked)" class="w-4 h-4 accent-sky-400 rounded" />
+            <span class="text-sm font-semibold text-slate-100">Ativar lembretes automáticos</span>
+          </label>
+          <div class="flex items-center gap-2 text-xs">
+            <label for="cfg-reminder-time" class="text-slate-400">Horário diário:</label>
+            <input id="cfg-reminder-time" type="time" value="20:00" onchange="updateReminderTime(this.value)" class="rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-100 font-mono-num" />
+          </div>
+        </div>
+      </div>
+
       <!-- Versão & Atualizações Automáticas -->
       <div class="holo-panel rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v2.2.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v3.3.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <button onclick="checkForUpdates(true)" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">🔄 Verificar Atualizações</button>
         </div>
@@ -663,6 +762,95 @@
       </div>
     </section>
   </main>
+
+  <!-- =====================================================================
+       BARRA DE NAVEGAÇÃO INFERIOR NATIVA (MOBILE < 1024px)
+       Ordem: Domingo | Ranking (esq.) | ÁRVORE (CENTRO) | Check-in (dir.) | Mais (Loja, Conta, Config, Tutorial)
+       ===================================================================== -->
+  <nav id="mobile-bottom-nav" aria-label="Navegação Mobile"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-sky-500/25 bg-[#050c1d]/95"
+    style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+    <div class="grid grid-cols-5 items-end px-1 pt-1.5 pb-1.5">
+      <button type="button" class="mobile-nav-item" data-tab="sunday" onclick="switchTab('sunday')">
+        <span class="text-lg leading-none">⚖️</span>
+        <span>Domingo</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-tab="ranking" onclick="switchTab('ranking')">
+        <span class="text-lg leading-none">🏆</span>
+        <span>Ranking</span>
+      </button>
+      <button type="button" class="mobile-nav-item active" data-tab="tree" onclick="switchTab('tree')">
+        <span class="mobile-nav-center">🌳</span>
+        <span class="font-bold">Árvore</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-tab="checkin" onclick="switchTab('checkin')">
+        <span class="relative text-lg leading-none">
+          ✅
+          <span id="mobile-checkin-badge" class="hidden absolute -top-1.5 -right-3 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-slate-950 text-[9px] font-extrabold font-mono-num flex items-center justify-center">0</span>
+        </span>
+        <span>Check-in</span>
+      </button>
+      <button type="button" id="mobile-more-nav-btn" class="mobile-nav-item" onclick="openMobileMoreSheet()">
+        <span class="text-lg leading-none">☰</span>
+        <span>Mais</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- FOLHA NATIVA "MAIS" (LOJA, CONTA, CONFIGURAR, TUTORIAL) -->
+  <div id="mobile-more-backdrop" onclick="closeMobileMoreSheet()" class="hidden lg:hidden fixed inset-0 z-40 bg-slate-950/70"></div>
+  <div id="mobile-more-sheet"
+    class="lg:hidden fixed inset-x-0 bottom-0 z-50 rounded-t-3xl holo-panel border-t border-sky-400/35 px-4 pt-2.5 pb-7 transform translate-y-full transition-transform duration-200 ease-out shadow-2xl">
+    <div onclick="closeMobileMoreSheet()" class="pb-3 flex justify-center cursor-pointer">
+      <div class="w-11 h-1.5 rounded-full bg-slate-600/80"></div>
+    </div>
+    <div class="flex items-center justify-between mb-3 px-1">
+      <span class="font-rpg text-sm font-bold text-sky-200">Menu AEGIS</span>
+      <span id="mobile-more-wallet" class="text-xs font-mono-num text-emerald-300 font-bold">🪙 0 pts</span>
+    </div>
+    <div class="space-y-2">
+      <button type="button" onclick="closeMobileMoreSheet(); switchTab('shop')" class="w-full holo-card rounded-2xl px-4 py-3.5 flex items-center justify-between text-left">
+        <span class="flex items-center gap-3">
+          <span class="text-xl">🛒</span>
+          <span>
+            <span class="block text-sm font-bold text-amber-200">Loja de Recompensas</span>
+            <span class="block text-[11px] text-slate-400">Resgatar pontos e contratos de punição</span>
+          </span>
+        </span>
+        <span class="text-slate-500 text-sm">›</span>
+      </button>
+      <button type="button" onclick="closeMobileMoreSheet(); openAccountModal()" class="w-full holo-card rounded-2xl px-4 py-3.5 flex items-center justify-between text-left">
+        <span class="flex items-center gap-3">
+          <span class="text-xl">☁️</span>
+          <span>
+            <span class="block text-sm font-bold text-sky-200">Conta &amp; Sincronização</span>
+            <span id="mobile-more-account-sub" class="block text-[11px] text-slate-400">Entrar ou criar conta na nuvem</span>
+          </span>
+        </span>
+        <span class="text-slate-500 text-sm">›</span>
+      </button>
+      <button type="button" onclick="closeMobileMoreSheet(); switchTab('config')" class="w-full holo-card rounded-2xl px-4 py-3.5 flex items-center justify-between text-left">
+        <span class="flex items-center gap-3">
+          <span class="text-xl">⚙️</span>
+          <span>
+            <span class="block text-sm font-bold text-slate-100">Configurar</span>
+            <span class="block text-[11px] text-slate-400">Regras, notificações, estrelas, backup e atualizações</span>
+          </span>
+        </span>
+        <span class="text-slate-500 text-sm">›</span>
+      </button>
+      <button type="button" onclick="closeMobileMoreSheet(); openTutorial(0)" class="w-full holo-card rounded-2xl px-4 py-3.5 flex items-center justify-between text-left">
+        <span class="flex items-center gap-3">
+          <span class="text-xl">📖</span>
+          <span>
+            <span class="block text-sm font-bold text-amber-300">Tutorial Guiado</span>
+            <span class="block text-[11px] text-slate-400">Rever passo a passo do AEGIS</span>
+          </span>
+        </span>
+        <span class="text-slate-500 text-sm">›</span>
+      </button>
+    </div>
+  </div>
 
   <!-- =====================================================================
        MODAL GENÉRICO
@@ -1241,6 +1429,9 @@
           state.lastModifiedAt = new Date().toISOString();
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (typeof syncAndroidWidgets === 'function') {
+          syncAndroidWidgets();
+        }
         if (!skipCloudSync && typeof scheduleCloudSync === 'function') {
           scheduleCloudSync();
         }
@@ -1254,9 +1445,16 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           state = JSON.parse(raw);
-          if (!state.settings) state.settings = { weakestLinkLock: true, weightedHierarchy: true, showStarfield: false };
+          if (!state.settings) state.settings = { weakestLinkLock: true, weightedHierarchy: true, showStarfield: false, notificationsEnabled: true, reminderTime: '20:00' };
           if (typeof state.settings.weightedHierarchy === 'undefined') state.settings.weightedHierarchy = true;
           if (typeof state.settings.showStarfield === 'undefined') state.settings.showStarfield = false;
+          if (typeof state.settings.notificationsEnabled === 'undefined') state.settings.notificationsEnabled = true;
+          if (!state.settings.reminderTime) state.settings.reminderTime = '20:00';
+          // No celular/Android, garante estrelas desligadas por padrão até o usuário ativar explicitamente
+          const isMobileEnv = !!(window.AndroidBridge || window.innerWidth < 1024);
+          if (isMobileEnv && !state.settings.starfieldUserToggled) {
+            state.settings.showStarfield = false;
+          }
           if (!state.frozenDays) state.frozenDays = {};
           if (!state.rewardHistory) state.rewardHistory = [];
           if (!state.sundayHistory) state.sundayHistory = [];
@@ -2449,22 +2647,57 @@
       });
       window.addEventListener('mouseup', () => { isDragging = false; });
 
-      // Suporte Touch
+      // Suporte Touch nativo: 1 dedo para arrastar + 2 dedos para zoom por pinça (pinch-to-zoom)
+      let pinchStartDist = 0;
+      let pinchStartScale = 1;
+      let pinchMidStart = { x: 0, y: 0 };
+      let pinchCamStart = { x: 0, y: 0 };
+
       vp.addEventListener('touchstart', e => {
-        if (e.touches.length !== 1 || e.target.closest('.node-group')) return;
+        if (e.touches.length === 2) {
+          cancelCameraAnimation();
+          isDragging = false;
+          const t0 = e.touches[0], t1 = e.touches[1];
+          pinchStartDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+          pinchStartScale = camera.scale;
+          pinchMidStart = { x: (t0.clientX + t1.clientX) / 2, y: (t0.clientY + t1.clientY) / 2 };
+          pinchCamStart = { x: camera.x, y: camera.y };
+          return;
+        }
+        if (e.touches.length !== 1 || e.target.closest('.node-group') || e.target.closest('.ghost-node')) return;
         cancelCameraAnimation();
         isDragging = true;
         dragStart = { x: e.touches[0].clientX - camera.x, y: e.touches[0].clientY - camera.y };
       }, { passive: true });
+
       vp.addEventListener('touchmove', e => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const t0 = e.touches[0], t1 = e.touches[1];
+          const curDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+          const curMidX = (t0.clientX + t1.clientX) / 2;
+          const curMidY = (t0.clientY + t1.clientY) / 2;
+          const nextScale = Math.max(0.18, Math.min(2.4, pinchStartScale * (curDist / pinchStartDist)));
+          const ratio = nextScale / pinchStartScale;
+          camera.scale = nextScale;
+          camera.x = pinchCamStart.x * ratio + (curMidX - pinchMidStart.x);
+          camera.y = pinchCamStart.y * ratio + (curMidY - pinchMidStart.y);
+          cameraTarget = { x: camera.x, y: camera.y, scale: camera.scale };
+          applyCameraTransform();
+          return;
+        }
         if (!isDragging || e.touches.length !== 1) return;
         camera.x = e.touches[0].clientX - dragStart.x;
         camera.y = e.touches[0].clientY - dragStart.y;
         cameraTarget.x = camera.x;
         cameraTarget.y = camera.y;
         applyCameraTransform();
-      }, { passive: true });
-      vp.addEventListener('touchend', () => { isDragging = false; });
+      }, { passive: false });
+
+      vp.addEventListener('touchend', e => {
+        if (e.touches.length < 2) pinchStartDist = 0;
+        if (e.touches.length === 0) isDragging = false;
+      });
 
       window.addEventListener('resize', () => {
         refreshViewportSizeCache();
@@ -2616,10 +2849,53 @@
        7. INSPETOR LATERAL (NÚCLEO, TRONCO, RAMO, SUB-RAMO E ATIVIDADE)
        ========================================================================= */
     function openInspectorMobile() {
-      document.getElementById('inspector-panel').classList.remove('translate-x-full');
+      const panel = document.getElementById('inspector-panel');
+      const bd = document.getElementById('inspector-backdrop');
+      if (panel) panel.classList.remove('translate-y-full');
+      if (bd) bd.classList.remove('hidden');
     }
     function closeInspectorMobile() {
-      document.getElementById('inspector-panel').classList.add('translate-x-full');
+      const panel = document.getElementById('inspector-panel');
+      const bd = document.getElementById('inspector-backdrop');
+      if (panel) panel.classList.add('translate-y-full');
+      if (bd) bd.classList.add('hidden');
+    }
+    function openMobileMoreSheet() {
+      closeInspectorMobile();
+      const sheet = document.getElementById('mobile-more-sheet');
+      const bd = document.getElementById('mobile-more-backdrop');
+      const wEl = document.getElementById('mobile-more-wallet');
+      if (wEl) wEl.textContent = `🪙 ${state.wallet} pts`;
+      if (sheet) sheet.classList.remove('translate-y-full');
+      if (bd) bd.classList.remove('hidden');
+    }
+    function closeMobileMoreSheet() {
+      const sheet = document.getElementById('mobile-more-sheet');
+      const bd = document.getElementById('mobile-more-backdrop');
+      if (sheet) sheet.classList.add('translate-y-full');
+      if (bd) bd.classList.add('hidden');
+    }
+    function toggleMobileSearch(forceOpen = null) {
+      const box = document.getElementById('tree-search-box');
+      const btn = document.getElementById('mobile-search-toggle');
+      const inp = document.getElementById('node-search-input');
+      if (!box || !btn) return;
+      const open = forceOpen !== null ? forceOpen : box.classList.contains('hidden');
+      box.classList.toggle('hidden', !open);
+      btn.classList.toggle('hidden', open);
+      if (open && inp) {
+        setTimeout(() => inp.focus(), 40);
+      } else if (!open && inp) {
+        inp.value = '';
+        handleNodeSearch('');
+      }
+    }
+    function triggerHaptic(kind = 'tick') {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.haptic === 'function') {
+          window.AndroidBridge.haptic(kind);
+        }
+      } catch (_) {}
     }
 
     function updateMobileInspectorButton() {
@@ -3023,6 +3299,7 @@
       trunk.lastDecayCheckDate = todayISO();
 
       const trunkEff = getTrunkEffectiveRank(trunk);
+      triggerHaptic('confirm');
       saveState();
       refreshAll();
       showToast(`⬆️ ${node.name} ascendeu para RANK ${RANKS[node.rankIndex]}! (+${bonusPts} pts • ${trunk.name}: Rank ${RANKS[trunkEff.index]})`, 'gold');
@@ -3227,6 +3504,7 @@
         recordTrunkConsistency(trunk, linkedNode, finalVal, task.targetValue);
       }
 
+      triggerHaptic('confirm');
       saveState();
       refreshAll();
       showToast(
@@ -3499,6 +3777,10 @@
       document.getElementById('cfg-weighted-hierarchy').checked = !!state.settings.weightedHierarchy;
       const starCb = document.getElementById('cfg-show-starfield');
       if (starCb) starCb.checked = state.settings.showStarfield !== false;
+      const notifCb = document.getElementById('cfg-notifications-enabled');
+      if (notifCb) notifCb.checked = state.settings.notificationsEnabled !== false;
+      const remTime = document.getElementById('cfg-reminder-time');
+      if (remTime) remTime.value = state.settings.reminderTime || '20:00';
 
       const listEl = document.getElementById('config-trunks-list');
       listEl.innerHTML = state.trunks.map(t => {
@@ -3522,6 +3804,7 @@
 
     function toggleStarfield(val) {
       state.settings.showStarfield = !!val;
+      state.settings.starfieldUserToggled = true;
       saveState();
       drawSkyCanvas();
       showToast(val ? '✨ Céu estrelado ativado.' : '🌑 Céu estrelado desativado (fundo limpo).', 'sky');
@@ -4358,11 +4641,21 @@
        14. NAVEGAÇÃO, HUD E INICIALIZAÇÃO
        ========================================================================= */
     function switchTab(tabName) {
+      closeInspectorMobile();
+      closeMobileMoreSheet();
       document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
-      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const targetSec = document.getElementById(`tab-${tabName}`);
+      if (targetSec) targetSec.classList.remove('hidden');
       document.querySelectorAll('.tab-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.tab === tabName);
       });
+      document.querySelectorAll('.mobile-nav-item').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+      const moreBtn = document.getElementById('mobile-more-nav-btn');
+      if (moreBtn) {
+        moreBtn.classList.toggle('active', tabName === 'shop' || tabName === 'config');
+      }
       if (tabName === 'tree') {
         renderTree();
         renderInspector();
@@ -4379,11 +4672,27 @@
       } else if (tabName === 'config') renderConfig();
     }
 
+    function updateMobileCheckinBadge() {
+      const badge = document.getElementById('mobile-checkin-badge');
+      if (!badge) return;
+      const pk = getPeriodKey('daily');
+      const dailyTasks = (state.tasks || []).filter(t => (t.period || 'daily') === 'daily');
+      const pending = dailyTasks.filter(t => !(t.logs && t.logs[pk] && t.logs[pk].status === 'done')).length;
+      if (pending > 0) {
+        badge.textContent = pending > 9 ? '9+' : String(pending);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
     function updateHud() {
       const g = getGlobalRankInfo();
       document.getElementById('hud-global-rank').textContent = g.letter;
       document.getElementById('hud-wallet').textContent = state.wallet;
-      document.getElementById('hud-weekly-losses').textContent = state.weeklyLosses;
+      const wl = document.getElementById('hud-weekly-losses');
+      if (wl) wl.textContent = state.weeklyLosses;
+      updateMobileCheckinBadge();
     }
 
     function refreshAll() {
@@ -4825,7 +5134,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '3.2.0';
+    const APP_VERSION = '3.3.0';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
     const GITHUB_REPO = 'AngeloGCC/Aegis';
@@ -4902,27 +5211,35 @@
     function updateCloudHud() {
       const dot = document.getElementById('hud-cloud-dot');
       const label = document.getElementById('hud-cloud-label');
-      if (!dot || !label) return;
+      const mDot = document.getElementById('mobile-cloud-dot');
+      const mSub = document.getElementById('mobile-more-account-sub');
+      let dotCls = 'w-2 h-2 rounded-full bg-slate-500';
       if (!cloudSession || !cloudSession.user) {
-        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
-        label.textContent = '☁️ Entrar';
+        if (label) label.textContent = '☁️ Entrar';
+        if (mSub) mSub.textContent = 'Entrar ou criar conta na nuvem';
       } else {
         const name = getCloudDisplayName();
         const shortName = name.length > 12 ? name.slice(0, 12) + '…' : name;
         if (!navigator.onLine || cloudSyncStatus === 'offline') {
-          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-          label.textContent = `📴 ${shortName}`;
+          dotCls = 'w-2 h-2 rounded-full bg-amber-400';
+          if (label) label.textContent = `📴 ${shortName}`;
+          if (mSub) mSub.textContent = `${name} • Offline`;
         } else if (cloudSyncStatus === 'syncing') {
-          dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
-          label.textContent = '⏳ Sinc...';
+          dotCls = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
+          if (label) label.textContent = '⏳ Sinc...';
+          if (mSub) mSub.textContent = `${name} • Sincronizando...`;
         } else if (cloudSyncStatus === 'error') {
-          dot.className = 'w-2 h-2 rounded-full bg-rose-400';
-          label.textContent = `⚠️ ${shortName}`;
+          dotCls = 'w-2 h-2 rounded-full bg-rose-400';
+          if (label) label.textContent = `⚠️ ${shortName}`;
+          if (mSub) mSub.textContent = `${name} • Erro ao sincronizar`;
         } else {
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-          label.textContent = `☁️ ${shortName}`;
+          dotCls = 'w-2 h-2 rounded-full bg-emerald-400';
+          if (label) label.textContent = `☁️ ${shortName}`;
+          if (mSub) mSub.textContent = `${name} • Sincronizado`;
         }
       }
+      if (dot) dot.className = dotCls;
+      if (mDot) mDot.className = dotCls;
       renderConfigCloudPanel();
       const guestBanner = document.getElementById('ranking-guest-banner');
       if (guestBanner) {
@@ -5678,6 +5995,13 @@
         showUpdateBanner(best);
         if (cfgStatus) cfgStatus.textContent = `🚀 Nova versão v${best.version} disponível! Clique em "Atualizar Agora" no topo.`;
         if (manual) showToast(`🚀 Nova versão v${best.version} disponível!`, 'gold');
+        try {
+          const notifiedVer = localStorage.getItem('aegis_notified_update_ver');
+          if (notifiedVer !== best.version && state?.settings?.notificationsEnabled !== false) {
+            localStorage.setItem('aegis_notified_update_ver', best.version);
+            showNativeNotification(`🚀 AEGIS v${best.version} disponível!`, best.notes || 'Abra o AEGIS e toque em Atualizar Agora.', 'config');
+          }
+        } catch (_) {}
       } else {
         if (cfgStatus) cfgStatus.textContent = `✅ Você já está na versão mais recente (v${APP_VERSION}).`;
         if (manual) showToast(`✅ Você já está usando a versão mais recente (v${APP_VERSION})!`, 'sky');
@@ -5745,6 +6069,210 @@
       if (btn) { btn.disabled = false; btn.textContent = '⬆️ Atualizar Agora'; }
     }
 
+    /* =========================================================================
+       17. WIDGETS NATIVOS ANDROID (COM NÓS ENFERRUJANDO) & NOTIFICAÇÕES PC/MOBILE
+       ========================================================================= */
+    const NOTIF_LOG_KEY = 'aegis_notif_log_v1';
+    let desktopNotifTimer = null;
+
+    function getRustingNodesList() {
+      const today = todayISO();
+      const out = [];
+      (state.trunks || []).forEach(trunk => {
+        getAllNodesOfTrunk(trunk).forEach(node => {
+          if (!node.lastLogDate) return;
+          const days = daysBetweenISO(node.lastLogDate, today);
+          const rankIdx = Math.max(0, Number(node.rankIndex) || 0);
+          // Mostra nós já enferrujados (>30d) ou começando a enferrujar (>=14d, ou >=7d se Rank E+)
+          if (days > 30 || days >= 14 || (rankIdx >= 1 && days >= 7)) {
+            out.push({
+              name: node.name,
+              icon: getNodeIcon(node, trunk),
+              trunk: trunk.name,
+              days,
+              rusted: days > 30
+            });
+          }
+        });
+      });
+      out.sort((a, b) => b.days - a.days);
+      return out;
+    }
+
+    function buildWidgetSnapshot() {
+      const g = getGlobalRankInfo();
+      const stats = computeLeaderboardStats();
+      const pk = getPeriodKey('daily');
+      const dailyTasks = (state.tasks || []).filter(t => (t.period || 'daily') === 'daily');
+      const doneCount = dailyTasks.filter(t => t.logs && t.logs[pk] && t.logs[pk].status === 'done').length;
+      const pendingTasks = dailyTasks
+        .filter(t => !(t.logs && t.logs[pk] && t.logs[pk].status === 'done'))
+        .slice(0, 4)
+        .map(t => ({
+          title: t.title,
+          target: `${t.targetValue} ${t.unit}`,
+          grade: RANKS[t.grade || 0] || 'F'
+        }));
+      const rustingNodes = getRustingNodesList().slice(0, 4).map(r => ({
+        name: r.name,
+        icon: r.icon,
+        days: r.days,
+        rusted: r.rusted
+      }));
+      return {
+        globalRank: g.letter || 'F',
+        wallet: Number(state.wallet) || 0,
+        almaRank: stats.alma_rank || 'F',
+        menteRank: stats.mente_rank || 'F',
+        corpoRank: stats.corpo_rank || 'F',
+        checkinDone: doneCount,
+        checkinTotal: dailyTasks.length,
+        pendingTasks,
+        rustingNodes,
+        updatedDate: todayISO()
+      };
+    }
+
+    function syncAndroidWidgets() {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.updateWidgets === 'function') {
+          window.AndroidBridge.updateWidgets(JSON.stringify(buildWidgetSnapshot()));
+        }
+      } catch (_) {}
+    }
+
+    function showNativeNotification(title, body, targetTab = 'tree') {
+      if (window.AndroidBridge && typeof window.AndroidBridge.showNotification === 'function') {
+        window.AndroidBridge.showNotification(title, body, targetTab);
+        return true;
+      }
+      if (window.aegisNative && typeof window.aegisNative.notify === 'function') {
+        window.aegisNative.notify(title, body, targetTab);
+        return true;
+      }
+      if (typeof Notification !== 'undefined') {
+        if (Notification.permission === 'granted') {
+          const n = new Notification(title, { body });
+          n.onclick = () => { window.focus(); switchTab(targetTab); };
+          return true;
+        } else if (Notification.permission !== 'denied') {
+          Notification.requestPermission().then(p => {
+            if (p === 'granted') {
+              const n = new Notification(title, { body });
+              n.onclick = () => { window.focus(); switchTab(targetTab); };
+            }
+          });
+        }
+      }
+      return false;
+    }
+
+    function getNotifLog() {
+      try { return JSON.parse(localStorage.getItem(NOTIF_LOG_KEY) || '{}'); } catch (_) { return {}; }
+    }
+    function markNotifSent(key, stamp) {
+      try {
+        const log = getNotifLog();
+        log[key] = stamp;
+        localStorage.setItem(NOTIF_LOG_KEY, JSON.stringify(log));
+      } catch (_) {}
+    }
+
+    function checkDesktopNotificationsTick() {
+      if (!state || !state.settings || state.settings.notificationsEnabled === false) return;
+      const now = new Date();
+      const today = todayISO();
+      const [remH, remM] = String(state.settings.reminderTime || '20:00').split(':').map(n => parseInt(n, 10) || 0);
+      const curMin = now.getHours() * 60 + now.getMinutes();
+      const targetMin = remH * 60 + remM;
+      const log = getNotifLog();
+
+      // 1. Lembrete diário de Check-in (apenas se houver tarefas pendentes!)
+      if (curMin >= targetMin && log.dailyCheckin !== today) {
+        const snap = buildWidgetSnapshot();
+        const pending = snap.checkinTotal - snap.checkinDone;
+        if (pending > 0) {
+          showNativeNotification(
+            '✅ AEGIS — Check-in Pendente',
+            `Você ainda tem ${pending} tarefa(s) diária(s) pendente(s) hoje!`,
+            'checkin'
+          );
+          markNotifSent('dailyCheckin', today);
+        }
+      }
+
+      // 2. Alerta de nós enferrujando (máx 1x/dia)
+      if (curMin >= Math.min(targetMin, 18 * 60) && log.rustAlert !== today) {
+        const rusting = getRustingNodesList();
+        if (rusting.length > 0) {
+          const top = rusting[0];
+          const extra = rusting.length > 1 ? ` (+${rusting.length - 1})` : '';
+          showNativeNotification(
+            '⚠️ AEGIS — Nó Enferrujando!',
+            `${top.icon} ${top.name} está há ${top.days} dias sem registro${extra}.`,
+            'tree'
+          );
+          markNotifSent('rustAlert', today);
+        }
+      }
+
+      // 3. Julgamento de Domingo (domingo às 19:00)
+      if (now.getDay() === 0 && curMin >= 19 * 60 && log.sundayJudge !== today) {
+        showNativeNotification(
+          '⚖️ AEGIS — Julgamento de Domingo',
+          'Hora do fechamento semanal e auditoria da sua disciplina.',
+          'sunday'
+        );
+        markNotifSent('sundayJudge', today);
+      }
+    }
+
+    function syncNotificationSchedule() {
+      const enabled = state?.settings?.notificationsEnabled !== false;
+      const [h, m] = String(state?.settings?.reminderTime || '20:00').split(':').map(n => parseInt(n, 10) || 0);
+      if (window.AndroidBridge && typeof window.AndroidBridge.scheduleNotifications === 'function') {
+        try { window.AndroidBridge.scheduleNotifications(enabled, h, m); } catch (_) {}
+      }
+      if (desktopNotifTimer) clearInterval(desktopNotifTimer);
+      if (enabled && !window.AndroidBridge) {
+        desktopNotifTimer = setInterval(checkDesktopNotificationsTick, 60000);
+        setTimeout(checkDesktopNotificationsTick, 5000);
+      }
+    }
+
+    function toggleNotificationsEnabled(val) {
+      state.settings.notificationsEnabled = !!val;
+      saveState();
+      syncNotificationSchedule();
+      showToast(val ? '🔔 Notificações ativadas!' : '🔕 Notificações desativadas.', 'sky');
+    }
+
+    function updateReminderTime(val) {
+      state.settings.reminderTime = val || '20:00';
+      saveState();
+      syncNotificationSchedule();
+      showToast(`⏰ Lembrete diário ajustado para ${state.settings.reminderTime}.`, 'sky');
+    }
+
+    function testNativeNotification() {
+      const snap = buildWidgetSnapshot();
+      const rustMsg = snap.rustingNodes.length
+        ? ` ⚠️ ${snap.rustingNodes[0].name} há ${snap.rustingNodes[0].days}d sem registro.`
+        : ' Nenhum nó enferrujando!';
+      showNativeNotification(
+        '🛡️ AEGIS — Notificações Ativas!',
+        `Rank Global ${snap.globalRank} • Check-in hoje: ${snap.checkinDone}/${snap.checkinTotal}.${rustMsg}`,
+        'checkin'
+      );
+      showToast('🔔 Notificação de teste enviada!', 'gold');
+    }
+
+    window.openTabFromAndroid = function (tabName) {
+      if (tabName && ['tree', 'checkin', 'sunday', 'shop', 'ranking', 'config'].includes(tabName)) {
+        switchTab(tabName);
+      }
+    };
+
     async function initCloudAndUpdates() {
       nativePlatformInfo = detectNativePlatformSync();
       if (window.aegisNative && typeof window.aegisNative.getInfo === 'function') {
@@ -5753,9 +6281,16 @@
           if (info) nativePlatformInfo = { ...nativePlatformInfo, ...info };
         } catch (_) {}
       }
+      if (window.aegisNative && typeof window.aegisNative.onNotificationClick === 'function') {
+        window.aegisNative.onNotificationClick(tab => {
+          if (tab) switchTab(tab);
+        });
+      }
 
       loadCloudLocal();
       updateCloudHud();
+      syncAndroidWidgets();
+      syncNotificationSchedule();
 
       window.addEventListener('online', () => {
         if (cloudSession && cloudSession.user) cloudPullAndSync('auto');

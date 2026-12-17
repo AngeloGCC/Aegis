@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, protocol, net, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, protocol, net, shell, ipcMain, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -38,7 +38,7 @@ function downloadFileWithProgress(urlStr, destPath, onProgress, redirectsLeft = 
     if (!urlStr || !urlStr.startsWith('https://')) {
       return reject(new Error('URL de atualização inválida (precisa ser HTTPS).'));
     }
-    const req = https.get(urlStr, { headers: { 'User-Agent': 'AEGIS-Updater/3.2.0' } }, (res) => {
+    const req = https.get(urlStr, { headers: { 'User-Agent': 'AEGIS-Updater/3.3.0' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         if (redirectsLeft <= 0) return reject(new Error('Muitos redirecionamentos no download.'));
@@ -103,6 +103,31 @@ function registerIpcHandlers() {
       return shell.openExternal(url);
     }
     return false;
+  });
+
+  ipcMain.handle('aegis:notify', (_ev, { title, body, targetTab }) => {
+    try {
+      if (!Notification.isSupported()) return false;
+      const n = new Notification({
+        title: String(title || 'AEGIS'),
+        body: String(body || ''),
+        icon: path.join(__dirname, 'build', 'icon.png'),
+      });
+      n.on('click', () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          if (mainWindow.isMinimized()) mainWindow.restore();
+          mainWindow.show();
+          mainWindow.focus();
+          if (targetTab) {
+            mainWindow.webContents.send('aegis:notification-click', String(targetTab));
+          }
+        }
+      });
+      n.show();
+      return true;
+    } catch (_) {
+      return false;
+    }
   });
 
   ipcMain.handle('aegis:install-update', async (_ev, { url, version }) => {

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_status_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:background="@drawable/widget_bg">
+
+    <!-- Topo: Marca + Rank Global + Carteira -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="🛡️ AEGIS"
+            android:textColor="#E0F2FE"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/ws_global_rank"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="RANK F"
+            android:textColor="#FCD34D"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp" />
+
+        <TextView
+            android:id="@+id/ws_wallet"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🪙 0"
+            android:textColor="#6EE7B7"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Pilares (Alma / Mente / Corpo) + Check-in Hoje -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp">
+
+        <TextView
+            android:id="@+id/ws_alma"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:padding="6dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/widget_pill_bg"
+            android:text="✨ Alma F"
+            android:textColor="#FDE68A"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/ws_mente"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:padding="6dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/widget_pill_bg"
+            android:text="🧠 Mente F"
+            android:textColor="#7DD3FC"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/ws_corpo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:padding="6dp"
+            android:background="@drawable/widget_pill_bg"
+            android:text="⚔️ Corpo F"
+            android:textColor="#6EE7B7"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Check-in resumo -->
+    <TextView
+        android:id="@+id/ws_checkin_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:text="✅ Check-in hoje: 0/0"
+        android:textColor="#CBD5E1"
+        android:textSize="11sp" />
+
+    <!-- Alerta de Nós Enferrujando -->
+    <TextView
+        android:id="@+id/ws_rust_alert"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:padding="7dp"
+        android:background="@drawable/widget_rust_bg"
+        android:text="✨ Tudo em dia — nenhum nó enferrujando"
+        android:textColor="#FDBA74"
+        android:textSize="11sp"
+        android:maxLines="2"
+        android:ellipsize="end" />
+</LinearLayout>
