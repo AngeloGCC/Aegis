@@ -403,9 +403,9 @@
           </g>
         </svg>
 
-        <!-- Legenda / Resumo de Pontos de Maestria -->
+        <!-- Legenda / Resumo dos Pilares -->
         <div id="tree-legend" class="absolute top-3 left-3 holo-panel rounded-xl px-3 py-2 text-xs z-10 max-w-xs hidden sm:block">
-          <div class="text-[11px] uppercase tracking-wider text-sky-400 font-semibold mb-1">Pontos de Maestria (PM)</div>
+          <div class="text-[11px] uppercase tracking-wider text-sky-400 font-semibold mb-1">Pilares (Rank &amp; XP)</div>
           <div id="legend-trunks" class="flex flex-wrap gap-x-3 gap-y-1 text-slate-200"></div>
         </div>
 
@@ -1025,7 +1025,7 @@
 
     function createEmptyState() {
       return {
-        settings: { weakestLinkLock: true, weightedHierarchy: true },
+        settings: { weakestLinkLock: true, weightedHierarchy: true, showStarfield: false },
         wallet: 0,
         weeklyLosses: 0,
         dailyDamageDate: todayISO(),
@@ -1107,7 +1107,7 @@
       corpo.children = [rVigor, rRegime];
 
       return {
-        settings: { weakestLinkLock: true, weightedHierarchy: true },
+        settings: { weakestLinkLock: true, weightedHierarchy: true, showStarfield: false },
         wallet: 0,
         weeklyLosses: 0,
         dailyDamageDate: todayISO(),
@@ -1160,6 +1160,13 @@
             node.children = Array.isArray(node.children) ? node.children : [];
             node.xp = Math.max(0, Number(node.xp) || 0);
             node.rankIndex = Math.max(0, Math.min(6, Number(node.rankIndex) || 0));
+            // Migração suave de versões anteriores: preserva evolução de nós folha já conquistados
+            if (node.rankIndex === 0 && Number(node.level) > 0 && node.children.length === 0) {
+              node.rankIndex = Math.min(5, Number(node.level) || 0);
+            }
+            if (!Array.isArray(node.milestones)) {
+              node.milestones = Array.isArray(node.criteria) ? [...node.criteria, ''].slice(0, 6) : ['', '', '', '', '', ''];
+            }
             if (isTopBranch) {
               node.kind = 'branch';
               normalizeSubtree(node.children, false);
@@ -1244,9 +1251,9 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           state = JSON.parse(raw);
-          if (!state.settings) state.settings = { weakestLinkLock: true, weightedHierarchy: true, showStarfield: true };
+          if (!state.settings) state.settings = { weakestLinkLock: true, weightedHierarchy: true, showStarfield: false };
           if (typeof state.settings.weightedHierarchy === 'undefined') state.settings.weightedHierarchy = true;
-          if (typeof state.settings.showStarfield === 'undefined') state.settings.showStarfield = true;
+          if (typeof state.settings.showStarfield === 'undefined') state.settings.showStarfield = false;
           if (!state.frozenDays) state.frozenDays = {};
           if (!state.rewardHistory) state.rewardHistory = [];
           if (!state.sundayHistory) state.sundayHistory = [];
@@ -1267,40 +1274,57 @@
     }
 
     /* =========================================================================
-       4. CÁLCULOS DE RANK GENERALIZADO (v3.0), PORTÕES DE ASCENSÃO E FERRUGEM
+       4. SISTEMA UNIFICADO DE RANKS (v3.1 — F→S, ASCENSÃO E RECÁLCULO EM CASCATA)
        ========================================================================= */
     function getTrunkXpTarget(trunk) {
-      const idx = Math.max(0, Math.min(6, Number(trunk.rankIndex) || 0));
-      const base = ABSOLUTE_RANK_XP[idx];
-      return base * Math.max(1, Number(trunk.weight) || 1);
+      const eff = getTrunkEffectiveRank(trunk);
+      const idx = Math.max(0, Math.min(6, eff.index));
+      return ABSOLUTE_RANK_XP[idx] * Math.max(1, Number(trunk.weight) || 1);
     }
 
+    // Meta fixa e igual para todos os jogadores (escala absoluta F→S)
     function getNodeXpTarget(node) {
       const idx = Math.max(0, Math.min(6, Number(node && node.rankIndex) || 0));
       return ABSOLUTE_RANK_XP[idx];
     }
 
+    function getNodeDirectChildren(node, trunk) {
+      if (!node) return [];
+      if (node.kind === 'activity') {
+        const info = trunk && findSubbranchOfActivity(trunk, node.id);
+        if (!info || !info.subbranch) return [];
+        return (info.subbranch.children || []).filter(c => c.kind === 'activity' && c.parentActivityId === node.id);
+      }
+      // Para Ramos e Sub-ramos: inclui todos os sub-ramos diretos E atividades raiz ligadas a este nó
+      return (node.children || []).filter(c => !(c.kind === 'activity' && c.parentActivityId));
+    }
+
+    function canAscendNode(node, trunk) {
+      if (!node || isNodeRusted(node)) return false;
+      const directChildren = getNodeDirectChildren(node, trunk);
+      if (directChildren.length > 0) return false; // Nós pais recalculam automaticamente pelos filhos
+      const idx = Math.max(0, Math.min(6, Number(node.rankIndex) || 0));
+      if (idx >= 6) return false;
+      return (Number(node.xp) || 0) >= getNodeXpTarget(node);
+    }
+
+    // Acumula XP no nó folha; quando atinge 100%, acende o botão de Ascensão (Opção 2)
     function addNodeXp(node, trunk, xpAmount) {
       if (!node || !xpAmount || xpAmount <= 0) return;
+      const wasReady = canAscendNode(node, trunk);
       node.xp = Math.max(0, Number(node.xp) || 0) + xpAmount;
       node.rankIndex = Math.max(0, Math.min(6, Number(node.rankIndex) || 0));
-      while (node.rankIndex < 6) {
-        const target = getNodeXpTarget(node);
-        if (node.xp >= target) {
-          node.xp -= target;
-          node.rankIndex += 1;
-          showToast(`🏅 ${node.name} alcançou o Rank ${RANKS[node.rankIndex]}!`, 'gold');
-        } else {
-          break;
-        }
+      const nowReady = canAscendNode(node, trunk);
+      if (!wasReady && nowReady) {
+        showToast(`✨ ${node.name} atingiu 100% de XP! Clique em "⬆️ Ascender para Rank ${RANKS[node.rankIndex + 1]}" na Árvore.`, 'gold');
       }
     }
 
-    // Regra v3.0 — Rank Generalizado:
+    // Regra v3.1 — Rank Generalizado em Cascata (Atividades → Sub-ramos → Ramos → Troncos → Global):
     // • Disparidade entre maior e menor filho <= 1 ranking: segue o MAIOR rank filho!
-    //   Ex.: Inteligência = A (5), Conhecimento = B (4) => Mente = A (5).
+    //   Ex.: [D, D, E] => D; [C, D, D] => C; Inteligência A + Conhecimento B => Mente A.
     // • Disparidade > 1 ranking: calcula-se a MÉDIA entre os filhos!
-    //   Ex.: Inteligência = A (5), Conhecimento = C (3) => Mente = B (4).
+    //   Ex.: [C, D, E] => (3+2+1)/3 = 2 (D); Inteligência A + Conhecimento C => Mente B.
     function computeGeneralizedRankFromChildren(childRanks, weights = null) {
       if (!childRanks || !childRanks.length) {
         return { index: 0, mode: 'base', disparity: 0, maxR: 0, minR: 0 };
@@ -1328,83 +1352,68 @@
     }
 
     function getNodeEffectiveRank(node, trunk) {
-      if (!node) return { index: 0, mode: 'base', disparity: 0, secretRank: 0 };
-      const own = Math.max(0, Math.min(6, Math.max(Number(node.rankIndex) || 0, Math.min(5, Number(node.level) || 0))));
-      const subNodes = (node.children || []).filter(c => c.kind !== 'activity');
-      if (subNodes.length > 0) {
-        const subInfos = subNodes.map(c => getNodeEffectiveRank(c, trunk));
-        const childRanks = subInfos.map(i => i.index);
-        const childSecret = subInfos.some(i => i.secretRank === 7) ? 7 : 0;
-        if (childRanks.some(r => r > 0)) {
-          const gen = computeGeneralizedRankFromChildren(childRanks);
-          return { ...gen, secretRank: node.secretRank === 7 ? 7 : childSecret };
-        }
-        return { index: own, mode: 'own', disparity: 0, secretRank: node.secretRank === 7 ? 7 : childSecret };
+      if (!node) return { index: 0, mode: 'base', disparity: 0, isDerived: false, childCount: 0, secretRank: 0 };
+      const own = Math.max(0, Math.min(6, Number(node.rankIndex) || 0));
+      const directChildren = getNodeDirectChildren(node, trunk);
+      if (directChildren.length > 0) {
+        const childInfos = directChildren.map(c => getNodeEffectiveRank(c, trunk));
+        const childRanks = childInfos.map(i => i.index);
+        const childSecret = childInfos.some(i => i.secretRank === 7) ? 7 : 0;
+        const gen = computeGeneralizedRankFromChildren(childRanks);
+        return {
+          ...gen,
+          isDerived: true,
+          childCount: directChildren.length,
+          secretRank: node.secretRank === 7 ? 7 : childSecret
+        };
       }
-      return { index: own, mode: 'own', disparity: 0, secretRank: node.secretRank === 7 ? 7 : 0 };
+      return { index: own, mode: 'own', disparity: 0, isDerived: false, childCount: 0, secretRank: node.secretRank === 7 ? 7 : 0 };
     }
 
     function getTrunkEffectiveRank(trunk) {
-      if (!trunk) return { index: 0, mode: 'direct', disparity: 0, secretRank: 0 };
+      if (!trunk) return { index: 0, mode: 'direct', disparity: 0, isDerived: false, secretRank: 0 };
       const directBranches = (trunk.children || []).filter(c => c.kind !== 'activity');
       if (directBranches.length > 0) {
         const bInfos = directBranches.map(b => getNodeEffectiveRank(b, trunk));
         const bRanks = bInfos.map(i => i.index);
         const anySecret = trunk.secretRank === 7 || bInfos.some(i => i.secretRank === 7) ? 7 : 0;
-        if (bRanks.some(r => r > 0)) {
+        if (bRanks.some(r => r > 0) || (Number(trunk.rankIndex) || 0) === 0) {
           const gen = computeGeneralizedRankFromChildren(bRanks);
-          return { ...gen, secretRank: anySecret, branchCount: directBranches.length };
+          return { ...gen, isDerived: true, secretRank: anySecret, branchCount: directBranches.length };
         }
-        return { index: Math.max(0, Math.min(6, Number(trunk.rankIndex) || 0)), mode: 'direct', disparity: 0, secretRank: anySecret, branchCount: directBranches.length };
+        return { index: Math.max(0, Math.min(6, Number(trunk.rankIndex) || 0)), mode: 'direct', disparity: 0, isDerived: false, secretRank: anySecret, branchCount: directBranches.length };
       }
-      return { index: Math.max(0, Math.min(6, Number(trunk.rankIndex) || 0)), mode: 'direct', disparity: 0, secretRank: trunk.secretRank === 7 ? 7 : 0, branchCount: 0 };
+      return { index: Math.max(0, Math.min(6, Number(trunk.rankIndex) || 0)), mode: 'direct', disparity: 0, isDerived: false, secretRank: trunk.secretRank === 7 ? 7 : 0, branchCount: 0 };
     }
 
     function describeGeneralizedRule(info) {
-      if (!info) return '';
+      if (!info || !info.isDerived) return '';
       if (info.mode === 'highest') {
         return info.disparity === 0
-          ? 'Regra Generalizada: filhos equilibrados no mesmo rank'
-          : 'Regra Generalizada: segue o maior rank filho (disparidade de 1 rank)';
+          ? 'Recálculo automático: todos os filhos no mesmo rank'
+          : 'Recálculo automático: segue o maior rank filho (disparidade de 1 rank)';
       }
       if (info.mode === 'average') {
-        return `Regra Generalizada: média dos filhos (disparidade de ${info.disparity} ranks)`;
+        return `Recálculo automático: média dos filhos (disparidade de ${info.disparity} ranks)`;
       }
       return '';
     }
 
-    function checkAscensionGate(trunk) {
-      const eff = getTrunkEffectiveRank(trunk);
-      const curIdx = Math.max(Number(trunk.rankIndex) || 0, eff.index);
-      if (curIdx >= 6) {
-        return { met: true, current: 0, needed: 0, label: 'Rank S Máximo' };
-      }
-      const gate = ASCENSION_GATES[curIdx] || ASCENSION_GATES[0];
-      const nodes = getAllNodesOfTrunk(trunk);
-      const current = nodes.filter(n => n.level >= gate.minLevel).length;
-      return {
-        met: current >= gate.needed,
-        current,
-        needed: gate.needed,
-        label: gate.label
-      };
-    }
-
     function canAscendTrunk(trunk) {
+      // Quando o tronco possui ramos, sua patente recalcula automaticamente em cascata pelos filhos
+      if ((trunk.children || []).length > 0) return false;
       if (trunk.rankIndex >= 6) return false;
-      const target = getTrunkXpTarget(trunk);
-      const gate = checkAscensionGate(trunk);
-      return trunk.xp >= target && gate.met;
+      return trunk.xp >= getTrunkXpTarget(trunk);
     }
 
     function isNodeRusted(node) {
-      if (!node || node.level < 1 || !node.lastLogDate) return false;
+      if (!node || (Number(node.rankIndex) || 0) < 1 || !node.lastLogDate) return false;
       return daysBetweenISO(node.lastLogDate, todayISO()) > 30;
     }
 
     function getGlobalRankInfo() {
       if (!state.trunks.length) {
-        return { index: 0, letter: 'F', avgPct: 0, lockedBy: null, hasSecret: false, mode: 'base', disparity: 0 };
+        return { index: 0, letter: 'F', avgPct: 0, lockedBy: null, hasSecret: false, mode: 'base', disparity: 0, isDerived: false };
       }
       let pctSum = 0;
       let totalWeight = 0;
@@ -1422,8 +1431,7 @@
         weights.push(w);
         totalWeight += w;
 
-        const target = getTrunkXpTarget(t);
-        const pct = effIdx >= 6 ? 100 : Math.min(100, (t.xp / Math.max(1, target)) * 100);
+        const pct = effIdx >= 6 ? 100 : Math.min(100, Math.round((effIdx / 6) * 100));
         pctSum += pct * w;
 
         if (effIdx < minRank) {
@@ -1449,7 +1457,8 @@
         lockedBy,
         hasSecret: allSecret,
         mode: gen.mode,
-        disparity: gen.disparity
+        disparity: gen.disparity,
+        isDerived: true
       };
     }
 
@@ -1638,10 +1647,13 @@
       if (!ringsEl || !linksEl || !coreEl || !nodesEl) return;
       initStarfield();
 
-      // Legenda de Pontos de Maestria
+      // Legenda dos Pilares (Rank & XP)
       if (legendEl) {
         legendEl.innerHTML = state.trunks.length
-          ? state.trunks.map(t => `<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${t.color}"></span><span>${escapeHtml(t.name)}: <strong class="font-mono-num text-sky-300">${t.masteryPoints}</strong></span></span>`).join('')
+          ? state.trunks.map(t => {
+              const eff = getTrunkEffectiveRank(t);
+              return `<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${t.color}"></span><span>${escapeHtml(t.name)}: <strong class="font-mono-num text-amber-300">${getDisplayRank(eff.index, eff.secretRank)}</strong> <span class="text-slate-400">(${t.xp} XP)</span></span></span>`;
+            }).join('')
           : '<span class="text-slate-400">Nenhum tronco ativo</span>';
       }
 
@@ -2225,26 +2237,17 @@
       const pCfg = isActivity ? (PERIOD_CONFIG[node.period] || PERIOD_CONFIG.daily) : null;
       const r = isActivity ? pCfg.hexRadius : (depth === 2 ? 29 : 25);
       const nodeEff = getNodeEffectiveRank(node, trunk);
-      const unlocked = node.level > 0 || nodeEff.index > 0;
+      const unlocked = nodeEff.index > 0 || (Number(node.xp) || 0) > 0;
       const hasSecret = nodeEff.secretRank === 7;
       const nodeRankLetter = getDisplayRank(nodeEff.index, nodeEff.secretRank);
+      const ascendReady = canAscendNode(node, trunk);
       const icon = getNodeIcon(node, trunk);
       const baseColor = isActivity ? pCfg.color : trunk.color;
       const nodeKey = `node:${trunk.id}:${node.id}`;
 
-      let dots = '';
-      const dotSize = 5;
-      const gap = 2.5;
-      const totalW = 5 * dotSize + 4 * gap;
-      const startX = -totalW / 2;
-      for (let i = 0; i < 5; i++) {
-        const filled = i < node.level;
-        dots += `<rect x="${(startX + i * (dotSize + gap)).toFixed(1)}" y="${r + 19}" width="${dotSize}" height="${dotSize}" rx="1"
-          fill="${filled ? (rusted && i === node.level - 1 ? '#f97316' : baseColor) : 'rgba(148,163,184,0.22)'}" />`;
-      }
-
       const labelText = node.name.length > 22 ? node.name.slice(0, 21) + '…' : node.name;
       const strokeColor = hasSecret ? '#fef08a' : (rusted ? '#f97316' : (unlocked || isActivity ? baseColor : 'rgba(148,163,184,0.45)'));
+      const badgeText = hasSecret ? getDisplayRank(0, 7) : (isActivity ? `${pCfg.short}·${nodeRankLetter}` : nodeRankLetter);
 
       return `
         <g class="node-group node-hazy ${hasSecret ? 'celestial-badge' : ''}" data-node-key="${nodeKey}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})" onclick="selectNode('${trunk.id}', '${node.id}')">
@@ -2255,15 +2258,15 @@
               class="${rusted ? 'rust-pulse' : ''}" />
             ${rusted ? `<line x1="${-r * 0.55}" y1="${r * 0.55}" x2="${r * 0.55}" y2="${-r * 0.55}" stroke="#f97316" stroke-width="2.2" />` : ''}
             <text x="0" y="${isActivity ? 1 : (depth === 2 ? 2 : 1)}" text-anchor="middle" font-size="${isActivity ? 13 : (depth === 2 ? 17 : 15)}">${escapeHtml(icon)}</text>
-            <text x="0" y="${isActivity ? 12 : (depth === 2 ? 16 : 13)}" text-anchor="middle" fill="${hasSecret ? '#fef08a' : (unlocked ? '#e0f2fe' : '#94a3b8')}" font-family="JetBrains Mono, monospace" font-size="${isActivity ? 8 : (depth === 2 ? 9.5 : 8.5)}" font-weight="700">
-              ${hasSecret ? getDisplayRank(0, 7) : (isActivity ? pCfg.short : `${nodeRankLetter}·N${node.level}`)}
+            <text x="0" y="${isActivity ? 12 : (depth === 2 ? 16 : 13)}" text-anchor="middle" fill="${hasSecret ? '#fef08a' : (unlocked ? '#fde68a' : '#94a3b8')}" font-family="JetBrains Mono, monospace" font-size="${isActivity ? 8 : (depth === 2 ? 9.5 : 8.5)}" font-weight="700">
+              ${badgeText}
             </text>
+            ${ascendReady ? `<polygon points="${hexPoints(8)}" transform="translate(${(r * 0.72).toFixed(1)},${(-r * 0.62).toFixed(1)})" fill="#f5b041" /><text x="${(r * 0.72).toFixed(1)}" y="${(-r * 0.62 + 3.5).toFixed(1)}" text-anchor="middle" fill="#020617" font-size="9" font-weight="900">↑</text>` : ''}
             <g class="node-label">
               <rect x="${-(Math.min(labelText.length * 3.4 + 10, 92))}" y="${r + 3}" width="${Math.min(labelText.length * 6.8 + 20, 184)}" height="14" rx="5" fill="rgba(2,6,23,0.88)" stroke="${strokeColor}" stroke-opacity="0.55" stroke-width="0.9" />
               <text x="0" y="${r + 13}" text-anchor="middle" fill="#f8fafc" font-size="${depth === 2 ? 10 : 9.5}" font-weight="600">
                 ${escapeHtml(labelText)}
               </text>
-              ${dots}
             </g>
           </g>
         </g>
@@ -2581,7 +2584,8 @@
         }
         getAllNodesOfTrunk(t).forEach(n => {
           if (normalizeSearchText(n.name).includes(q)) {
-            matches.push({ type: 'node', trunkId: t.id, nodeId: n.id, icon: getNodeIcon(n, t), label: `${n.name} — ${t.name} (N${n.level})`, color: t.color });
+            const nEff = getNodeEffectiveRank(n, t);
+            matches.push({ type: 'node', trunkId: t.id, nodeId: n.id, icon: getNodeIcon(n, t), label: `${n.name} — ${t.name} (Rank ${getDisplayRank(nEff.index, nEff.secretRank)})`, color: t.color });
           }
         });
       });
@@ -2712,7 +2716,7 @@
           <div class="holo-card rounded-xl p-4 text-center space-y-2">
             <div class="text-xs uppercase tracking-widest text-sky-400">Rank Global Atual</div>
             <div class="font-rpg text-5xl font-extrabold ${g.hasSecret ? 'text-yellow-200 celestial-badge' : 'text-amber-300'}">${g.letter}</div>
-            <div class="text-xs text-slate-400">Escala: F • E • D • C • B • A • S</div>
+            <div class="text-xs text-slate-400">Escala única: F • E • D • C • B • A • S</div>
             ${describeGeneralizedRule(g) ? `<div class="text-[11px] text-sky-300 bg-sky-500/10 border border-sky-400/25 rounded-lg px-2.5 py-1">${escapeHtml(describeGeneralizedRule(g))}</div>` : ''}
             ${g.lockedBy ? `<div class="text-xs text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5">🔒 Travado pelo elo mais fraco: <strong>${escapeHtml(g.lockedBy)}</strong></div>` : ''}
           </div>
@@ -2720,8 +2724,7 @@
             <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pilares Fixos (${state.trunks.length})</div>
             ${state.trunks.map(t => {
               const eff = getTrunkEffectiveRank(t);
-              const target = getTrunkXpTarget(t);
-              const pct = eff.index >= 6 ? 100 : Math.min(100, Math.round((t.xp / Math.max(1, target)) * 100));
+              const pct = eff.index >= 6 ? 100 : Math.round((eff.index / 6) * 100);
               const dispRank = getDisplayRank(eff.index, eff.secretRank);
               return `
                 <div onclick="selectTrunk('${t.id}')" class="holo-card rounded-xl p-3 cursor-pointer space-y-1.5">
@@ -2733,8 +2736,8 @@
                     <div class="h-full rounded-full" style="width:${pct}%; background:${t.color}"></div>
                   </div>
                   <div class="flex justify-between text-[11px] font-mono-num text-slate-400">
-                    <span>${eff.index >= 6 ? 'MÁXIMO' : `${t.xp} / ${target} XP`}</span>
-                    <span>${t.masteryPoints} PM</span>
+                    <span>${t.xp} XP acumulado</span>
+                    <span>${t.children.length} ramo(s)</span>
                   </div>
                 </div>
               `;
@@ -2748,20 +2751,17 @@
         const trunk = findTrunk(selectedRef.trunkId);
         if (!trunk) return selectCore();
         const eff = getTrunkEffectiveRank(trunk);
-        const target = getTrunkXpTarget(trunk);
-        const gate = checkAscensionGate(trunk);
-        const canAscend = canAscendTrunk(trunk);
-        const pct = eff.index >= 6 ? 100 : Math.min(100, Math.round((trunk.xp / Math.max(1, target)) * 100));
         const dispRank = getDisplayRank(eff.index, eff.secretRank);
         const daysIdle = trunk.lastActivityDate ? daysBetweenISO(trunk.lastActivityDate, todayISO()) : null;
         const ruleDesc = describeGeneralizedRule(eff);
+        const directBranches = (trunk.children || []).filter(c => c.kind !== 'activity');
 
         titleEl.textContent = `${trunk.icon} Tronco: ${trunk.name}`;
         bodyEl.innerHTML = `
           <div class="holo-card rounded-xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <div>
-                <div class="text-xs text-slate-400">Patente Generalizada do Tronco</div>
+                <div class="text-xs text-slate-400">Patente do Tronco</div>
                 <div class="font-rpg text-3xl font-bold ${eff.secretRank === 7 ? 'text-yellow-200 celestial-badge' : ''}" style="${eff.secretRank === 7 ? '' : `color:${trunk.color}`}">RANK ${dispRank}</div>
               </div>
               <div class="text-right">
@@ -2770,29 +2770,13 @@
               </div>
             </div>
             ${ruleDesc ? `<div class="text-[11px] text-sky-300 bg-sky-500/10 border border-sky-400/25 rounded-lg px-2.5 py-1.5">${escapeHtml(ruleDesc)}</div>` : ''}
-            <div>
-              <div class="flex justify-between text-xs font-mono-num mb-1">
-                <span class="text-slate-300">XP Absoluto</span>
-                <span style="color:${trunk.color}">${eff.index >= 6 ? 'RANK S (MÁX)' : `${trunk.xp} / ${target} XP`}</span>
-              </div>
-              <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
-                <div class="h-full rounded-full transition-all" style="width:${pct}%; background:${trunk.color}"></div>
-              </div>
-              <div class="text-[11px] text-slate-400 mt-1">
-                ${daysIdle === null ? 'Sem registros recentes.' : (daysIdle === 0 ? 'Consistência ativa hoje.' : `Última atividade há ${daysIdle} dia(s). Inatividade prolongada reduz o ranking.`)}
-              </div>
+            <div class="flex items-center justify-between text-xs font-mono-num text-slate-300 pt-1 border-t border-slate-800/70">
+              <span>XP Total no Pilar</span>
+              <span style="color:${trunk.color}" class="font-bold">${trunk.xp} XP</span>
             </div>
-            <div class="text-xs bg-slate-900/70 rounded-lg p-2.5 border border-slate-700/60 space-y-1">
-              <div class="text-slate-400">Portão de Ascensão (${RANKS[eff.index]} → ${RANKS[Math.min(6, eff.index + 1)]}):</div>
-              <div class="${gate.met ? 'text-emerald-300' : 'text-amber-300'} font-semibold">
-                ${gate.met ? '✅ Cumprido' : '🔒 Pendente'}: ${gate.label} (${gate.current}/${gate.needed})
-              </div>
+            <div class="text-[11px] text-slate-400">
+              ${daysIdle === null ? 'Sem registros recentes.' : (daysIdle === 0 ? 'Consistência ativa hoje.' : `Última atividade há ${daysIdle} dia(s). Inatividade prolongada reduz o ranking.`)}
             </div>
-            ${trunk.rankIndex < 6 ? `
-              <button onclick="ascendTrunk('${trunk.id}')" ${canAscend ? '' : 'disabled'} class="w-full btn-gold py-2 rounded-xl text-xs font-bold uppercase tracking-wider">
-                ${canAscend ? `⬆️ Ascender para Rank ${RANKS[trunk.rankIndex + 1]} (Zerar XP)` : (trunk.xp >= target ? 'Aguardando Portão de Ascensão' : 'Acumule XP e cumpra o Portão')}
-              </button>
-            ` : ''}
           </div>
 
           <div class="flex gap-2">
@@ -2800,13 +2784,13 @@
           </div>
 
           <div class="space-y-1.5">
-            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ramos Diretos (${trunk.children.length})</div>
-            ${trunk.children.length === 0 ? '<p class="text-xs text-slate-400">Nenhum ramo ainda. Clique em "+ Novo Ramo".</p>' : trunk.children.map(c => {
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ramos Diretos (${directBranches.length})</div>
+            ${directBranches.length === 0 ? '<p class="text-xs text-slate-400">Nenhum ramo ainda. Clique em "+ Novo Ramo".</p>' : directBranches.map(c => {
               const cEff = getNodeEffectiveRank(c, trunk);
               return `
                 <div onclick="selectNode('${trunk.id}', '${c.id}')" class="holo-card rounded-lg px-3 py-2 cursor-pointer flex items-center justify-between text-xs">
                   <span class="text-slate-100 font-medium">${escapeHtml(getNodeIcon(c, trunk))} ${escapeHtml(c.name)}</span>
-                  <span class="font-mono-num text-sky-300">Rank ${getDisplayRank(cEff.index, cEff.secretRank)} • N${c.level} • ${c.children.length} sub</span>
+                  <span class="font-mono-num text-amber-300 font-bold">Rank ${getDisplayRank(cEff.index, cEff.secretRank)}</span>
                 </div>
               `;
             }).join('')}
@@ -2823,10 +2807,6 @@
 
         const kind = getNodeKind(trunk, node.id);
         const rusted = isNodeRusted(node);
-        const nextLevel = node.level + 1;
-        const neededLogs = getNeededLogsForNode(node);
-        const canValidate = node.level < 5 && node.consistencyCount >= neededLogs && !rusted;
-        const nextReward = nextLevel * trunk.weight * 10;
         const nodeIcon = getNodeIcon(node, trunk);
         const pCfg = kind === 'activity' ? (PERIOD_CONFIG[node.period] || PERIOD_CONFIG.daily) : null;
         const syncedTask = kind === 'activity' ? state.tasks.find(t => t.id === node.taskId || t.nodeId === node.id) : null;
@@ -2842,8 +2822,20 @@
         const nodeEff = getNodeEffectiveRank(node, trunk);
         const nodeDispRank = getDisplayRank(nodeEff.index, nodeEff.secretRank);
         const nodeRuleDesc = describeGeneralizedRule(nodeEff);
+        const directChildren = getNodeDirectChildren(node, trunk);
+        const isLeaf = !nodeEff.isDerived;
+        const curRankIdx = Math.max(0, Math.min(6, Number(node.rankIndex) || 0));
+        const xpTarget = getNodeXpTarget(node);
+        const curXp = Math.max(0, Number(node.xp) || 0);
+        const xpPct = curRankIdx >= 6 ? 100 : Math.min(100, Math.round((curXp / Math.max(1, xpTarget)) * 100));
+        const readyToAscend = canAscendNode(node, trunk);
+        const nextRankLetter = RANKS[Math.min(6, curRankIdx + 1)];
+        const milestoneText = (node.milestones && node.milestones[curRankIdx]) || '';
+        const practicedToday = node.lastManualDate === todayISO();
+
         const pKey = syncedTask ? getPeriodKey(syncedTask.period) : todayISO();
         const taskLog = syncedTask && syncedTask.logs && syncedTask.logs[pKey];
+        const taskDecay = syncedTask ? getTaskDecayInfo(syncedTask) : null;
 
         titleEl.textContent = `${nodeIcon} ${node.name}`;
         bodyEl.innerHTML = `
@@ -2852,20 +2844,44 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs px-2 py-0.5 rounded-full border" style="color:${trunk.color}; border-color:${trunk.color}66; background:${trunk.color}18">${trunk.icon} ${escapeHtml(trunk.name)}</span>
                 <span class="text-[11px] px-2 py-0.5 rounded-full border ${pCfg ? pCfg.badge : 'bg-slate-800 text-slate-300 border-slate-700'}">${escapeHtml(kindLabel)}</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full ${nodeEff.secretRank === 7 ? 'bg-amber-400/20 border border-yellow-300/70 text-yellow-200 celestial-badge' : 'bg-slate-900 border border-sky-400/40 text-amber-300'} font-rpg font-bold">RANK ${nodeDispRank}</span>
               </div>
               <span class="font-mono-num text-xs text-slate-400">Unidade: <strong class="text-slate-200">${escapeHtml(node.unit)}</strong></span>
             </div>
-            ${nodeRuleDesc ? `<div class="text-[11px] text-sky-300 bg-sky-500/10 border border-sky-400/25 rounded-lg px-2.5 py-1">${escapeHtml(nodeRuleDesc)}</div>` : ''}
 
+            <!-- Rank Unificado (F a S) -->
+            <div class="flex items-center justify-between pt-0.5">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-400">${isLeaf ? 'Patente Atual' : 'Patente Calculada pelos Filhos'}</div>
+                <div class="font-rpg text-3xl font-extrabold ${nodeEff.secretRank === 7 ? 'text-yellow-200 celestial-badge' : 'text-amber-300'}">RANK ${nodeDispRank}</div>
+              </div>
+              <div class="flex gap-1">
+                ${RANKS.map((letter, idx) => `
+                  <span class="w-5 h-5 rounded text-[10px] font-rpg font-bold flex items-center justify-center border ${idx <= nodeEff.index ? 'border-amber-400/70 bg-amber-400/20 text-amber-200' : 'border-slate-700 bg-slate-900/70 text-slate-600'}">${letter}</span>
+                `).join('')}
+              </div>
+            </div>
+
+            ${nodeRuleDesc ? `<div class="text-[11px] text-sky-300 bg-sky-500/10 border border-sky-400/25 rounded-lg px-2.5 py-1.5">${escapeHtml(nodeRuleDesc)}</div>` : ''}
             ${parentActivityName ? `<div class="text-[11px] text-sky-300 bg-sky-500/10 border border-sky-400/25 rounded-lg px-2.5 py-1.5">🔗 Vinculada a: <strong>${escapeHtml(parentActivityName)}</strong></div>` : ''}
 
+            ${rusted ? `
+              <div class="bg-orange-500/15 border border-orange-400/50 rounded-xl p-3 space-y-2">
+                <div class="text-xs font-bold text-orange-300">⚠️ Rank Enferrujado (&gt;30 dias sem registro)</div>
+                <p class="text-[11px] text-orange-100/80">Revalide sua prática para remover a ferrugem (sem gerar pontos extras).</p>
+                <button onclick="revalidateRust('${trunk.id}', '${node.id}')" class="w-full py-1.5 rounded-lg bg-orange-500/30 hover:bg-orange-500/50 border border-orange-400 text-orange-100 text-xs font-semibold">
+                  🔧 Revalidar e Remover Ferrugem
+                </button>
+              </div>
+            ` : ''}
+
+            <!-- Ação direta de Check-in (quando é Atividade) -->
             ${kind === 'activity' && syncedTask ? `
               <div class="bg-slate-900/80 border border-sky-500/30 rounded-xl p-3 space-y-2">
                 <div class="flex items-center justify-between text-xs">
                   <span class="font-semibold text-sky-200">${pCfg.icon} Check-in (${pCfg.label})</span>
                   <span class="font-mono-num text-[11px] text-slate-400">Meta: <strong class="text-slate-100">${escapeHtml(syncedTask.targetValue)} ${escapeHtml(syncedTask.unit)}</strong> • Grau ${RANKS[syncedTask.grade]}</span>
                 </div>
+                ${taskDecay ? `<div class="text-[11px] ${taskDecay.diff > 0 ? 'text-emerald-300' : 'text-slate-400'}">Recompensa: <strong>+${taskDecay.walletPts} pts</strong> • <strong>+${taskDecay.xp} XP</strong> (${taskDecay.label})</div>` : ''}
                 ${taskLog && taskLog.status === 'done'
                   ? `<div class="text-xs font-bold text-emerald-300 bg-emerald-500/15 rounded-lg px-3 py-1.5 text-center">✅ Concluída neste período (${escapeHtml(taskLog.value || syncedTask.targetValue)} ${escapeHtml(syncedTask.unit)})</div>`
                   : `<div class="flex items-center gap-2">
@@ -2877,52 +2893,29 @@
               </div>
             ` : ''}
 
-            <div class="flex items-center justify-between">
-              <div class="font-rpg text-2xl font-bold text-slate-100">Nível ${node.level} <span class="text-sm text-slate-400">/ 5</span></div>
-              <div class="flex gap-1">
-                ${[1,2,3,4,5].map(i => `<span class="w-4 h-4 rounded-sm border ${i <= node.level ? '' : 'border-slate-600 bg-slate-900'}" style="${i <= node.level ? `background:${rusted && i === node.level ? '#f97316' : trunk.color}; border-color:${trunk.color}` : ''}"></span>`).join('')}
-              </div>
-            </div>
-
-            ${rusted ? `
-              <div class="bg-orange-500/15 border border-orange-400/50 rounded-xl p-3 space-y-2">
-                <div class="text-xs font-bold text-orange-300">⚠️ Nível Enferrujado (&gt;30 dias sem registro)</div>
-                <p class="text-[11px] text-orange-100/80">Revalide a Prova de Competência do Nível ${node.level} para remover a ferrugem (sem gerar novos pontos).</p>
-                <button onclick="revalidateRust('${trunk.id}', '${node.id}')" class="w-full py-1.5 rounded-lg bg-orange-500/30 hover:bg-orange-500/50 border border-orange-400 text-orange-100 text-xs font-semibold">
-                  🔧 Revalidar Prova (Remover Ferrugem)
-                </button>
-              </div>
-            ` : ''}
-
-            ${node.level < 5 ? `
-              <div class="space-y-1.5 pt-1">
-                <div class="flex items-center justify-between text-xs gap-2">
-                  <span class="text-slate-300 font-semibold">Chave 1: Lastro para N${nextLevel}</span>
-                  <div class="flex items-center gap-1.5">
-                    <span class="font-mono-num text-sky-300">${node.consistencyCount} / ${neededLogs}</span>
-                    <button onclick="adjustNodeThreshold('${trunk.id}', '${node.id}', -1)" title="Diminuir sessões necessárias" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center leading-none">−</button>
-                    <button onclick="adjustNodeThreshold('${trunk.id}', '${node.id}', 1)" title="Aumentar sessões necessárias" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center leading-none">+</button>
-                  </div>
+            <!-- Barra de XP Fixa + Botão de Ascensão com Marco (somente em nós folha) -->
+            ${isLeaf ? (curRankIdx < 6 ? `
+              <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between text-xs font-mono-num">
+                  <span class="text-slate-300 font-semibold">XP para Rank ${nextRankLetter}</span>
+                  <span class="text-sky-300 font-bold">${curXp} / ${xpTarget} XP (${xpPct}%)</span>
                 </div>
-                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                  <div class="h-full rounded-full bg-sky-400 transition-all" style="width:${Math.min(100, Math.round((node.consistencyCount / Math.max(1, neededLogs)) * 100))}%"></div>
+                <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full transition-all ${readyToAscend ? 'bg-amber-400' : 'bg-sky-400'}" style="width:${xpPct}%"></div>
                 </div>
-                <div class="flex items-center gap-1.5 mt-1">
-                  <input id="insp-sess-val" type="text" value="1" title="Quantidade executada (${escapeHtml(node.unit)})" class="w-16 rounded-xl bg-slate-950 border border-slate-700 py-1.5 px-2 text-xs text-slate-100 font-mono-num text-center" />
-                  <button onclick="logNodeSession('${trunk.id}', '${node.id}', document.getElementById('insp-sess-val').value)" class="flex-1 btn-holo py-2 rounded-xl text-xs font-semibold">
-                    + Registrar Sessão (+1 Lastro)
+                ${kind !== 'activity' ? `
+                  <button onclick="logNodeSession('${trunk.id}', '${node.id}')" ${practicedToday ? 'disabled' : ''} class="w-full btn-holo py-2 rounded-xl text-xs font-semibold">
+                    ${practicedToday ? '✅ Prática de hoje já registrada (+XP diário)' : `✅ Registrar Prática de Hoje (+${2 * trunk.weight} XP)`}
                   </button>
-                </div>
+                ` : ''}
+                ${milestoneText ? `<div class="text-[11px] text-amber-200/90 bg-slate-900/70 border border-amber-400/25 rounded-lg px-2.5 py-1.5">🎯 Marco para Rank ${nextRankLetter}: <em>${escapeHtml(milestoneText)}</em></div>` : ''}
+                ${readyToAscend ? `
+                  <button onclick="ascendNode('${trunk.id}', '${node.id}')" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider">
+                    ⬆️ Ascender para Rank ${nextRankLetter} (+${(curRankIdx + 1) * 15 * trunk.weight} pts)
+                  </button>
+                ` : ''}
               </div>
-
-              <div class="bg-slate-900/75 border border-slate-700/70 rounded-xl p-3 space-y-2">
-                <div class="text-xs font-semibold text-amber-300">Chave 2: Prova de Competência (N${nextLevel})</div>
-                <p class="text-xs text-slate-300">${escapeHtml((node.criteria && node.criteria[node.level]) || 'Defina uma meta objetiva ao editar este nó.')}</p>
-                <button onclick="validateNodeLevelUp('${trunk.id}', '${node.id}')" ${canValidate ? '' : 'disabled'} class="w-full btn-gold py-2 rounded-xl text-xs font-bold">
-                  🏆 Validar Prova N${nextLevel} (+${nextReward} pts / XP / PM)
-                </button>
-              </div>
-            ` : `<div class="text-xs text-emerald-300 font-semibold bg-emerald-500/10 border border-emerald-400/30 rounded-xl p-3 text-center">🏆 Maestria Máxima (Nível 5) Alcançada!</div>`}
+            ` : `<div class="text-xs text-amber-200 font-semibold bg-amber-500/10 border border-amber-400/35 rounded-xl p-3 text-center">👑 Patente Máxima (Rank S) Alcançada!</div>`) : ''}
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -2938,22 +2931,26 @@
                 : `<button onclick="openEditNodeModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Ramo</button>`)}
             ${kind === 'subbranch'
               ? `<button onclick="openEditNodeModal('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Sub-ramo</button>`
-              : (node.level >= 1 && !rusted ? `<button onclick="simulateRust('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-slate-800/70 hover:bg-orange-500/20 border border-slate-700 text-[11px] text-orange-300">🧪 Simular Ferrugem</button>` : '<div></div>')}
+              : '<div></div>'}
             <button onclick="confirmDeleteNode('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] text-rose-300">🗑️ Excluir</button>
           </div>
 
-          ${node.children && node.children.length ? `
+          ${directChildren.length ? `
             <div class="space-y-1.5">
               <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                ${kind === 'branch' ? `Sub-ramos (${node.children.length})` : `Filhos & Atividades (${node.children.length})`}
+                ${kind === 'branch' ? `Sub-ramos (${directChildren.length})` : `Atividades & Filhos (${directChildren.length})`}
               </div>
-              ${node.children.map(c => {
+              ${directChildren.map(c => {
                 const cCfg = c.kind === 'activity' ? PERIOD_CONFIG[c.period] : null;
                 const cEff = getNodeEffectiveRank(c, trunk);
+                const cReady = canAscendNode(c, trunk);
                 return `
                   <div onclick="selectNode('${trunk.id}', '${c.id}')" class="holo-card rounded-lg px-3 py-2 cursor-pointer flex items-center justify-between text-xs gap-2">
                     <span class="text-slate-100 truncate">${escapeHtml(getNodeIcon(c, trunk))} ${escapeHtml(c.name)}</span>
-                    <span class="font-mono-num shrink-0 ${cCfg ? 'text-[10px] px-1.5 py-0.5 rounded border ' + cCfg.badge : 'text-sky-300'}">${cCfg ? cCfg.label : `Rank ${getDisplayRank(cEff.index, cEff.secretRank)} · N${c.level}`}</span>
+                    <span class="font-mono-num shrink-0 flex items-center gap-1.5">
+                      ${cCfg ? `<span class="text-[10px] px-1.5 py-0.5 rounded border ${cCfg.badge}">${cCfg.label}</span>` : ''}
+                      <span class="font-bold ${cReady ? 'text-amber-300' : 'text-sky-300'}">Rank ${getDisplayRank(cEff.index, cEff.secretRank)}${cReady ? ' ↑' : ''}</span>
+                    </span>
                   </div>
                 `;
               }).join('')}
@@ -2961,17 +2958,6 @@
           ` : ''}
         `;
       }
-    }
-
-    function adjustNodeThreshold(trunkId, nodeId, delta) {
-      const trunk = findTrunk(trunkId);
-      const node = trunk && findNodeInList(trunk.children, nodeId);
-      if (!node || node.level >= 5) return;
-      const thresholds = getNodeThresholds(node);
-      thresholds[node.level] = Math.max(1, thresholds[node.level] + delta);
-      node.thresholds = thresholds;
-      saveState();
-      renderInspector();
     }
 
     function recordTrunkConsistency(trunk, node, executedVal, targetVal) {
@@ -2995,58 +2981,45 @@
     }
 
     /* =========================================================================
-       8. AÇÕES DE PROGRESSÃO (LASTRO, PROVA, FERRUGEM, ASCENSÃO)
+       8. AÇÕES DE PROGRESSÃO (REGISTRO DIÁRIO ANTI-FARM, ASCENSÃO & FERRUGEM)
        ========================================================================= */
-    function logNodeSession(trunkId, nodeId, rawAmount = '1') {
+    function logNodeSession(trunkId, nodeId) {
       const trunk = findTrunk(trunkId);
       const node = trunk && findNodeInList(trunk.children, nodeId);
       if (!node) return;
-      node.consistencyCount += 1;
+      const today = todayISO();
+      if (node.lastManualDate === today) {
+        return showToast('Você já registrou a prática de hoje neste nó.', 'warn');
+      }
+      node.lastManualDate = today;
       const sessXp = 2 * trunk.weight;
       trunk.xp += sessXp;
       addNodeXp(node, trunk, sessXp);
-      recordTrunkConsistency(trunk, node, rawAmount, node.targetValue || '1');
+      recordTrunkConsistency(trunk, node, '1', node.targetValue || '1');
       saveState();
       refreshAll();
-      showToast(`Sessão registrada em ${node.name} (${node.consistencyCount} registros, +${sessXp} XP).`, 'sky');
+      showToast(`✅ Prática registrada em ${node.name} (+${sessXp} XP).`, 'sky');
     }
 
-    function validateNodeLevelUp(trunkId, nodeId) {
+    function ascendNode(trunkId, nodeId) {
       const trunk = findTrunk(trunkId);
       const node = trunk && findNodeInList(trunk.children, nodeId);
-      if (!node || node.level >= 5) return;
-      const needed = getNeededLogsForNode(node);
-      if (node.consistencyCount < needed) return;
+      if (!trunk || !node || !canAscendNode(node, trunk)) return;
 
-      node.level += 1;
-      node.consistencyCount = 0;
+      const target = getNodeXpTarget(node);
+      node.xp = Math.max(0, (Number(node.xp) || 0) - target);
+      node.rankIndex = Math.min(6, (Number(node.rankIndex) || 0) + 1);
       node.lastLogDate = todayISO();
 
-      const reward = node.level * trunk.weight * 10;
-      state.wallet += reward;
-      trunk.masteryPoints += reward;
-      trunk.xp += reward;
-      addNodeXp(node, trunk, reward);
-      if (node.rankIndex < Math.min(5, node.level)) {
-        node.rankIndex = Math.min(5, node.level);
-      }
+      const bonusPts = node.rankIndex * 15 * trunk.weight;
+      state.wallet += bonusPts;
       trunk.lastActivityDate = todayISO();
       trunk.lastDecayCheckDate = todayISO();
 
+      const trunkEff = getTrunkEffectiveRank(trunk);
       saveState();
       refreshAll();
-      showToast(`🏆 ${node.name} subiu para Nível ${node.level} (Rank ${RANKS[getNodeEffectiveRank(node, trunk).index]})! +${reward} pts, XP e PM.`, 'gold');
-    }
-
-    function simulateRust(trunkId, nodeId) {
-      const trunk = findTrunk(trunkId);
-      const node = trunk && findNodeInList(trunk.children, nodeId);
-      if (!node || node.level < 1) return;
-      const oldDate = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000);
-      node.lastLogDate = oldDate.toISOString().slice(0, 10);
-      saveState();
-      refreshAll();
-      showToast(`Ferrugem simulada em ${node.name} (>30 dias inativo).`, 'warn');
+      showToast(`⬆️ ${node.name} ascendeu para RANK ${RANKS[node.rankIndex]}! (+${bonusPts} pts • ${trunk.name}: Rank ${RANKS[trunkEff.index]})`, 'gold');
     }
 
     function revalidateRust(trunkId, nodeId) {
@@ -3056,7 +3029,7 @@
       node.lastLogDate = todayISO();
       saveState();
       refreshAll();
-      showToast(`Prova revalidada! Ferrugem removida de ${node.name} (0 pts extras).`, 'sky');
+      showToast(`Prática revalidada! Ferrugem removida de ${node.name}.`, 'sky');
     }
 
     function ascendTrunk(trunkId) {
@@ -3238,13 +3211,11 @@
             addNodeXp(linkedNode, trunk, decay.xp);
           }
         }
-        // Também alimenta consistência e XP do sub-ramo pai se houver
+        // Atualiza data de atividade do sub-ramo pai (seu rank recalcula automaticamente pelas atividades filhas!)
         if (task.subbranchId && task.subbranchId !== task.nodeId) {
           const sb = findNodeInList(trunk.children, task.subbranchId);
           if (sb) {
-            sb.consistencyCount += 1;
             sb.lastLogDate = today;
-            addNodeXp(sb, trunk, decay.xp);
           }
         }
         recordTrunkConsistency(trunk, linkedNode, finalVal, task.targetValue);
@@ -3535,7 +3506,7 @@
             </div>
             <span class="font-mono-num text-xs text-sky-300">Peso Fixo ${t.weight}x</span>
           </div>
-          <div class="text-xs text-slate-400">Rank ${getDisplayRank(eff.index, eff.secretRank)} • ${getAllNodesOfTrunk(t).length} nós • ${t.masteryPoints} PM</div>
+          <div class="text-xs text-slate-400">Rank ${getDisplayRank(eff.index, eff.secretRank)} • ${getAllNodesOfTrunk(t).length} nós • ${t.xp} XP</div>
           <div class="text-[11px] text-slate-500 pt-0.5">🔒 Pilar imutável (edite ramos, sub-ramos e tarefas na Árvore)</div>
         </div>
       `;
@@ -3683,17 +3654,7 @@
             <label class="block text-xs text-slate-400 mb-1">Unidade 100% Mensurável</label>
             <input id="m-node-unit" value="sessões" placeholder="min, km, kg, terços, Sim/Não..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
           </div>
-          <div>
-            <label class="block text-xs text-sky-300 font-semibold mb-1">Sessões necessárias (Lastro) por Nível:</label>
-            <div class="grid grid-cols-5 gap-1.5">
-              ${LEVEL_THRESHOLDS.map((val, i) => `
-                <div>
-                  <label class="block text-[10px] text-slate-400 text-center mb-0.5">N${i + 1}</label>
-                  <input id="m-node-th-${i}" type="number" min="1" value="${val}" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-100 text-center font-mono-num" />
-                </div>
-              `).join('')}
-            </div>
-          </div>
+          <p class="text-[11px] text-slate-400">A curva de XP dos Ranks (F → S) é padronizada e igual para todos no Ranking Global.</p>
           <button onclick="saveNewNode('${trunkId}', '${parentNodeId || ''}', '${kind}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Adicionar à Árvore</button>
         </div>
       `);
@@ -3704,11 +3665,10 @@
       if (!name) return showToast('Digite o nome do nó.', 'warn');
       const icon = document.getElementById('m-node-icon').value.trim() || '✨';
       const unit = document.getElementById('m-node-unit').value.trim() || 'sessões';
-      const thresholds = [0,1,2,3,4].map(i => Math.max(1, parseInt(document.getElementById(`m-node-th-${i}`).value, 10) || LEVEL_THRESHOLDS[i]));
       const trunk = findTrunk(trunkId);
       if (!trunk) return;
       const actualKind = parentNodeId ? 'subbranch' : 'branch';
-      const newNode = makeNode(name, unit, null, [], icon, thresholds, actualKind);
+      const newNode = makeNode(name, unit, null, [], icon, null, actualKind);
       if (parentNodeId) {
         const parent = findNodeInList(trunk.children, parentNodeId);
         if (parent) parent.children.push(newNode);
@@ -3850,8 +3810,7 @@
       const act = info && info.subbranch.children.find(a => a.id === activityId);
       if (!trunk || !info || !act) return openEditNodeModal(trunkId, activityId);
 
-      const thresholds = getNodeThresholds(act);
-      const crits = act.criteria || ['', '', '', '', ''];
+      const milestones = Array.isArray(act.milestones) ? act.milestones : ['', '', '', '', '', ''];
       openModal(`Editar Atividade: ${act.name}`, `
         <div class="space-y-2.5 max-h-[75vh] overflow-y-auto pr-1">
           <div class="grid grid-cols-4 gap-2">
@@ -3904,20 +3863,9 @@
               <input id="act-unit" value="${escapeHtml(act.unit || 'sessões')}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
             </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-sky-300 mb-1">Sessões necessárias (Lastro) N1 a N5:</label>
-            <div class="grid grid-cols-5 gap-1.5">
-              ${thresholds.map((val, i) => `
-                <div>
-                  <label class="block text-[10px] text-slate-400 text-center mb-0.5">N${i + 1}</label>
-                  <input id="e-node-th-${i}" type="number" min="1" value="${val}" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-100 text-center font-mono-num" />
-                </div>
-              `).join('')}
-            </div>
-          </div>
-          <div class="text-xs font-semibold text-amber-300 pt-1">Critérios das Provas (N1 a N5):</div>
-          ${[0,1,2,3,4].map(i => `
-            <input id="e-crit-${i}" value="${escapeHtml(crits[i] || '')}" placeholder="Critério N${i + 1}" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-200" />
+          <div class="text-xs font-semibold text-amber-300 pt-1">Marcos de Ascensão (opcional — exibido ao bater 100% de XP):</div>
+          ${['E','D','C','B','A','S'].map((letter, i) => `
+            <input id="e-mile-${i}" value="${escapeHtml(milestones[i] || '')}" placeholder="Marco para Rank ${letter} (opcional)" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-200" />
           `).join('')}
           <button onclick="saveEditActivity('${trunkId}', '${act.id}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold mt-2">Salvar Alterações</button>
         </div>
@@ -3937,8 +3885,7 @@
       act.grade = parseInt(document.getElementById('act-grade').value, 10) || 0;
       act.targetValue = document.getElementById('act-target').value.trim() || '1';
       act.unit = document.getElementById('act-unit').value.trim() || 'sessões';
-      act.thresholds = [0,1,2,3,4].map(i => Math.max(1, parseInt(document.getElementById(`e-node-th-${i}`).value, 10) || LEVEL_THRESHOLDS[i]));
-      act.criteria = [0,1,2,3,4].map(i => document.getElementById(`e-crit-${i}`).value.trim());
+      act.milestones = [0,1,2,3,4,5].map(i => (document.getElementById(`e-mile-${i}`)?.value || '').trim());
 
       const synced = state.tasks.find(t => t.id === act.taskId || t.nodeId === act.id);
       if (synced) {
@@ -3959,8 +3906,7 @@
       const trunk = findTrunk(trunkId);
       const node = trunk && findNodeInList(trunk.children, nodeId);
       if (!node) return;
-      const crits = node.criteria || ['', '', '', '', ''];
-      const thresholds = getNodeThresholds(node);
+      const milestones = Array.isArray(node.milestones) ? node.milestones : ['', '', '', '', '', ''];
       const icon = getNodeIcon(node, trunk);
       openModal(`Editar: ${node.name}`, `
         <div class="space-y-2.5 max-h-[75vh] overflow-y-auto pr-1">
@@ -3982,20 +3928,9 @@
             <label class="block text-xs text-slate-400 mb-1">Unidade Mensurável</label>
             <input id="e-node-unit" value="${escapeHtml(node.unit)}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-sky-300 mb-1">Sessões necessárias (Lastro) para subir de nível:</label>
-            <div class="grid grid-cols-5 gap-1.5">
-              ${thresholds.map((val, i) => `
-                <div>
-                  <label class="block text-[10px] text-slate-400 text-center mb-0.5">N${i + 1}</label>
-                  <input id="e-node-th-${i}" type="number" min="1" value="${val}" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-100 text-center font-mono-num" />
-                </div>
-              `).join('')}
-            </div>
-          </div>
-          <div class="text-xs font-semibold text-amber-300 pt-1">Critérios das Provas de Competência (N1 a N5):</div>
-          ${[0,1,2,3,4].map(i => `
-            <input id="e-crit-${i}" value="${escapeHtml(crits[i] || '')}" placeholder="Critério N${i + 1}" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-200" />
+          <div class="text-xs font-semibold text-amber-300 pt-1">Marcos de Ascensão (opcional — para nós folha):</div>
+          ${['E','D','C','B','A','S'].map((letter, i) => `
+            <input id="e-mile-${i}" value="${escapeHtml(milestones[i] || '')}" placeholder="Marco para Rank ${letter} (opcional)" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-200" />
           `).join('')}
           <button onclick="saveEditNode('${trunkId}', '${nodeId}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold mt-2">Salvar Alterações</button>
         </div>
@@ -4009,8 +3944,7 @@
       node.name = document.getElementById('e-node-name').value.trim() || node.name;
       node.icon = document.getElementById('e-node-icon').value.trim() || getNodeIcon(node, trunk);
       node.unit = document.getElementById('e-node-unit').value.trim() || node.unit;
-      node.thresholds = [0,1,2,3,4].map(i => Math.max(1, parseInt(document.getElementById(`e-node-th-${i}`).value, 10) || LEVEL_THRESHOLDS[i]));
-      node.criteria = [0,1,2,3,4].map(i => document.getElementById(`e-crit-${i}`).value.trim());
+      node.milestones = [0,1,2,3,4,5].map(i => (document.getElementById(`e-mile-${i}`)?.value || '').trim());
       saveState();
       closeModal();
       refreshAll();
@@ -4282,8 +4216,8 @@
               <p class="text-[11px] text-sky-300/90 mt-1"><em>Intenção:</em> eliminar o autoengano e impedir que você "inflacione" seu progresso em dias de empolgação ou se subestime em dias difíceis.</p>
             </div>
             <div class="holo-card rounded-xl p-3">
-              <div class="font-semibold text-amber-200">⚖️ 2. Separação entre Manutenção e Evolução</div>
-              <p class="text-slate-300 mt-1">O app mantém contas distintas para a <strong>Carteira de Recompensas</strong> (sustenta a rotina diária), os <strong>Pontos de Maestria (PM)</strong> (placar histórico permanente) e o <strong>XP de Rank</strong> (mede o avanço real para níveis mais difíceis).</p>
+              <div class="font-semibold text-amber-200">⚖️ 2. Separação entre Carteira e Evolução</div>
+              <p class="text-slate-300 mt-1">O app usa apenas duas medidas simples: <strong>Pontos na Carteira</strong> (recompensas que sustentam sua rotina diária) e <strong>XP de Rank (F → S)</strong> (escala fixa e igual para todos no Ranking Global).</p>
               <p class="text-[11px] text-amber-300/90 mt-1"><em>Intenção:</em> permitir que hábitos já dominados continuem mantendo sua disciplina sem gerar a ilusão de que você está evoluindo para a maestria.</p>
             </div>
             <div class="holo-card rounded-xl p-3">
@@ -4344,27 +4278,17 @@
         body: `
           <p>Clicar no Escudo Central, em um Tronco ou em qualquer Nó abre o <strong>Painel Inspetor</strong> à direita. É ali que a árvore cresce e é auditada.</p>
           <div class="holo-card rounded-xl p-3 space-y-1.5">
-            <div class="font-semibold text-amber-300">🔑 Regra da Dupla Chave (Subir de N0 → N5)</div>
-            <p>Você não pode apenas "achar que melhorou" nem pagar pontos. O sistema exige <strong>duas chaves simultâneas</strong>:</p>
+            <div class="font-semibold text-amber-300">⬆️ Escala Única de Ranks (F → S) &amp; Ascensão com Marco</div>
+            <p class="text-slate-300">Cada atividade (ou sub-ramo folha) possui uma barra fixa de <strong>XP</strong> igual para todos os jogadores:</p>
             <ul class="list-disc pl-4 space-y-1 text-slate-300">
-              <li><strong>Chave 1 — Lastro de Constância:</strong> quantidade mínima de sessões/dias mensuráveis registrados no nó (você pode ajustar livremente pelos botões <code>− / +</code> ou em <em>✏️ Editar Nó</em>).</li>
-              <li><strong>Chave 2 — Prova de Competência:</strong> meta objetiva definida por você para aquele nível (ex.: <em>correr 5 km sem parar</em>, <em>cumprir 30 dias limpos</em>). Ao fechar o Lastro, o botão <strong>Validar Prova</strong> é liberado.</li>
+              <li>Ao cumprir suas atividades no <strong>Check-in</strong> (ou direto no Inspetor), o nó acumula XP até 100%.</li>
+              <li>Ao atingir 100%, acende o botão dourado <strong>⬆️ Ascender para o próximo Rank</strong> — confirmando o marco daquele degrau e liberando bônus de pontos na Carteira.</li>
+              <li><strong>Recálculo em Cascata:</strong> quando uma atividade sobe de Rank, o <strong>Sub-ramo</strong>, o <strong>Ramo</strong>, o <strong>Tronco</strong> e o <strong>Rank Global</strong> recalculam-se automaticamente!</li>
             </ul>
-            <p class="text-[11px] text-sky-300/90"><em>Intenção:</em> combater a sorte isolada (passar sem ter criado hábito) e a repetição vazia (acumular dias sem elevar o padrão).</p>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div class="holo-card rounded-xl p-2.5">
-              <strong class="text-emerald-300">🏆 Pontos de Conquista:</strong><br/>
-              Fórmula: <code>Nível × (10 × Peso)</code>. No padrão 4:2:1:<br/>
-              • Corpo (1x): +10 a +50<br/>
-              • Mente (2x): +20 a +100<br/>
-              • Alma (4x): +40 a +200<br/>
-              <span class="text-[11px] text-slate-400">Entra 100% na Carteira, PM e XP.</span>
-            </div>
-            <div class="holo-card rounded-xl p-2.5">
-              <strong class="text-orange-300">⚠️ Regra da Ferrugem (&gt;30 dias):</strong><br/>
-              Se um nó N1+ ficar mais de 30 dias sem registro, ele enferruja. Revalidar a Prova restaura o nível <strong>sem gerar novos pontos</strong> — impedindo "farmar" pontos deixando o hábito cair.
-            </div>
+          <div class="holo-card rounded-xl p-2.5">
+            <strong class="text-orange-300">⚠️ Regra da Ferrugem (&gt;30 dias):</strong><br/>
+            Se um nó Rank E+ ficar mais de 30 dias sem registro, ele enferruja até você revalidar a prática (sem gerar pontos extras).
           </div>
         `
       },
@@ -4672,7 +4596,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '3.0.0';
+    const APP_VERSION = '3.1.0';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
     const GITHUB_REPO = 'AngeloGCC/Aegis';
@@ -4863,7 +4787,7 @@
         if (t.fixedKey === 'alma') { almaXp = xp; almaRank = rank; }
         else if (t.fixedKey === 'mente') { menteXp = xp; menteRank = rank; }
         else if (t.fixedKey === 'corpo') { corpoXp = xp; corpoRank = rank; }
-        getAllNodesOfTrunk(t).forEach(n => { totalLevels += Math.max(0, Number(n.level) || 0); });
+        getAllNodesOfTrunk(t).forEach(n => { totalLevels += Math.max(0, getNodeEffectiveRank(n, t).index); });
       });
 
       const globalXp = almaXp + menteXp + corpoXp;
@@ -5404,7 +5328,7 @@
             </div>
             <div class="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-800/70">
               <span>✨ ${escapeHtml(row.alma_rank || 'F')} • 🧠 ${escapeHtml(row.mente_rank || 'F')} • ⚔️ ${escapeHtml(row.corpo_rank || 'F')}</span>
-              <span class="font-mono-num">Níveis: ${Number(row.total_levels || 0)}</span>
+              <span class="font-mono-num">Patentes: ${Number(row.total_levels || 0)}</span>
             </div>
           </div>
         `;
@@ -5427,7 +5351,7 @@
                   ${escapeHtml(row.display_name)}
                   ${isMe ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 text-[10px] font-bold">Você</span>' : ''}
                 </div>
-                <div class="text-[11px] text-slate-400">✨ ${escapeHtml(row.alma_rank || 'F')} • 🧠 ${escapeHtml(row.mente_rank || 'F')} • ⚔️ ${escapeHtml(row.corpo_rank || 'F')} • ${Number(row.total_levels || 0)} níveis</div>
+                <div class="text-[11px] text-slate-400">✨ ${escapeHtml(row.alma_rank || 'F')} • 🧠 ${escapeHtml(row.mente_rank || 'F')} • ⚔️ ${escapeHtml(row.corpo_rank || 'F')} • ${Number(row.total_levels || 0)} patentes</div>
               </div>
             </div>
             <div class="text-right shrink-0">
