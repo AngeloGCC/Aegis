@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="35%" r="72%">
+      <stop offset="0%" stop-color="#0f2544"/>
+      <stop offset="55%" stop-color="#061226"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </radialGradient>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="45%" stop-color="#f5b041"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="shieldInner" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#172d4d"/>
+      <stop offset="100%" stop-color="#040c1a"/>
+    </linearGradient>
+    <linearGradient id="cyanRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.9"/>
+      <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Rounded dark background tile -->
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="url(#bgGrad)" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="6"/>
+
+  <!-- Subtle radial aura -->
+  <circle cx="256" cy="256" r="205" fill="url(#coreGlow)" opacity="0.55"/>
+
+  <!-- Circular Skill Tree Rings -->
+  <circle cx="256" cy="256" r="186" fill="none" stroke="url(#cyanRing)" stroke-width="4" stroke-opacity="0.45" stroke-dasharray="18 10"/>
+  <circle cx="256" cy="256" r="144" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-opacity="0.3"/>
+
+  <!-- Skill Tree Spokes -->
+  <g stroke="#38bdf8" stroke-width="3" stroke-opacity="0.5">
+    <line x1="256" y1="70" x2="256" y2="128"/>
+    <line x1="256" y1="384" x2="256" y2="442"/>
+    <line x1="70" y1="256" x2="128" y2="256"/>
+    <line x1="384" y1="256" x2="442" y2="256"/>
+    <line x1="124" y1="124" x2="168" y2="168"/>
+    <line x1="388" y1="124" x2="344" y2="168"/>
+    <line x1="124" y1="388" x2="168" y2="344"/>
+    <line x1="388" y1="388" x2="344" y2="344"/>
+  </g>
+
+  <!-- Orbital Skill Nodes -->
+  <g>
+    <!-- Cardinal Gold Nodes -->
+    <circle cx="256" cy="70" r="14" fill="#f5b041" stroke="#fef08a" stroke-width="3"/>
+    <circle cx="256" cy="442" r="14" fill="#f5b041" stroke="#fef08a" stroke-width="3"/>
+    <circle cx="70" cy="256" r="14" fill="#38bdf8" stroke="#e0f2fe" stroke-width="3"/>
+    <circle cx="442" cy="256" r="14" fill="#38bdf8" stroke="#e0f2fe" stroke-width="3"/>
+    <!-- Diagonal Cyan Nodes -->
+    <circle cx="124" cy="124" r="11" fill="#38bdf8" stroke="#bae6fd" stroke-width="2.5"/>
+    <circle cx="388" cy="124" r="11" fill="#38bdf8" stroke="#bae6fd" stroke-width="2.5"/>
+    <circle cx="124" cy="388" r="11" fill="#38bdf8" stroke="#bae6fd" stroke-width="2.5"/>
+    <circle cx="388" cy="388" r="11" fill="#38bdf8" stroke="#bae6fd" stroke-width="2.5"/>
+  </g>
+
+  <!-- Central Heraldic Aegis Shield -->
+  <path d="M256 112 L366 154 L366 254 C366 326 318 378 256 404 C194 378 146 326 146 254 L146 154 Z"
+        fill="url(#shieldInner)" stroke="url(#shieldGrad)" stroke-width="14" stroke-linejoin="round"/>
+
+  <!-- Inner Shield Rim -->
+  <path d="M256 136 L346 170 L346 252 C346 310 307 354 256 377 C205 354 166 310 166 252 L166 170 Z"
+        fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Stylized 'A' Emblem inside Shield -->
+  <path d="M256 174 L310 322 L284 322 L272 288 L240 288 L228 322 L202 322 Z M256 218 L245 264 L267 264 Z"
+        fill="url(#shieldGrad)" fill-rule="evenodd"/>
+
+  <!-- Center Star / Core Gem -->
+  <circle cx="256" cy="252" r="9" fill="#e0f2fe" stroke="#38bdf8" stroke-width="3"/>
+</svg>

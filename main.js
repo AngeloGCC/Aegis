@@ -38,7 +38,7 @@ function downloadFileWithProgress(urlStr, destPath, onProgress, redirectsLeft = 
     if (!urlStr || !urlStr.startsWith('https://')) {
       return reject(new Error('URL de atualização inválida (precisa ser HTTPS).'));
     }
-    const req = https.get(urlStr, { headers: { 'User-Agent': 'AEGIS-Updater/2.2.0' } }, (res) => {
+    const req = https.get(urlStr, { headers: { 'User-Agent': 'AEGIS-Updater/3.0.0' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         if (redirectsLeft <= 0) return reject(new Error('Muitos redirecionamentos no download.'));
