@@ -36,4 +36,4 @@ execFileSync(makensis, ['-V3', scriptPath], {
   env: { ...process.env, NSISDIR: nsisDir },
   stdio: 'inherit',
 });
-console.log('[build-win-installer] Created dist/AEGIS-RPG-Setup.exe');
+console.log('[build-win-installer] Created dist/AEGIS-Setup.exe');

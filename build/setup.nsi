@@ -3,15 +3,15 @@ Unicode True
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 
-!define APP_NAME "AEGIS RPG"
-!define APP_EXE "AEGIS RPG.exe"
+!define APP_NAME "AEGIS"
+!define APP_EXE "AEGIS.exe"
 !define APP_VERSION "2.1.0"
 !define APP_VERSION_FULL "2.1.0.0"
-!define APP_PUBLISHER "AEGIS RPG"
+!define APP_PUBLISHER "AEGIS"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AEGIS-RPG"
 
 Name "${APP_NAME}"
-OutFile "../dist/AEGIS-RPG-Setup.exe"
+OutFile "../dist/AEGIS-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\${APP_NAME}"
 InstallDirRegKey HKCU "Software\${APP_NAME}" "InstallDir"
 RequestExecutionLevel user

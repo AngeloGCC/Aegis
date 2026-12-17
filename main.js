@@ -31,7 +31,7 @@ function createWindow() {
     height: 900,
     minWidth: 960,
     minHeight: 640,
-    title: 'AEGIS RPG — Árvore de Habilidades Circular',
+    title: 'AEGIS — Árvore de Habilidades Circular',
     icon: iconPath,
     backgroundColor: '#020617',
     autoHideMenuBar: true,
@@ -65,7 +65,7 @@ function createWindow() {
 function buildMenu() {
   const template = [
     {
-      label: 'AEGIS RPG',
+      label: 'AEGIS',
       submenu: [
         { role: 'reload', label: 'Recarregar' },
         { role: 'togglefullscreen', label: 'Tela Cheia' },

@@ -1,13 +1,13 @@
 {
   "name": "aegis-rpg",
-  "productName": "AEGIS RPG",
+  "productName": "AEGIS",
   "version": "2.1.0",
-  "description": "AEGIS RPG — Árvore de Habilidades Circular",
+  "description": "AEGIS — Árvore de Habilidades Circular",
   "main": "main.js",
-  "homepage": "https://aegis-rpg.local",
+  "homepage": "https://aegis.local",
   "author": {
-    "name": "AEGIS RPG",
-    "email": "aegis@aegis-rpg.local"
+    "name": "AEGIS",
+    "email": "aegis@aegis.local"
   },
   "license": "MIT",
   "scripts": {
@@ -19,8 +19,8 @@
   },
   "build": {
     "appId": "com.aegis.rpg",
-    "productName": "AEGIS RPG",
-    "artifactName": "AEGIS-RPG-${version}-${os}-${arch}.${ext}",
+    "productName": "AEGIS",
+    "artifactName": "AEGIS-${version}-${os}-${arch}.${ext}",
     "afterPack": "scripts/patch-win-exe.js",
     "directories": {
       "buildResources": "build",
@@ -48,7 +48,7 @@
       ],
       "desktop": {
         "entry": {
-          "Name": "AEGIS RPG",
+          "Name": "AEGIS",
           "Comment": "Árvore de Habilidades Circular",
           "Categories": "Game;RolePlaying;Utility;",
           "StartupWMClass": "aegis-rpg"

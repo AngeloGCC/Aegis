@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AEGIS RPG — Árvore de Habilidades Circular</title>
+  <title>AEGIS — Árvore de Habilidades Circular</title>
 
   <!-- Tailwind CSS (local offline) -->
   <script src="./assets/tailwindcss.js"></script>
@@ -299,7 +299,7 @@
           🛡️
         </div>
         <div>
-          <h1 class="font-rpg text-base sm:text-lg font-extrabold tracking-wider text-sky-100 leading-tight">AEGIS RPG</h1>
+          <h1 class="font-rpg text-base sm:text-lg font-extrabold tracking-wider text-sky-100 leading-tight">AEGIS</h1>
           <p class="text-[11px] text-sky-400/90 tracking-wide">Árvore de Habilidades Circular</p>
         </div>
       </div>
@@ -1256,19 +1256,7 @@
       const starColors = ['#ffffff', '#e0f2fe', '#bae6fd', '#fef3c7', '#c7d2fe', '#fde68a'];
       let markup = '';
 
-      // Nebulosas tênues distantes em diferentes regiões do céu
-      const nebulae = [
-        { x: -1100, y: -950, r: 520, color: 'rgba(56, 189, 248, 0.045)' },
-        { x: 1250, y: -780, r: 580, color: 'rgba(245, 176, 65, 0.04)' },
-        { x: 980, y: 1120, r: 540, color: 'rgba(129, 140, 248, 0.045)' },
-        { x: -1350, y: 980, r: 560, color: 'rgba(52, 211, 153, 0.038)' },
-        { x: 0, y: -1550, r: 620, color: 'rgba(250, 204, 21, 0.035)' }
-      ];
-      nebulae.forEach(n => {
-        markup += `<circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="${n.color}" />`;
-      });
-
-      // 16 constelações espalhadas por todo o céu (tanto perto dos setores quanto ao longe)
+      // 16 constelações espalhadas por todo o céu (sem manchas circulares sólidas)
       const constellations = [
         // Setor Norte (Alma)
         [[-220, -490], [-145, -565], [-55, -525], [25, -600], [115, -540], [195, -590]],
@@ -1306,15 +1294,15 @@
         });
       });
 
-      // ~760 estrelas espalhadas por todo o firmamento (-2800..2800 x -2300..2300)
-      for (let i = 0; i < 760; i++) {
-        const sx = ((rand() - 0.5) * 5600).toFixed(1);
-        const sy = ((rand() - 0.5) * 4600).toFixed(1);
+      // ~1150 estrelas pontuais espalhadas por todo o firmamento (-3000..3000 x -2500..2500)
+      for (let i = 0; i < 1150; i++) {
+        const sx = ((rand() - 0.5) * 6000).toFixed(1);
+        const sy = ((rand() - 0.5) * 5000).toFixed(1);
         const sizeRoll = rand();
-        const r = (sizeRoll > 0.94 ? (1.8 + rand() * 1.0) : (0.55 + rand() * 1.25)).toFixed(2);
+        const r = (sizeRoll > 0.95 ? (1.7 + rand() * 0.9) : (0.5 + rand() * 1.15)).toFixed(2);
         const color = starColors[Math.floor(rand() * starColors.length)];
-        const op = (0.28 + rand() * 0.7).toFixed(2);
-        if (i % 3 === 0) {
+        const op = (0.25 + rand() * 0.72).toFixed(2);
+        if (i % 4 === 0) {
           const dur = (2.4 + rand() * 4.8).toFixed(1);
           const delay = (rand() * 5).toFixed(1);
           markup += `<circle cx="${sx}" cy="${sy}" r="${r}" fill="${color}" opacity="${op}" class="star-twinkle" style="--twinkle-dur:${dur}s;--twinkle-delay:${delay}s" />`;
@@ -1581,14 +1569,50 @@
       const anchor = treeLayoutNodes.find(n => n.key === anchorKey);
       if (!anchor) return { links, nodes };
 
-      // Posicionar o Nó d'Água radialmente para fora (levemente deslocado se estiver na vertical pura para manter cima/baixo nítidos nos 120°)
-      let outAngle = Math.atan2(anchor.y, anchor.x);
-      if (Math.abs(Math.cos(outAngle)) < 0.28) {
-        outAngle += outAngle < 0 ? 0.38 : -0.38;
+      // Encontrar o maior vão angular livre ao redor do nó (longe do pai e dos filhos existentes!)
+      // Assim o Nó d'Água fica sempre numa posição lateral/anormal e NUNCA bloqueia a ida a um filho existente
+      const occupiedAngles = [];
+      const neighborKeys = [anchor.parentKey, ...(anchor.childKeys || [])].filter(Boolean);
+      neighborKeys.forEach(k => {
+        const nb = treeLayoutNodes.find(n => n.key === k);
+        if (nb) occupiedAngles.push(Math.atan2(nb.y - anchor.y, nb.x - anchor.x));
+      });
+      // Também considera nós próximos no mapa (< 220px) para evitar sobreposição visual
+      treeLayoutNodes.forEach(other => {
+        if (other.key === anchor.key || neighborKeys.includes(other.key)) return;
+        const d = Math.hypot(other.x - anchor.x, other.y - anchor.y);
+        if (d > 1 && d < 220) {
+          occupiedAngles.push(Math.atan2(other.y - anchor.y, other.x - anchor.x));
+        }
+      });
+
+      const angleDiff = (a, b) => {
+        let diff = Math.abs(a - b) % (Math.PI * 2);
+        return diff > Math.PI ? (Math.PI * 2 - diff) : diff;
+      };
+
+      const radialOut = Math.atan2(anchor.y, anchor.x);
+      let bestAngle = radialOut + Math.PI / 2;
+      let bestClearance = -1;
+      for (let i = 0; i < 36; i++) {
+        const cand = -Math.PI + (i * Math.PI * 2) / 36;
+        // Evita ficar na vertical pura para as 2 opções de 120° sempre terem cima/baixo nítidos
+        const verticalPenalty = Math.abs(Math.cos(cand)) < 0.25 ? 0.35 : 0;
+        const minGap = occupiedAngles.length
+          ? Math.min(...occupiedAngles.map(occ => angleDiff(cand, occ)))
+          : Math.PI;
+        // Leve preferência por ângulos laterais (mais "anormais" do que o eixo pai->filho)
+        const lateralBonus = Math.sin(angleDiff(cand, radialOut)) * 0.12;
+        const score = minGap + lateralBonus - verticalPenalty;
+        if (score > bestClearance) {
+          bestClearance = score;
+          bestAngle = cand;
+        }
       }
-      const dist = ghostMode === 'trunk' ? 96 : 86;
-      const gx = anchor.x + Math.cos(outAngle) * dist;
-      const gy = anchor.y + Math.sin(outAngle) * dist;
+
+      const dist = ghostMode === 'trunk' ? 104 : 94;
+      const gx = anchor.x + Math.cos(bestAngle) * dist;
+      const gy = anchor.y + Math.sin(bestAngle) * dist;
 
       const hubKey = 'ghost:hub';
       const hubFocused = selectedRef.type === 'ghost';
@@ -2027,7 +2051,13 @@
         const perp = Math.abs(vx * dy - vy * dx);
         const isDirectNeighbor = (cur.parentKey === candidate.key) || (cur.childKeys && cur.childKeys.includes(candidate.key));
         const isSameTrunk = cur.trunkId && candidate.trunkId && cur.trunkId === candidate.trunkId;
-        const relationFactor = isDirectNeighbor ? 0.65 : (isSameTrunk ? 0.92 : 1.0);
+        let relationFactor = isDirectNeighbor ? 0.58 : (isSameTrunk ? 0.92 : 1.0);
+        // Nós reais têm prioridade sobre o Nó d'Água não expandido (para não atrapalhar navegar aos filhos existentes!)
+        if (candidate.type === 'ghost' && cur.type !== 'ghost-choice') {
+          relationFactor = 1.25;
+        } else if (candidate.type === 'ghost-choice' && (cur.type === 'ghost' || cur.type === 'ghost-choice')) {
+          relationFactor = 0.5;
+        }
         const score = (dist + perp * 1.45) * relationFactor;
 
         if (score < bestScore) {

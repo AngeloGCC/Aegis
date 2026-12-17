@@ -43,11 +43,11 @@ exports.default = async function afterPack(context) {
     vi.setStringValues(
       { lang: 1033, codepage: 1200 },
       {
-        FileDescription: 'AEGIS RPG — Árvore de Habilidades Circular',
-        ProductName: 'AEGIS RPG',
-        CompanyName: 'AEGIS RPG',
+        FileDescription: 'AEGIS — Árvore de Habilidades Circular',
+        ProductName: 'AEGIS',
+        CompanyName: 'AEGIS',
         OriginalFilename: exeName,
-        InternalName: 'aegis-rpg',
+        InternalName: 'aegis',
       }
     );
     vi.outputToResourceEntries(res.entries);
