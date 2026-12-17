@@ -663,6 +663,15 @@
         <span><strong>Conta Invisível (Teste):</strong> esta conta não aparece nos rankings públicos — apenas administradores conseguem visualizá-la.</span>
       </div>
 
+      <!-- Aviso de Conta Oculta voluntariamente do Ranking -->
+      <div id="ranking-hidden-banner" class="hidden holo-card rounded-2xl px-4 py-3 border border-slate-600/60 bg-slate-800/50 text-xs text-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span>🙈</span>
+          <span><strong>Você está oculto do Ranking Global.</strong> Sua conta não aparece na classificação nem para você nem para outros jogadores.</span>
+        </div>
+        <button type="button" onclick="openAccountModal()" class="btn-holo px-3 py-1.5 rounded-xl text-[11px] font-semibold shrink-0">☁️ Reativar na Conta</button>
+      </div>
+
       <!-- Filtros por Pilar -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-1.5">
@@ -778,7 +787,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v3.4.1</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v3.4.2</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <button onclick="checkForUpdates(true)" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">🔄 Verificar Atualizações</button>
         </div>
@@ -3367,10 +3376,11 @@
                 ${taskLog && taskLog.status === 'done'
                   ? `<div class="space-y-2">
                       <div class="text-xs font-bold text-emerald-300 bg-emerald-500/15 rounded-lg px-3 py-1.5 text-center">✅ Concluída neste período (${escapeHtml(taskLog.value || syncedTask.targetValue)} ${escapeHtml(syncedTask.unit)})</div>
-                      <div class="flex items-center gap-2">
-                        <input id="insp-act-extra" type="number" min="1" step="any" value="1" class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100 font-mono-num text-center" />
-                        <span class="text-[11px] text-slate-400 truncate">${escapeHtml(syncedTask.unit)} extra</span>
-                        <button onclick="addExtraToTask('${syncedTask.id}', document.getElementById('insp-act-extra').value)" class="btn-holo px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">+ Somar</button>
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <input id="insp-act-extra" type="number" min="0.1" step="any" value="1" class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100 font-mono-num text-center" />
+                        <span class="text-[11px] text-slate-400 truncate">${escapeHtml(syncedTask.unit)}</span>
+                        <button onclick="addExtraToTask('${syncedTask.id}', document.getElementById('insp-act-extra').value)" class="btn-holo px-2.5 py-1.5 rounded-lg text-xs font-semibold shrink-0">+ Somar</button>
+                        <button onclick="subtractFromTask('${syncedTask.id}', document.getElementById('insp-act-extra').value)" title="Remover quantidade somada por engano (ou zerar para desfazer)" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/45 text-rose-200 text-xs font-semibold shrink-0">− Tirar</button>
                       </div>
                     </div>`
                   : `<div class="flex items-center gap-2">
@@ -3660,9 +3670,10 @@
                       ${done ? `
                         <span class="text-xs font-bold text-emerald-300 px-2.5 py-1 rounded-lg bg-emerald-500/15">✅ Cumprida (${escapeHtml(log.value || task.targetValue)} ${escapeHtml(task.unit)})</span>
                         <div class="flex items-center gap-1">
-                          <input id="task-extra-${task.id}" type="number" min="1" step="any" value="1" title="Somar quantidade extra (${escapeHtml(task.unit)})"
+                          <input id="task-extra-${task.id}" type="number" min="0.1" step="any" value="1" title="Somar ou tirar quantidade (${escapeHtml(task.unit)})"
                             class="w-14 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-1 text-xs text-slate-100 font-mono-num text-center" />
                           <button onclick="addExtraToTask('${task.id}', document.getElementById('task-extra-${task.id}').value)" ${frozenReason ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-xs font-semibold disabled:opacity-40">+ Somar</button>
+                          <button onclick="subtractFromTask('${task.id}', document.getElementById('task-extra-${task.id}').value)" ${frozenReason ? 'disabled' : ''} title="Tirar quantidade somada por engano (ou zerar para desfazer)" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/45 text-rose-200 text-xs font-semibold disabled:opacity-40">− Tirar</button>
                         </div>
                       ` :
                         failed ? `<span class="text-xs font-bold text-rose-300 px-2.5 py-1 rounded-lg bg-rose-500/15">❌ Falhada</span>` : `
@@ -3697,7 +3708,14 @@
       const decay = getTaskDecayInfo(task);
       const trunk = findTrunk(task.trunkId);
 
-      task.logs[pKey] = { status: 'done', date: today, periodKey: pKey, value: finalVal };
+      task.logs[pKey] = {
+        status: 'done',
+        date: today,
+        periodKey: pKey,
+        value: finalVal,
+        baseXpAwarded: decay.xp,
+        basePtsAwarded: decay.walletPts
+      };
       state.wallet += decay.walletPts;
 
       let linkedNode = null;
@@ -3794,6 +3812,88 @@
         ? ` (+${grantPts} pts • +${grantXp} XP extra)`
         : ' (teto de bônus do período atingido — total atualizado!)';
       showToast(`➕ ${task.title}: agora totaliza ${newTotal} ${task.unit}!${rewardTxt}`, 'gold');
+    }
+
+    function subtractFromTask(taskId, rawSub = '1') {
+      const today = todayISO();
+      if (state.frozenDays[today]) return;
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const period = task.period || 'daily';
+      const pKey = getPeriodKey(period);
+      if (!task.logs || !task.logs[pKey] || task.logs[pKey].status !== 'done') {
+        return showToast('Esta atividade ainda não foi concluída neste período.', 'warn');
+      }
+
+      const parseNum = (v) => {
+        const m = String(v || '').replace(',', '.').match(/-?\d+(\.\d+)?/);
+        return m ? parseFloat(m[0]) : 0;
+      };
+      const sub = parseNum(rawSub);
+      if (!sub || sub <= 0) return showToast('Digite uma quantidade maior que zero.', 'warn');
+
+      const log = task.logs[pKey];
+      const targetNum = Math.max(0.1, parseNum(task.targetValue) || 1);
+      const prevTotal = parseNum(log.value) || targetNum;
+      const newTotal = Math.round((prevTotal - sub) * 100) / 100;
+      const decay = getTaskDecayInfo(task);
+      const trunk = findTrunk(task.trunkId);
+      const linkedNode = (trunk && task.nodeId) ? findNodeInList(trunk.children, task.nodeId) : null;
+
+      if (newTotal <= 0) {
+        // Zera / desfaz a conclusão deste período revertendo exatamente o XP e pontos ganhos
+        const baseXp = Number.isFinite(Number(log.baseXpAwarded)) ? Number(log.baseXpAwarded) : decay.xp;
+        const basePts = Number.isFinite(Number(log.basePtsAwarded)) ? Number(log.basePtsAwarded) : decay.walletPts;
+        const revertXp = Math.max(0, baseXp + (Number(log.extraXpAwarded) || 0));
+        const revertPts = Math.max(0, basePts + (Number(log.extraPtsAwarded) || 0));
+
+        state.wallet = Math.max(0, (Number(state.wallet) || 0) - revertPts);
+        if (trunk) {
+          trunk.xp = Math.max(0, (Number(trunk.xp) || 0) - revertXp);
+          if (linkedNode) {
+            linkedNode.xp = Math.max(0, (Number(linkedNode.xp) || 0) - revertXp);
+            linkedNode.consistencyCount = Math.max(0, (Number(linkedNode.consistencyCount) || 1) - 1);
+          }
+        }
+        delete task.logs[pKey];
+        triggerHaptic('tick');
+        saveState();
+        refreshAll();
+        showToast(`↩️ Registro desfeito em ${task.title} (-${revertPts} pts • -${revertXp} XP).`, 'sky');
+        return;
+      }
+
+      // Reduz quantidade mantendo a tarefa concluída e recalcula o bônus extra com exatidão
+      log.value = String(newTotal);
+      const maxExtraXp = Math.round(decay.xp * 2);
+      const maxExtraPts = Math.round(decay.walletPts * 2);
+      const alreadyXp = Number(log.extraXpAwarded) || 0;
+      const alreadyPts = Number(log.extraPtsAwarded) || 0;
+
+      const extraUnits = Math.max(0, newTotal - targetNum);
+      const extraRatio = extraUnits / targetNum;
+      const desiredExtraXp = Math.min(maxExtraXp, Math.round(decay.xp * 0.5 * extraRatio));
+      const desiredExtraPts = Math.min(maxExtraPts, Math.round(decay.walletPts * 0.5 * extraRatio));
+
+      const revertXp = Math.max(0, alreadyXp - desiredExtraXp);
+      const revertPts = Math.max(0, alreadyPts - desiredExtraPts);
+
+      log.extraXpAwarded = Math.min(alreadyXp, desiredExtraXp);
+      log.extraPtsAwarded = Math.min(alreadyPts, desiredExtraPts);
+
+      state.wallet = Math.max(0, (Number(state.wallet) || 0) - revertPts);
+      if (trunk) {
+        trunk.xp = Math.max(0, (Number(trunk.xp) || 0) - revertXp);
+        if (linkedNode) {
+          linkedNode.xp = Math.max(0, (Number(linkedNode.xp) || 0) - revertXp);
+        }
+      }
+
+      triggerHaptic('tick');
+      saveState();
+      refreshAll();
+      const adjTxt = (revertPts > 0 || revertXp > 0) ? ` (-${revertPts} pts • -${revertXp} XP)` : '';
+      showToast(`➖ -${sub} ${task.unit} removido de ${task.title} (Total: ${newTotal} ${task.unit})${adjTxt}`, 'sky');
     }
 
     function failTask(taskId) {
@@ -5183,7 +5283,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '3.4.1';
+    const APP_VERSION = '3.4.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
     const GITHUB_REPO = 'AngeloGCC/Aegis';
@@ -5901,9 +6001,14 @@
       if (!name) return showToast('Digite um nome para exibir no Ranking.', 'warn');
       cloudProfile = { ...cloudProfile, displayName: name.slice(0, 40), avatarIcon: icon, showInRanking: showRank };
       persistCloudProfile();
+      if (cloudSession?.user?.id) {
+        leaderboardRows = leaderboardRows.map(r => r.user_id === cloudSession.user.id ? { ...r, display_name: cloudProfile.displayName, avatar_icon: cloudProfile.avatarIcon, show_in_ranking: showRank } : r);
+      }
+      updateCloudHud();
+      renderRanking();
       closeModal();
       await cloudPushState(false);
-      fetchLeaderboard(currentRankingMetric, true);
+      await fetchLeaderboard(currentRankingMetric, true);
     }
 
     async function handleCloudLogout() {
@@ -6145,7 +6250,7 @@
         leaderboardRows = Array.isArray(rows) ? rows : [];
         leaderboardLastFetch = Date.now();
         try { localStorage.setItem(LEADERBOARD_CACHE_KEY, JSON.stringify(leaderboardRows)); } catch (_) {}
-        const visibleCount = leaderboardRows.filter(r => !r.is_invisible).length;
+        const visibleCount = leaderboardRows.filter(r => !r.is_invisible && r.show_in_ranking !== false).length;
         const invisibleCount = leaderboardRows.filter(r => !!r.is_invisible).length;
         if (statusEl) {
           statusEl.textContent = cloudProfile.isAdmin && invisibleCount > 0
@@ -6172,6 +6277,7 @@
       const adminSummary = document.getElementById('ranking-admin-summary');
       const adminToggleBtn = document.getElementById('ranking-admin-toggle-btn');
       const invBanner = document.getElementById('ranking-invisible-banner');
+      const hiddenBanner = document.getElementById('ranking-hidden-banner');
       if (!podiumEl || !tbodyEl) return;
 
       if (guestBanner) {
@@ -6180,6 +6286,7 @@
 
       const isAdmin = !!cloudProfile.isAdmin;
       const isInvisibleMe = !!cloudProfile.isInvisible;
+      const isOptedOutMe = !!(cloudSession && cloudSession.user && !isInvisibleMe && cloudProfile.showInRanking === false);
       const invisibleRows = leaderboardRows.filter(r => !!r.is_invisible);
       if (adminBar) {
         adminBar.classList.toggle('hidden', !isAdmin);
@@ -6197,6 +6304,9 @@
       if (invBanner) {
         invBanner.classList.toggle('hidden', !isInvisibleMe);
       }
+      if (hiddenBanner) {
+        hiddenBanner.classList.toggle('hidden', !isOptedOutMe);
+      }
 
       const metricLabels = {
         global_xp: { label: 'XP Geral', rankField: 'global_rank', color: 'text-amber-300' },
@@ -6207,12 +6317,11 @@
       const meta = metricLabels[currentRankingMetric] || metricLabels.global_xp;
       const myUid = cloudSession?.user?.id || null;
 
-      // Contas invisíveis só aparecem no ranking para Admins (quando filtro ativo)
-      // — ou para o próprio dono da conta invisível (marcado claramente como Teste)
+      // Filtra fora quem desmarcou "Aparecer no Ranking Global" (show_in_ranking === false)
+      // e exibe contas invisíveis (teste) apenas para Admins quando o filtro está ativo
       const filteredRows = leaderboardRows.filter(r => {
-        if (!r.is_invisible) return true;
-        if (isAdmin) return adminShowInvisible;
-        return false;
+        if (r.is_invisible) return isAdmin && adminShowInvisible;
+        return r.show_in_ranking !== false;
       });
       const sorted = [...filteredRows].sort((a, b) => (Number(b[currentRankingMetric]) || 0) - (Number(a[currentRankingMetric]) || 0));
       const publicSorted = sorted.filter(r => !r.is_invisible);
@@ -6260,7 +6369,9 @@
       if (myPosEl) {
         myPosEl.textContent = isInvisibleMe
           ? '👻 Conta Invisível (fora do ranking público)'
-          : (myIndex >= 0 ? `Sua posição: #${myIndex + 1} de ${publicSorted.length}` : `${publicSorted.length} participantes`);
+          : (isOptedOutMe
+            ? '🙈 Oculto do ranking público'
+            : (myIndex >= 0 ? `Sua posição: #${myIndex + 1} de ${publicSorted.length}` : `${publicSorted.length} participantes`));
       }
 
       let publicRankNum = 0;
@@ -6359,6 +6470,8 @@
       }
     }
 
+    let lastAutoUpdateCheckMs = 0;
+
     async function checkForUpdates(manual = false) {
       const cfgStatus = document.getElementById('cfg-update-status');
       if (!navigator.onLine) {
@@ -6366,6 +6479,7 @@
         if (cfgStatus) cfgStatus.textContent = '📴 Sem conexão para verificar atualizações no momento.';
         return;
       }
+      lastAutoUpdateCheckMs = Date.now();
       if (manual && cfgStatus) cfgStatus.textContent = '⏳ Verificando se há nova versão...';
 
       const [ghRel, sbRel] = await Promise.all([fetchLatestFromGitHub(), fetchLatestFromSupabase()]);
@@ -6383,9 +6497,13 @@
         if (manual) showToast(`🚀 Nova versão v${best.version} disponível!`, 'gold');
         try {
           const notifiedVer = localStorage.getItem('aegis_notified_update_ver');
-          if (notifiedVer !== best.version && state?.settings?.notificationsEnabled !== false) {
+          if (notifiedVer !== best.version) {
             localStorage.setItem('aegis_notified_update_ver', best.version);
-            showNativeNotification(`🚀 AEGIS v${best.version} disponível!`, best.notes || 'Abra o AEGIS e toque em Atualizar Agora.', 'config');
+            showNativeNotification(
+              `🚀 Aegis System v${best.version} disponível!`,
+              best.notes || 'Abra o Aegis System e toque em Atualizar Agora.',
+              'update'
+            );
           }
         } catch (_) {}
       } else {
@@ -6654,6 +6772,11 @@
     }
 
     window.openTabFromAndroid = function (tabName) {
+      if (tabName === 'update' || tabName === 'config') {
+        switchTab('config');
+        checkForUpdates(false);
+        return;
+      }
       if (tabName && ['tree', 'checkin', 'sunday', 'shop', 'ranking', 'config'].includes(tabName)) {
         switchTab(tabName);
       }
@@ -6669,7 +6792,12 @@
       }
       if (window.aegisNative && typeof window.aegisNative.onNotificationClick === 'function') {
         window.aegisNative.onNotificationClick(tab => {
-          if (tab) switchTab(tab);
+          if (tab === 'update') {
+            switchTab('config');
+            checkForUpdates(false);
+          } else if (tab) {
+            switchTab(tab);
+          }
         });
       }
 
@@ -6680,14 +6808,16 @@
 
       window.addEventListener('online', () => {
         if (cloudSession && cloudSession.user) cloudPullAndSync('auto');
+        if (Date.now() - lastAutoUpdateCheckMs > 10 * 60 * 1000) checkForUpdates(false);
       });
       window.addEventListener('offline', () => {
         cloudSyncStatus = 'offline';
         updateCloudHud();
       });
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && cloudSession && cloudSession.user && navigator.onLine) {
-          cloudPullAndSync('auto');
+        if (document.visibilityState === 'visible' && navigator.onLine) {
+          if (cloudSession && cloudSession.user) cloudPullAndSync('auto');
+          if (Date.now() - lastAutoUpdateCheckMs > 30 * 60 * 1000) checkForUpdates(false);
         }
       });
 
@@ -6703,6 +6833,10 @@
         showWelcomeGate('signup');
       }
       setTimeout(() => checkForUpdates(false), 3000);
+      // Checagem periódica de novas versões a cada 60 min (dispara notificação nativa se sair versão nova!)
+      setInterval(() => {
+        if (navigator.onLine) checkForUpdates(false);
+      }, 60 * 60 * 1000);
     }
 
     window.onload = function () {

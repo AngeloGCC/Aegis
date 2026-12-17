@@ -121,6 +121,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         AegisReminderReceiver.ensureChannel(this);
+        AegisUpdateCheckReceiver.schedule(this);
+        requestNotifPermissionIfNeeded();
         pendingOpenTab = getIntent() != null ? getIntent().getStringExtra("open_tab") : null;
 
         webView = new WebView(this);
@@ -314,7 +316,7 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "3.4.1";
+            return "3.4.2";
         }
 
         @JavascriptInterface
@@ -362,10 +364,18 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void showNotification(String title, String body, String targetTab) {
             requestNotifPermissionIfNeeded();
+            if ("update".equals(targetTab)) {
+                AegisUpdateCheckReceiver.postUpdateNotification(
+                        MainActivity.this,
+                        title != null ? title.replaceAll("^.*v", "").replaceAll("\\s.*$", "") : "",
+                        body
+                );
+                return;
+            }
             AegisReminderReceiver.postNotification(
                     MainActivity.this,
                     (int) (System.currentTimeMillis() % 10000),
-                    title != null ? title : "AEGIS",
+                    title != null ? title : "Aegis System",
                     body != null ? body : "",
                     targetTab
             );
@@ -411,7 +421,7 @@ public class MainActivity extends AppCompatActivity {
                         conn.setInstanceFollowRedirects(false);
                         conn.setConnectTimeout(15000);
                         conn.setReadTimeout(30000);
-                        conn.setRequestProperty("User-Agent", "AegisSystem-Android-Updater/3.4.1");
+                        conn.setRequestProperty("User-Agent", "AegisSystem-Android-Updater/3.4.2");
                         int code = conn.getResponseCode();
                         if (code >= 300 && code < 400) {
                             String loc = conn.getHeaderField("Location");
