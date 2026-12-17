@@ -2,7 +2,9 @@ const { app, BrowserWindow, Menu, protocol, net, shell, ipcMain, Notification } 
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const http = require('http');
 const https = require('https');
+const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 
@@ -17,6 +19,106 @@ if (!hasCustomUserDataArg) {
 
 function getSessionBackupPath() {
   return path.join(app.getPath('userData'), 'aegis-session-backup.json');
+}
+
+function getOtaDir() {
+  return path.join(app.getPath('userData'), 'ota');
+}
+
+function parseSemverParts(v) {
+  return String(v || '0').replace(/^v/i, '').split('.').map((p) => parseInt(p, 10) || 0);
+}
+
+function compareSemver(a, b) {
+  const pa = parseSemverParts(a);
+  const pb = parseSemverParts(b);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+    if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+  }
+  return 0;
+}
+
+function getMajor(v) {
+  return parseSemverParts(v)[0] || 0;
+}
+
+function clearOtaDir() {
+  try {
+    fs.rmSync(getOtaDir(), { recursive: true, force: true });
+  } catch (_) {}
+}
+
+function readOtaMeta() {
+  try {
+    const p = path.join(getOtaDir(), 'meta.json');
+    if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, 'utf8'));
+  } catch (_) {}
+  return null;
+}
+
+function writeOtaMeta(meta) {
+  try {
+    const dir = getOtaDir();
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2), 'utf8');
+  } catch (_) {}
+}
+
+function resolveActiveOtaIndexPath() {
+  const meta = readOtaMeta();
+  const htmlPath = path.join(getOtaDir(), 'index.html');
+  if (!meta || !meta.version || !fs.existsSync(htmlPath)) return null;
+  const binVer = app.getVersion();
+  // Só serve OTA se pertencer à MESMA versão Major e for mais novo que o binário instalado
+  if (getMajor(meta.version) !== getMajor(binVer) || compareSemver(meta.version, binVer) <= 0) {
+    clearOtaDir();
+    return null;
+  }
+  // Watchdog anti-falha: se o OTA falhar 2 vezes ao iniciar sem confirmar saúde, reverte automaticamente!
+  if ((meta.bootAttempts || 0) >= 2) {
+    clearOtaDir();
+    return null;
+  }
+  meta.bootAttempts = (meta.bootAttempts || 0) + 1;
+  writeOtaMeta(meta);
+  return htmlPath;
+}
+
+function fetchBufferWithRedirects(urlStr, redirectsLeft = 8) {
+  return new Promise((resolve, reject) => {
+    const allowLocalTest = process.env.AEGIS_OTA_TEST === '1' && String(urlStr || '').startsWith('http://127.0.0.1:');
+    if (!urlStr || (!urlStr.startsWith('https://') && !allowLocalTest)) {
+      return reject(new Error('URL OTA inválida (precisa ser HTTPS).'));
+    }
+    const client = urlStr.startsWith('http://') ? http : https;
+    const req = client.get(urlStr, { headers: { 'User-Agent': `AegisSystem-OTA/${app.getVersion()}` } }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        if (redirectsLeft <= 0) return reject(new Error('Muitos redirecionamentos no OTA.'));
+        const nextUrl = new URL(res.headers.location, urlStr).toString();
+        return fetchBufferWithRedirects(nextUrl, redirectsLeft - 1).then(resolve).catch(reject);
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error(`Servidor OTA retornou HTTP ${res.statusCode}`));
+      }
+      const chunks = [];
+      let total = 0;
+      res.on('data', (chunk) => {
+        total += chunk.length;
+        if (total > 12 * 1024 * 1024) {
+          req.destroy(new Error('Pacote OTA excede o limite de segurança.'));
+          return;
+        }
+        chunks.push(chunk);
+      });
+      res.on('end', () => resolve(Buffer.concat(chunks)));
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+    req.setTimeout(20000, () => req.destroy(new Error('Tempo esgotado ao baixar atualização OTA.')));
+  });
 }
 
 // Register custom scheme before app is ready so localStorage origin is stable
@@ -51,7 +153,7 @@ function downloadFileWithProgress(urlStr, destPath, onProgress, redirectsLeft = 
     if (!urlStr || !urlStr.startsWith('https://')) {
       return reject(new Error('URL de atualização inválida (precisa ser HTTPS).'));
     }
-    const req = https.get(urlStr, { headers: { 'User-Agent': 'AegisSystem-Updater/3.4.2' } }, (res) => {
+    const req = https.get(urlStr, { headers: { 'User-Agent': 'AegisSystem-Updater/4.0.0' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         if (redirectsLeft <= 0) return reject(new Error('Muitos redirecionamentos no download.'));
@@ -105,11 +207,79 @@ function downloadFileWithProgress(urlStr, destPath, onProgress, redirectsLeft = 
 }
 
 function registerIpcHandlers() {
-  ipcMain.handle('aegis:get-info', () => ({
-    platform: process.platform === 'win32' ? 'windows' : (process.platform === 'darwin' ? 'mac' : 'linux'),
-    appVersion: app.getVersion(),
-    deviceLabel: `${os.hostname()} (${process.platform === 'win32' ? 'Windows' : 'Linux'})`,
-  }));
+  ipcMain.handle('aegis:get-info', () => {
+    const otaMeta = readOtaMeta();
+    return {
+      platform: process.platform === 'win32' ? 'windows' : (process.platform === 'darwin' ? 'mac' : 'linux'),
+      appVersion: app.getVersion(),
+      binaryVersion: app.getVersion(),
+      otaVersion: otaMeta && otaMeta.version ? otaMeta.version : null,
+      deviceLabel: `${os.hostname()} (${process.platform === 'win32' ? 'Windows' : 'Linux'})`,
+    };
+  });
+
+  ipcMain.handle('aegis:confirm-ota-healthy', (_ev, runningVersion) => {
+    const meta = readOtaMeta();
+    if (meta && meta.version && (!runningVersion || meta.version === String(runningVersion))) {
+      meta.bootAttempts = 0;
+      meta.verifiedAt = new Date().toISOString();
+      writeOtaMeta(meta);
+    }
+    return true;
+  });
+
+  ipcMain.handle('aegis:apply-ota-update', async (_ev, { manifestUrl, expectedVersion }) => {
+    try {
+      const manifestBuf = await fetchBufferWithRedirects(manifestUrl);
+      const manifest = JSON.parse(manifestBuf.toString('utf8'));
+      const ver = String(manifest.version || '').replace(/^v/i, '').trim();
+      const expectedSha = String(manifest.sha256 || '').trim().toLowerCase();
+      const htmlUrl = String(manifest.url || '').trim();
+      const binVer = app.getVersion();
+
+      if (!ver || !htmlUrl || !/^[0-9a-f]{64}$/.test(expectedSha)) {
+        return { ok: false, error: 'Manifesto OTA incompleto ou inválido.' };
+      }
+      if (expectedVersion && ver !== String(expectedVersion).replace(/^v/i, '').trim()) {
+        return { ok: false, error: 'Versão do manifesto OTA divergente.' };
+      }
+      if (getMajor(ver) !== getMajor(binVer)) {
+        return { ok: false, error: 'Atualização estrutural requer instalador nativo.' };
+      }
+      if (compareSemver(ver, binVer) <= 0) {
+        return { ok: false, error: 'Versão já instalada no binário.' };
+      }
+
+      const htmlBuf = await fetchBufferWithRedirects(htmlUrl);
+      const actualSha = crypto.createHash('sha256').update(htmlBuf).digest('hex');
+      if (actualSha !== expectedSha) {
+        return { ok: false, error: 'Falha na verificação de integridade SHA-256.' };
+      }
+      const preview = htmlBuf.toString('utf8', 0, Math.min(htmlBuf.length, 400));
+      if (!/<!doctype html/i.test(preview) || htmlBuf.length < 20000) {
+        return { ok: false, error: 'Conteúdo HTML OTA inválido.' };
+      }
+
+      const otaDir = getOtaDir();
+      fs.mkdirSync(otaDir, { recursive: true });
+      const tmpPath = path.join(otaDir, 'index.html.tmp');
+      const finalPath = path.join(otaDir, 'index.html');
+      fs.writeFileSync(tmpPath, htmlBuf);
+      fs.renameSync(tmpPath, finalPath);
+      writeOtaMeta({
+        version: ver,
+        binaryVersion: binVer,
+        sha256: actualSha,
+        notes: String(manifest.notes || ''),
+        bootAttempts: 0,
+        installedAt: new Date().toISOString(),
+      });
+
+      return { ok: true, version: ver, notes: String(manifest.notes || '') };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+  });
 
   ipcMain.handle('aegis:open-external', (_ev, url) => {
     if (typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://'))) {
@@ -322,6 +492,15 @@ if (!gotLock) {
       const url = new URL(request.url);
       let reqPath = decodeURIComponent(url.pathname || '/index.html');
       if (reqPath === '/' || reqPath === '') reqPath = '/index.html';
+
+      // Serve OTA index.html se existir versão válida e saudável para a mesma versão Major
+      if (reqPath === '/index.html') {
+        const otaIndex = resolveActiveOtaIndexPath();
+        if (otaIndex) {
+          return net.fetch(pathToFileURL(otaIndex).toString());
+        }
+      }
+
       const resolved = path.resolve(srcRoot, '.' + reqPath);
 
       // Guard against directory traversal outside src/

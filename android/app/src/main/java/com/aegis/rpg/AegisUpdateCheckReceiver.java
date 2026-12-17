@@ -8,11 +8,11 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageInfo;
 import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -64,22 +64,31 @@ public class AegisUpdateCheckReceiver extends BroadcastReceiver {
     }
 
     public static void postUpdateNotification(Context context, String version, String notes) {
+        postUpdateNotificationCustom(
+                context,
+                402,
+                "🚀 Aegis System v" + version + " disponível!",
+                (notes != null && !notes.trim().isEmpty())
+                        ? notes.trim()
+                        : "Toque aqui para abrir o Aegis System e atualizar em 1 clique.",
+                "config"
+        );
+    }
+
+    public static void postUpdateNotificationCustom(Context context, int id, String title, String body, String targetTab) {
         ensureUpdateChannel(context);
         Intent intent = new Intent(context, MainActivity.class);
-        intent.putExtra("open_tab", "config");
+        intent.putExtra("open_tab", targetTab != null ? targetTab : "tree");
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(
                 context,
-                402,
+                id,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
-        String body = (notes != null && !notes.trim().isEmpty())
-                ? notes.trim()
-                : "Toque aqui para abrir o Aegis System e atualizar em 1 clique.";
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_UPDATES)
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("🚀 Aegis System v" + version + " disponível!")
+                .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -90,41 +99,10 @@ public class AegisUpdateCheckReceiver extends BroadcastReceiver {
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) {
             try {
-                nm.notify(402, builder.build());
+                nm.notify(id, builder.build());
             } catch (SecurityException ignored) {
             }
         }
-    }
-
-    private static int compareSemver(String a, String b) {
-        String[] pa = (a == null ? "0" : a.replaceFirst("^[vV]", "")).split("\\.");
-        String[] pb = (b == null ? "0" : b.replaceFirst("^[vV]", "")).split("\\.");
-        for (int i = 0; i < 3; i++) {
-            int na = parsePart(pa, i);
-            int nb = parsePart(pb, i);
-            if (na != nb) return Integer.compare(na, nb);
-        }
-        return 0;
-    }
-
-    private static int parsePart(String[] parts, int idx) {
-        if (idx >= parts.length) return 0;
-        String digits = parts[idx].replaceAll("[^0-9].*$", "");
-        if (digits.isEmpty()) return 0;
-        try {
-            return Integer.parseInt(digits);
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
-    private static String getInstalledVersion(Context context) {
-        try {
-            PackageInfo pi = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            if (pi != null && pi.versionName != null) return pi.versionName;
-        } catch (Exception ignored) {
-        }
-        return "3.4.2";
     }
 
     @Override
@@ -167,16 +145,49 @@ public class AegisUpdateCheckReceiver extends BroadcastReceiver {
                 String remoteVer = gh.optString("tag_name", "").replaceFirst("^[vV]", "").trim();
                 if (remoteVer.isEmpty()) return;
 
-                String localVer = getInstalledVersion(appCtx);
-                if (compareSemver(remoteVer, localVer) <= 0) return;
+                String effectiveVer = AegisOtaManager.getEffectiveVersion(appCtx);
+                if (AegisOtaManager.compareSemver(remoteVer, effectiveVer) <= 0) return;
 
+                String apkVer = AegisOtaManager.getInstalledApkVersion(appCtx);
+                String body = gh.optString("body", "").split("\n")[0];
+                if (body.length() > 140) body = body.substring(0, 140) + "…";
+
+                // 1. Mesma versão MAJOR (ex.: 4.0.1, 4.1.0) -> Instala OTA silenciosamente em segundo plano!
+                if (AegisOtaManager.getMajor(remoteVer) == AegisOtaManager.getMajor(apkVer)) {
+                    String otaManifestUrl = "";
+                    JSONArray assets = gh.optJSONArray("assets");
+                    if (assets != null) {
+                        for (int i = 0; i < assets.length(); i++) {
+                            JSONObject a = assets.optJSONObject(i);
+                            if (a != null && "aegis-ota.json".equalsIgnoreCase(a.optString("name", ""))) {
+                                otaManifestUrl = a.optString("browser_download_url", "");
+                                break;
+                            }
+                        }
+                    }
+                    if (!otaManifestUrl.isEmpty()) {
+                        AegisOtaManager.OtaResult res = AegisOtaManager.downloadAndInstallOta(appCtx, otaManifestUrl, remoteVer);
+                        if (res.ok) {
+                            SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_UPDATES, Context.MODE_PRIVATE);
+                            prefs.edit().putString(KEY_LAST_NOTIFIED_VER, remoteVer).apply();
+                            postUpdateNotificationCustom(
+                                    appCtx,
+                                    403,
+                                    "✨ Aegis System atualizado para v" + remoteVer + "!",
+                                    body.isEmpty() ? "Atualização instalada automaticamente — basta abrir o app." : body,
+                                    "tree"
+                            );
+                            return;
+                        }
+                    }
+                }
+
+                // 2. Nova versão MAJOR (ex.: 5.0.0) ou sem OTA -> Notificação para instalar o novo APK!
                 SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_UPDATES, Context.MODE_PRIVATE);
                 String lastNotified = prefs.getString(KEY_LAST_NOTIFIED_VER, "");
                 if (remoteVer.equals(lastNotified)) return;
 
                 prefs.edit().putString(KEY_LAST_NOTIFIED_VER, remoteVer).apply();
-                String body = gh.optString("body", "").split("\n")[0];
-                if (body.length() > 140) body = body.substring(0, 140) + "…";
                 postUpdateNotification(appCtx, remoteVer, body);
             } catch (Exception ignored) {
             } finally {

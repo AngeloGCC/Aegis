@@ -36,6 +36,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -150,7 +151,19 @@ public class MainActivity extends AppCompatActivity {
             @Nullable
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+                Uri reqUri = request.getUrl();
+                if (reqUri != null
+                        && "appassets.androidplatform.net".equals(reqUri.getHost())
+                        && "/assets/index.html".equals(reqUri.getPath())) {
+                    File otaHtml = AegisOtaManager.resolveActiveOtaHtml(MainActivity.this);
+                    if (otaHtml != null && otaHtml.exists()) {
+                        try {
+                            return new WebResourceResponse("text/html", "UTF-8", new FileInputStream(otaHtml));
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+                return assetLoader.shouldInterceptRequest(reqUri);
             }
 
             @Override
@@ -316,7 +329,35 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "3.4.2";
+            return AegisOtaManager.getInstalledApkVersion(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String getBinaryVersion() {
+            return AegisOtaManager.getInstalledApkVersion(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void confirmOtaHealthy(String runningVersion) {
+            AegisOtaManager.confirmOtaHealthy(MainActivity.this, runningVersion);
+        }
+
+        @JavascriptInterface
+        public void applyOtaUpdate(String manifestUrl, String expectedVersion) {
+            new Thread(() -> {
+                AegisOtaManager.OtaResult res = AegisOtaManager.downloadAndInstallOta(
+                        MainActivity.this,
+                        manifestUrl,
+                        expectedVersion
+                );
+                if (res.ok) {
+                    String safeVer = res.version.replace("\\", "\\\\").replace("'", "\\'");
+                    String safeNotes = (res.notes == null ? "" : res.notes).replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ");
+                    String js = "if (typeof window.onOtaUpdateReady === 'function') window.onOtaUpdateReady({version:'" +
+                            safeVer + "',notes:'" + safeNotes + "'});";
+                    runOnUiThread(() -> webView.evaluateJavascript(js, null));
+                }
+            }).start();
         }
 
         @JavascriptInterface
@@ -421,7 +462,7 @@ public class MainActivity extends AppCompatActivity {
                         conn.setInstanceFollowRedirects(false);
                         conn.setConnectTimeout(15000);
                         conn.setReadTimeout(30000);
-                        conn.setRequestProperty("User-Agent", "AegisSystem-Android-Updater/3.4.2");
+                        conn.setRequestProperty("User-Agent", "AegisSystem-Android-Updater/4.0.0");
                         int code = conn.getResponseCode();
                         if (code >= 300 && code < 400) {
                             String loc = conn.getHeaderField("Location");

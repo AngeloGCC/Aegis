@@ -787,7 +787,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v3.4.2</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v4.0.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <button onclick="checkForUpdates(true)" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">🔄 Verificar Atualizações</button>
         </div>
@@ -4276,6 +4276,10 @@
       const ov = document.getElementById('modal-overlay');
       ov.classList.add('hidden');
       ov.classList.remove('flex');
+      if (pendingOtaReload) {
+        pendingOtaReload = false;
+        setTimeout(() => window.location.reload(), 300);
+      }
     }
 
     let pendingConfirmFn = null;
@@ -5283,7 +5287,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '3.4.2';
+    const APP_VERSION = '4.0.0';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
     const GITHUB_REPO = 'AngeloGCC/Aegis';
@@ -5302,24 +5306,31 @@
     let leaderboardRows = [];
     let leaderboardLastFetch = 0;
     let pendingUpdateInfo = null;
-    let nativePlatformInfo = { platform: 'web', appVersion: APP_VERSION, deviceLabel: 'Navegador' };
+    let nativePlatformInfo = { platform: 'web', appVersion: APP_VERSION, binaryVersion: APP_VERSION, deviceLabel: 'Navegador' };
+    let otaUpdateInFlight = false;
+    let pendingOtaReload = false;
 
     function detectNativePlatformSync() {
       if (window.aegisNative && window.aegisNative.platform) {
         return {
           platform: window.aegisNative.platform,
           appVersion: APP_VERSION,
+          binaryVersion: APP_VERSION,
           deviceLabel: window.aegisNative.platform === 'windows' ? 'Windows PC' : 'Linux PC'
         };
       }
       if (window.AndroidBridge && typeof window.AndroidBridge.getPlatform === 'function') {
+        const binVer = window.AndroidBridge.getBinaryVersion
+          ? window.AndroidBridge.getBinaryVersion()
+          : (window.AndroidBridge.getAppVersion ? window.AndroidBridge.getAppVersion() : APP_VERSION);
         return {
           platform: 'android',
-          appVersion: window.AndroidBridge.getAppVersion ? window.AndroidBridge.getAppVersion() : APP_VERSION,
+          appVersion: APP_VERSION,
+          binaryVersion: binVer,
           deviceLabel: window.AndroidBridge.getDeviceLabel ? window.AndroidBridge.getDeviceLabel() : 'Android'
         };
       }
-      return { platform: 'web', appVersion: APP_VERSION, deviceLabel: 'Navegador' };
+      return { platform: 'web', appVersion: APP_VERSION, binaryVersion: APP_VERSION, deviceLabel: 'Navegador' };
     }
 
     async function loadCloudLocal() {
@@ -6407,6 +6418,10 @@
     }
 
     /* --- VERIFICAÇÃO E INSTALAÇÃO DE ATUALIZAÇÕES (1 CLIQUE) --- */
+    function getMajorVersion(v) {
+      return parseInt(String(v || '0').replace(/^v/i, '').split('.')[0], 10) || 0;
+    }
+
     function compareSemver(a, b) {
       const pa = String(a || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
       const pb = String(b || '0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -6441,7 +6456,8 @@
         const findAsset = (re) => (assets.find(a => re.test(a.name || '')) || {}).browser_download_url || '';
         return {
           version: ver,
-          notes: (gh.body || gh.name || 'Melhorias e novidades no AEGIS.').split('\n')[0].slice(0, 180),
+          notes: (gh.body || gh.name || 'Melhorias e novidades no Aegis System.').split('\n')[0].slice(0, 180),
+          ota_manifest_url: findAsset(/^aegis-ota\.json$/i),
           windows_url: findAsset(/\.exe$/i),
           android_url: findAsset(/\.apk$/i),
           linux_tar_url: findAsset(/\.tar\.gz$/i),
@@ -6492,8 +6508,37 @@
 
       if (best && compareSemver(best.version, APP_VERSION) > 0) {
         pendingUpdateInfo = best;
+        const binVer = nativePlatformInfo.binaryVersion || APP_VERSION;
+        const sameMajor = getMajorVersion(best.version) === getMajorVersion(binVer);
+        const canElectronOta = !!(window.aegisNative && typeof window.aegisNative.applyOtaUpdate === 'function');
+        const canAndroidOta = !!(window.AndroidBridge && typeof window.AndroidBridge.applyOtaUpdate === 'function');
+
+        // 1. Mesma versão MAJOR (ex.: 4.0.1, 4.1.0) -> Atualização OTA automática e silenciosa!
+        if (sameMajor && best.ota_manifest_url && (canElectronOta || canAndroidOta)) {
+          if (otaUpdateInFlight) return;
+          otaUpdateInFlight = true;
+          if (cfgStatus) cfgStatus.textContent = `⚡ Baixando atualização automática v${best.version}...`;
+          if (manual) showToast(`⚡ Aplicando atualização automática v${best.version}...`, 'sky');
+          try {
+            if (canElectronOta) {
+              const res = await window.aegisNative.applyOtaUpdate(best.ota_manifest_url, best.version);
+              otaUpdateInFlight = false;
+              if (res && res.ok) {
+                window.onOtaUpdateReady({ version: res.version || best.version, notes: res.notes || best.notes || '' });
+                return;
+              }
+            } else if (canAndroidOta) {
+              window.AndroidBridge.applyOtaUpdate(best.ota_manifest_url, best.version);
+              return;
+            }
+          } catch (_) {
+            otaUpdateInFlight = false;
+          }
+        }
+
+        // 2. Nova versão MAJOR (ex.: 5.0.0) ou sem pacote OTA -> Instalador nativo + notificação!
         showUpdateBanner(best);
-        if (cfgStatus) cfgStatus.textContent = `🚀 Nova versão v${best.version} disponível! Clique em "Atualizar Agora" no topo.`;
+        if (cfgStatus) cfgStatus.textContent = `🚀 Nova versão estrutural v${best.version} disponível! Clique em "Atualizar Agora" no topo.`;
         if (manual) showToast(`🚀 Nova versão v${best.version} disponível!`, 'gold');
         try {
           const notifiedVer = localStorage.getItem('aegis_notified_update_ver');
@@ -6507,10 +6552,31 @@
           }
         } catch (_) {}
       } else {
-        if (cfgStatus) cfgStatus.textContent = `✅ Você já está na versão mais recente (v${APP_VERSION}).`;
+        if (cfgStatus) cfgStatus.textContent = `✅ Você já está na versão mais recente (v${APP_VERSION}). Atualizações automáticas ativas!`;
         if (manual) showToast(`✅ Você já está usando a versão mais recente (v${APP_VERSION})!`, 'sky');
       }
     }
+
+    window.onOtaUpdateReady = function (payload) {
+      otaUpdateInFlight = false;
+      const ver = payload && payload.version ? String(payload.version) : '';
+      if (!ver) return;
+      try { localStorage.setItem('aegis_ota_just_applied_ver', ver); } catch (_) {}
+      const cfgStatus = document.getElementById('cfg-update-status');
+      if (cfgStatus) cfgStatus.textContent = `✨ Atualização v${ver} instalada! Recarregando...`;
+
+      const wg = document.getElementById('welcome-gate');
+      const wgOpen = wg && !wg.classList.contains('hidden');
+      const active = document.activeElement;
+      const isTyping = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT');
+      if (!wgOpen && !isAnyModalOpen() && !isTyping) {
+        showToast(`✨ Aegis System atualizado para v${ver}! Aplicando agora...`, 'gold');
+        setTimeout(() => { window.location.reload(); }, 900);
+      } else {
+        pendingOtaReload = true;
+        showToast(`✨ Atualização v${ver} instalada! Será aplicada assim que fechar esta tela.`, 'gold');
+      }
+    };
 
     function showUpdateBanner(rel) {
       const banner = document.getElementById('update-banner');
@@ -6800,6 +6866,20 @@
           }
         });
       }
+
+      if (window.aegisNative && typeof window.aegisNative.confirmOtaHealthy === 'function') {
+        window.aegisNative.confirmOtaHealthy(APP_VERSION).catch(() => {});
+      }
+      if (window.AndroidBridge && typeof window.AndroidBridge.confirmOtaHealthy === 'function') {
+        try { window.AndroidBridge.confirmOtaHealthy(APP_VERSION); } catch (_) {}
+      }
+      try {
+        const appliedVer = localStorage.getItem('aegis_ota_just_applied_ver');
+        if (appliedVer && appliedVer === APP_VERSION) {
+          localStorage.removeItem('aegis_ota_just_applied_ver');
+          setTimeout(() => showToast(`✨ Aegis System atualizado automaticamente para v${APP_VERSION}!`, 'gold'), 800);
+        }
+      } catch (_) {}
 
       await loadCloudLocal();
       updateCloudHud();

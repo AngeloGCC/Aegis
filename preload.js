@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('aegisNative', {
   notify: (title, body, targetTab) => ipcRenderer.invoke('aegis:notify', { title, body, targetTab }),
   saveSessionBackup: (jsonStr) => ipcRenderer.invoke('aegis:save-session-backup', jsonStr),
   loadSessionBackup: () => ipcRenderer.invoke('aegis:load-session-backup'),
+  applyOtaUpdate: (manifestUrl, expectedVersion) => ipcRenderer.invoke('aegis:apply-ota-update', { manifestUrl, expectedVersion }),
+  confirmOtaHealthy: (version) => ipcRenderer.invoke('aegis:confirm-ota-healthy', version),
   onNotificationClick: (callback) => {
     if (typeof callback !== 'function') return;
     ipcRenderer.removeAllListeners('aegis:notification-click');
