@@ -314,7 +314,7 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "3.4.0";
+            return "3.4.1";
         }
 
         @JavascriptInterface
@@ -411,7 +411,7 @@ public class MainActivity extends AppCompatActivity {
                         conn.setInstanceFollowRedirects(false);
                         conn.setConnectTimeout(15000);
                         conn.setReadTimeout(30000);
-                        conn.setRequestProperty("User-Agent", "AegisSystem-Android-Updater/3.4.0");
+                        conn.setRequestProperty("User-Agent", "AegisSystem-Android-Updater/3.4.1");
                         int code = conn.getResponseCode();
                         if (code >= 300 && code < 400) {
                             String loc = conn.getHeaderField("Location");

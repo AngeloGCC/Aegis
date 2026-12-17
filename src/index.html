@@ -2,7 +2,7 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Aegis System — Árvore de Habilidades Circular</title>
 
   <!-- Tailwind CSS (local offline) -->
@@ -109,9 +109,9 @@
 
     /* Abas de Navegação */
     .tab-btn {
-      padding: 0.5rem 0.9rem;
+      padding: 0.45rem 0.75rem;
       border-radius: 0.75rem;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       color: #94a3b8;
       border: 1px solid transparent;
@@ -119,6 +119,13 @@
       transition: all 0.2s ease;
       white-space: nowrap;
       cursor: pointer;
+    }
+
+    @media (max-width: 1360px) {
+      .tab-btn {
+        padding: 0.4rem 0.55rem;
+        font-size: 0.72rem;
+      }
     }
 
     .tab-btn:hover {
@@ -351,42 +358,42 @@
   <header class="sticky top-0 z-30 holo-panel border-b border-sky-500/20">
     <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 lg:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
       <!-- Marca -->
-      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <div class="w-8 h-8 lg:w-9 lg:h-9 rounded-xl bg-sky-500/15 border border-sky-400/50 flex items-center justify-center text-base lg:text-lg shadow-lg shadow-sky-500/10 shrink-0">
           🛡️
         </div>
-        <div class="min-w-0">
-          <h1 class="font-rpg text-sm sm:text-lg font-extrabold tracking-wider text-sky-100 leading-tight">AEGIS SYSTEM</h1>
-          <p class="hidden lg:block text-[11px] text-sky-400/90 tracking-wide">Árvore de Habilidades Circular</p>
+        <div class="shrink-0">
+          <h1 class="font-rpg text-sm sm:text-base font-extrabold tracking-wider text-sky-100 leading-none whitespace-nowrap">AEGIS SYSTEM</h1>
+          <p class="hidden 2xl:block text-[10px] text-sky-400/90 tracking-wide whitespace-nowrap mt-0.5">Árvore de Habilidades Circular</p>
         </div>
       </div>
 
       <!-- Indicadores do HUD -->
-      <div class="flex items-center gap-1.5 sm:gap-2.5">
-        <div class="holo-card rounded-xl px-2.5 lg:px-3 py-1 lg:py-1.5 flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="holo-card rounded-xl px-2.5 py-1 lg:py-1.5 flex items-center gap-1.5 whitespace-nowrap">
           <span class="hidden sm:inline text-[10px] uppercase tracking-wider text-slate-400">Rank</span>
           <span id="hud-global-rank" class="font-rpg text-sm lg:text-base font-extrabold text-amber-300">F</span>
         </div>
-        <div class="holo-card rounded-xl px-2.5 lg:px-3 py-1 lg:py-1.5 flex items-center gap-1">
+        <div class="holo-card rounded-xl px-2.5 py-1 lg:py-1.5 flex items-center gap-1 whitespace-nowrap">
           <span class="text-xs">🪙</span>
           <span id="hud-wallet" class="font-mono-num text-xs lg:text-sm font-bold text-emerald-300">0</span>
           <span class="hidden sm:inline text-[10px] text-slate-400">pts</span>
         </div>
-        <div class="holo-card rounded-xl px-3 py-1.5 hidden lg:flex items-center gap-1.5">
+        <div class="holo-card rounded-xl px-2.5 py-1.5 hidden xl:flex items-center gap-1.5 whitespace-nowrap">
           <span class="text-xs">📉</span>
           <span class="text-[10px] uppercase tracking-wider text-slate-400">Perdas:</span>
           <span id="hud-weekly-losses" class="font-mono-num text-sm font-bold text-rose-300">0</span>
           <span class="text-[10px] text-slate-400">pts</span>
         </div>
         <!-- Botão compacto de Conta no topo mobile -->
-        <button id="mobile-cloud-btn" type="button" onclick="openAccountModal()" title="Conta na nuvem" class="lg:hidden holo-card rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs text-sky-200 border border-sky-400/35">
+        <button id="mobile-cloud-btn" type="button" onclick="openAccountModal()" title="Conta na nuvem" class="lg:hidden holo-card rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs text-sky-200 border border-sky-400/35 shrink-0">
           <span id="mobile-cloud-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
           <span>☁️</span>
         </button>
       </div>
 
       <!-- Abas de Navegação (Desktop apenas — no celular usa a Barra Inferior nativa!) -->
-      <nav class="hidden lg:flex items-center gap-1">
+      <nav class="hidden lg:flex items-center gap-1 shrink-0">
         <button class="tab-btn active" data-tab="tree" onclick="switchTab('tree')">🌳 Árvore</button>
         <button class="tab-btn" data-tab="checkin" onclick="switchTab('checkin')">✅ Check-in</button>
         <button class="tab-btn" data-tab="sunday" onclick="switchTab('sunday')">⚖️ Domingo</button>
@@ -771,7 +778,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v3.4.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v3.4.1</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <button onclick="checkForUpdates(true)" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">🔄 Verificar Atualizações</button>
         </div>
@@ -2721,56 +2728,176 @@
       });
       window.addEventListener('mouseup', () => { isDragging = false; });
 
-      // Suporte Touch nativo: 1 dedo para arrastar + 2 dedos para zoom por pinça (pinch-to-zoom)
+      // Suporte Touch nativo fluido (estilo mapa):
+      // - 1 dedo arrasta de QUALQUER ponto da árvore (inclusive por cima de nós) + inércia suave ao soltar
+      // - 2 dedos dão zoom por pinça com curva responsiva (menos esforço) ancorada exatamente entre os dedos
+      // - Toque duplo no fundo alterna entre visão geral e foco aproximado
+      const TOUCH_PAN_GAIN = 1.25;
+      const PINCH_SENSITIVITY_EXP = 1.55;
       let pinchStartDist = 0;
       let pinchStartScale = 1;
       let pinchMidStart = { x: 0, y: 0 };
       let pinchCamStart = { x: 0, y: 0 };
+      let touchStartPt = { x: 0, y: 0 };
+      let touchLastPt = { x: 0, y: 0 };
+      let touchLastTs = 0;
+      let touchVel = { x: 0, y: 0 };
+      let touchMoved = false;
+      let touchStartedOnUi = false;
+      let suppressTreeClickUntil = 0;
+      let lastBgTapTs = 0;
+
+      // Bloqueia clique acidental em nós imediatamente após arrastar ou fazer pinça
+      vp.addEventListener('click', e => {
+        if (Date.now() < suppressTreeClickUntil) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }, true);
 
       vp.addEventListener('touchstart', e => {
+        touchStartedOnUi = !!e.target.closest('button, input, a, select, #search-results-box');
+        if (touchStartedOnUi) return;
+
         if (e.touches.length === 2) {
           cancelCameraAnimation();
           isDragging = false;
+          touchMoved = true;
+          touchVel = { x: 0, y: 0 };
           const t0 = e.touches[0], t1 = e.touches[1];
-          pinchStartDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+          pinchStartDist = Math.max(12, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
           pinchStartScale = camera.scale;
           pinchMidStart = { x: (t0.clientX + t1.clientX) / 2, y: (t0.clientY + t1.clientY) / 2 };
           pinchCamStart = { x: camera.x, y: camera.y };
           return;
         }
-        if (e.touches.length !== 1 || e.target.closest('.node-group') || e.target.closest('.ghost-node')) return;
-        cancelCameraAnimation();
-        isDragging = true;
-        dragStart = { x: e.touches[0].clientX - camera.x, y: e.touches[0].clientY - camera.y };
+        if (e.touches.length === 1) {
+          cancelCameraAnimation();
+          const t = e.touches[0];
+          isDragging = true;
+          touchMoved = false;
+          touchStartPt = { x: t.clientX, y: t.clientY };
+          touchLastPt = { x: t.clientX, y: t.clientY };
+          touchLastTs = performance.now();
+          touchVel = { x: 0, y: 0 };
+          dragStart = { x: camera.x, y: camera.y };
+        }
       }, { passive: true });
 
       vp.addEventListener('touchmove', e => {
+        if (touchStartedOnUi) return;
+
         if (e.touches.length === 2 && pinchStartDist > 0) {
           e.preventDefault();
           const t0 = e.touches[0], t1 = e.touches[1];
-          const curDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+          const curDist = Math.max(12, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
           const curMidX = (t0.clientX + t1.clientX) / 2;
           const curMidY = (t0.clientY + t1.clientY) / 2;
-          const nextScale = Math.max(0.18, Math.min(2.4, pinchStartScale * (curDist / pinchStartDist)));
-          const ratio = nextScale / pinchStartScale;
+
+          // Curva exponencial suave para ampliar/reduzir sem precisar esticar os dedos de ponta a ponta
+          const boosted = Math.pow(curDist / pinchStartDist, PINCH_SENSITIVITY_EXP);
+          const nextScale = Math.max(0.18, Math.min(2.6, pinchStartScale * boosted));
+          const actualRatio = nextScale / pinchStartScale;
+
+          // Zoom ancorado exatamente no ponto médio entre os dois dedos
+          const rect = vp.getBoundingClientRect();
+          const vpCx = rect.left + rect.width / 2;
+          const vpCy = rect.top + rect.height / 2;
+          const relStartX = pinchMidStart.x - vpCx;
+          const relStartY = pinchMidStart.y - vpCy;
+          const relCurX = curMidX - vpCx;
+          const relCurY = curMidY - vpCy;
+
           camera.scale = nextScale;
-          camera.x = pinchCamStart.x * ratio + (curMidX - pinchMidStart.x);
-          camera.y = pinchCamStart.y * ratio + (curMidY - pinchMidStart.y);
+          camera.x = relCurX - (relStartX - pinchCamStart.x) * actualRatio;
+          camera.y = relCurY - (relStartY - pinchCamStart.y) * actualRatio;
           cameraTarget = { x: camera.x, y: camera.y, scale: camera.scale };
           applyCameraTransform();
+          suppressTreeClickUntil = Date.now() + 350;
           return;
         }
+
         if (!isDragging || e.touches.length !== 1) return;
-        camera.x = e.touches[0].clientX - dragStart.x;
-        camera.y = e.touches[0].clientY - dragStart.y;
+        const t = e.touches[0];
+        const totalDx = t.clientX - touchStartPt.x;
+        const totalDy = t.clientY - touchStartPt.y;
+        if (!touchMoved && Math.hypot(totalDx, totalDy) > 7) {
+          touchMoved = true;
+        }
+        if (!touchMoved) return;
+
+        e.preventDefault();
+        const now = performance.now();
+        const dt = Math.max(4, now - touchLastTs);
+        const stepDx = (t.clientX - touchLastPt.x) * TOUCH_PAN_GAIN;
+        const stepDy = (t.clientY - touchLastPt.y) * TOUCH_PAN_GAIN;
+        touchVel.x = touchVel.x * 0.55 + (stepDx / dt) * 0.45;
+        touchVel.y = touchVel.y * 0.55 + (stepDy / dt) * 0.45;
+        touchLastPt = { x: t.clientX, y: t.clientY };
+        touchLastTs = now;
+
+        camera.x = dragStart.x + totalDx * TOUCH_PAN_GAIN;
+        camera.y = dragStart.y + totalDy * TOUCH_PAN_GAIN;
         cameraTarget.x = camera.x;
         cameraTarget.y = camera.y;
+        cameraTarget.scale = camera.scale;
         applyCameraTransform();
       }, { passive: false });
 
       vp.addEventListener('touchend', e => {
+        if (touchStartedOnUi) {
+          if (e.touches.length === 0) touchStartedOnUi = false;
+          return;
+        }
+
+        // Se saiu de pinça (2 dedos) para 1 dedo, continua arrastando suavemente sem travar nem pular
+        if (pinchStartDist > 0 && e.touches.length === 1) {
+          pinchStartDist = 0;
+          const t = e.touches[0];
+          isDragging = true;
+          touchMoved = true;
+          touchStartPt = { x: t.clientX, y: t.clientY };
+          touchLastPt = { x: t.clientX, y: t.clientY };
+          touchLastTs = performance.now();
+          touchVel = { x: 0, y: 0 };
+          dragStart = { x: camera.x, y: camera.y };
+          suppressTreeClickUntil = Date.now() + 350;
+          return;
+        }
+
         if (e.touches.length < 2) pinchStartDist = 0;
-        if (e.touches.length === 0) isDragging = false;
+
+        if (e.touches.length === 0) {
+          if (touchMoved) {
+            suppressTreeClickUntil = Date.now() + 350;
+            // Inércia natural (flick) se o usuário deslizou rápido, com limite confortável
+            const speed = Math.hypot(touchVel.x, touchVel.y);
+            if (isDragging && speed > 0.14 && (performance.now() - touchLastTs) < 90) {
+              const glideDist = Math.min(340, speed * 115);
+              cameraTarget.x = camera.x + (touchVel.x / speed) * glideDist;
+              cameraTarget.y = camera.y + (touchVel.y / speed) * glideDist;
+              cameraTarget.scale = camera.scale;
+              ensureCameraLoop();
+            }
+          } else if (!e.target.closest('.node-group, .ghost-node')) {
+            // Toque duplo no fundo vazio alterna visão geral / zoom confortável
+            const now = Date.now();
+            if (now - lastBgTapTs < 300) {
+              lastBgTapTs = 0;
+              if (camera.scale < 0.72) {
+                cameraTarget = { x: 0, y: 0, scale: 1.05 };
+              } else {
+                cameraTarget = { x: 0, y: 0, scale: 0.42 };
+              }
+              ensureCameraLoop();
+            } else {
+              lastBgTapTs = now;
+            }
+          }
+          isDragging = false;
+          touchMoved = false;
+          touchVel = { x: 0, y: 0 };
+        }
       });
 
       window.addEventListener('resize', () => {
@@ -5056,7 +5183,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '3.4.0';
+    const APP_VERSION = '3.4.1';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
     const GITHUB_REPO = 'AngeloGCC/Aegis';
