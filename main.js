@@ -6,6 +6,19 @@ const https = require('https');
 const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 
+// Keep userData path permanently pinned to 'AEGIS' across app rebrands/updates
+// so users NEVER lose localStorage saves or cloud login session after updating!
+const hasCustomUserDataArg = process.argv.some((arg) => String(arg).startsWith('--user-data-dir'));
+if (!hasCustomUserDataArg) {
+  try {
+    app.setPath('userData', path.join(app.getPath('appData'), 'AEGIS'));
+  } catch (_) {}
+}
+
+function getSessionBackupPath() {
+  return path.join(app.getPath('userData'), 'aegis-session-backup.json');
+}
+
 // Register custom scheme before app is ready so localStorage origin is stable
 // even when launched from a Windows portable .exe or Linux package.
 protocol.registerSchemesAsPrivileged([
@@ -103,6 +116,31 @@ function registerIpcHandlers() {
       return shell.openExternal(url);
     }
     return false;
+  });
+
+  ipcMain.handle('aegis:save-session-backup', (_ev, payload) => {
+    try {
+      const p = getSessionBackupPath();
+      if (!payload) {
+        if (fs.existsSync(p)) fs.unlinkSync(p);
+        return true;
+      }
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, String(payload), 'utf8');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  });
+
+  ipcMain.handle('aegis:load-session-backup', () => {
+    try {
+      const p = getSessionBackupPath();
+      if (fs.existsSync(p)) {
+        return fs.readFileSync(p, 'utf8');
+      }
+    } catch (_) {}
+    return '';
   });
 
   ipcMain.handle('aegis:notify', (_ev, { title, body, targetTab }) => {

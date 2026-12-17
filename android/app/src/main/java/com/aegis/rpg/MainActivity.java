@@ -344,6 +344,22 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
+        public void saveSessionBackup(String jsonPayload) {
+            SharedPreferences prefs = getSharedPreferences("aegis_session_prefs", MODE_PRIVATE);
+            if (jsonPayload == null || jsonPayload.isEmpty()) {
+                prefs.edit().remove("session_backup_json").apply();
+            } else {
+                prefs.edit().putString("session_backup_json", jsonPayload).apply();
+            }
+        }
+
+        @JavascriptInterface
+        public String loadSessionBackup() {
+            SharedPreferences prefs = getSharedPreferences("aegis_session_prefs", MODE_PRIVATE);
+            return prefs.getString("session_backup_json", "");
+        }
+
+        @JavascriptInterface
         public void showNotification(String title, String body, String targetTab) {
             requestNotifPermissionIfNeeded();
             AegisReminderReceiver.postNotification(

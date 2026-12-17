@@ -639,6 +639,23 @@
         <button onclick="openAccountModal('signup')" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold shrink-0">✨ Criar Conta / Entrar</button>
       </div>
 
+      <!-- Barra exclusiva de Administrador -->
+      <div id="ranking-admin-bar" class="hidden holo-card rounded-2xl px-4 py-3 border border-amber-400/40 bg-amber-500/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2 text-amber-200">
+          <span class="px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/40 font-bold text-[10px]">🛡️ Admin</span>
+          <span id="ranking-admin-summary" class="text-slate-200">Visualização de administrador ativa.</span>
+        </div>
+        <button id="ranking-admin-toggle-btn" type="button" onclick="toggleAdminInvisibleFilter()" class="btn-holo px-3 py-1.5 rounded-xl text-[11px] font-semibold">
+          👻 Ocultar contas invisíveis
+        </button>
+      </div>
+
+      <!-- Aviso de Conta Invisível (Testes) -->
+      <div id="ranking-invisible-banner" class="hidden holo-card rounded-2xl px-4 py-3 border border-fuchsia-400/40 bg-fuchsia-500/10 text-xs text-fuchsia-200 flex items-center gap-2">
+        <span>👻</span>
+        <span><strong>Conta Invisível (Teste):</strong> esta conta não aparece nos rankings públicos — apenas administradores conseguem visualizá-la.</span>
+      </div>
+
       <!-- Filtros por Pilar -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-1.5">
@@ -909,6 +926,16 @@
         <button id="wg-forgot-btn" type="button" onclick="requestPasswordResetFromWelcome()" class="hidden w-full text-center text-[11px] text-sky-400 hover:text-sky-300 pt-1">
           Esqueci minha senha (enviar recuperação por e-mail)
         </button>
+
+        <details id="wg-more-details" class="pt-1 text-center">
+          <summary class="text-[11px] text-slate-500 hover:text-slate-300 cursor-pointer select-none inline-flex items-center gap-1 transition-colors">
+            <span>ver mais</span>
+          </summary>
+          <div class="mt-2.5 text-left rounded-xl bg-slate-900/75 border border-slate-800 p-2.5 space-y-1.5">
+            <label for="wg-special-code" class="block text-[11px] text-slate-400 font-medium">Código especial (opcional)</label>
+            <input id="wg-special-code" type="text" autocomplete="off" spellcheck="false" placeholder="Inserir código..." onkeydown="if(event.key==='Enter') submitWelcomeGate()" class="w-full rounded-lg bg-slate-950 border border-slate-700/80 px-2.5 py-2 text-xs text-slate-100 font-mono-num uppercase tracking-wider focus:outline-none focus:border-sky-400" />
+          </div>
+        </details>
       </div>
     </div>
   </div>
@@ -5038,7 +5065,8 @@
     const LEADERBOARD_CACHE_KEY = 'aegis_leaderboard_cache_v1';
 
     let cloudSession = null;
-    let cloudProfile = { displayName: '', avatarIcon: '🛡️', showInRanking: true };
+    let cloudProfile = { displayName: '', avatarIcon: '🛡️', showInRanking: true, isInvisible: false, isAdmin: false };
+    let adminShowInvisible = true;
     let cloudSyncStatus = 'idle'; // 'idle' | 'syncing' | 'synced' | 'offline' | 'error'
     let cloudLastSyncAt = null;
     let cloudSyncTimer = null;
@@ -5067,18 +5095,60 @@
       return { platform: 'web', appVersion: APP_VERSION, deviceLabel: 'Navegador' };
     }
 
-    function loadCloudLocal() {
+    async function loadCloudLocal() {
       try {
         const s = localStorage.getItem(CLOUD_SESSION_KEY);
         if (s) cloudSession = JSON.parse(s);
       } catch (_) { cloudSession = null; }
       try {
         const p = localStorage.getItem(CLOUD_PROFILE_KEY);
-        if (p) cloudProfile = { displayName: '', avatarIcon: '🛡️', showInRanking: true, ...JSON.parse(p) };
+        if (p) cloudProfile = { displayName: '', avatarIcon: '🛡️', showInRanking: true, isInvisible: false, isAdmin: false, ...JSON.parse(p) };
       } catch (_) {}
+
+      // Recupera sessão do backup nativo (SharedPreferences no Android / userData no PC)
+      // caso uma atualização ou limpeza de cache tenha apagado o localStorage
+      if (!cloudSession || !cloudSession.user) {
+        try {
+          let rawBackup = '';
+          if (window.AndroidBridge && typeof window.AndroidBridge.loadSessionBackup === 'function') {
+            rawBackup = window.AndroidBridge.loadSessionBackup() || '';
+          } else if (window.aegisNative && typeof window.aegisNative.loadSessionBackup === 'function') {
+            rawBackup = (await window.aegisNative.loadSessionBackup()) || '';
+          }
+          if (rawBackup) {
+            const parsed = JSON.parse(rawBackup);
+            if (parsed && parsed.session && parsed.session.user) {
+              cloudSession = parsed.session;
+              try { localStorage.setItem(CLOUD_SESSION_KEY, JSON.stringify(cloudSession)); } catch (_) {}
+            }
+            if (parsed && parsed.profile) {
+              cloudProfile = { displayName: '', avatarIcon: '🛡️', showInRanking: true, isInvisible: false, isAdmin: false, ...parsed.profile };
+              try { localStorage.setItem(CLOUD_PROFILE_KEY, JSON.stringify(cloudProfile)); } catch (_) {}
+            }
+          }
+        } catch (_) {}
+      } else {
+        // Garante que o backup nativo esteja sempre espelhado para futuras atualizações
+        mirrorSessionToNative();
+      }
+
       try {
         const c = localStorage.getItem(LEADERBOARD_CACHE_KEY);
         if (c) leaderboardRows = JSON.parse(c) || [];
+      } catch (_) {}
+    }
+
+    function mirrorSessionToNative() {
+      try {
+        const payload = cloudSession && cloudSession.user
+          ? JSON.stringify({ session: cloudSession, profile: cloudProfile })
+          : '';
+        if (window.AndroidBridge && typeof window.AndroidBridge.saveSessionBackup === 'function') {
+          window.AndroidBridge.saveSessionBackup(payload);
+        }
+        if (window.aegisNative && typeof window.aegisNative.saveSessionBackup === 'function') {
+          window.aegisNative.saveSessionBackup(payload).catch(() => {});
+        }
       } catch (_) {}
     }
 
@@ -5087,12 +5157,14 @@
         if (cloudSession) localStorage.setItem(CLOUD_SESSION_KEY, JSON.stringify(cloudSession));
         else localStorage.removeItem(CLOUD_SESSION_KEY);
       } catch (_) {}
+      mirrorSessionToNative();
     }
 
     function persistCloudProfile() {
       try {
         localStorage.setItem(CLOUD_PROFILE_KEY, JSON.stringify(cloudProfile));
       } catch (_) {}
+      if (cloudSession && cloudSession.user) mirrorSessionToNative();
     }
 
     function getCloudDisplayName() {
@@ -5299,7 +5371,7 @@
             display_name: getCloudDisplayName(),
             avatar_icon: cloudProfile.avatarIcon || '🛡️',
             ...stats,
-            show_in_ranking: cloudProfile.showInRanking !== false,
+            show_in_ranking: cloudProfile.isInvisible ? false : (cloudProfile.showInRanking !== false),
             updated_at: new Date().toISOString()
           })
         }, true);
@@ -5349,14 +5421,17 @@
       updateCloudHud();
       try {
         const uid = cloudSession.user.id;
-        // Também carrega perfil do ranking se existir
+        // Também carrega perfil do ranking e papéis (admin / conta invisível) se existir
         try {
-          const lbMine = await supaFetch(`/rest/v1/leaderboard_entries?user_id=eq.${uid}&select=display_name,avatar_icon,show_in_ranking`, { method: 'GET' }, true);
+          const lbMine = await supaFetch(`/rest/v1/leaderboard_entries?user_id=eq.${uid}&select=display_name,avatar_icon,show_in_ranking,is_invisible,is_admin`, { method: 'GET' }, true);
           if (Array.isArray(lbMine) && lbMine[0]) {
             cloudProfile.displayName = lbMine[0].display_name || cloudProfile.displayName;
             cloudProfile.avatarIcon = lbMine[0].avatar_icon || cloudProfile.avatarIcon;
-            cloudProfile.showInRanking = lbMine[0].show_in_ranking !== false;
+            cloudProfile.isInvisible = !!lbMine[0].is_invisible;
+            cloudProfile.isAdmin = !!lbMine[0].is_admin;
+            cloudProfile.showInRanking = cloudProfile.isInvisible ? false : (lbMine[0].show_in_ranking !== false);
             persistCloudProfile();
+            updateCloudHud();
           }
         } catch (_) {}
 
@@ -5446,18 +5521,80 @@
       }
     }
 
+    async function redeemAegisCode(rawCode, silentToast = false) {
+      const code = String(rawCode || '').trim();
+      if (!code) return { ok: false, error: 'Digite um código.' };
+      if (!cloudSession || !cloudSession.user) return { ok: false, error: 'Faça login primeiro.' };
+      try {
+        const res = await supaFetch('/rest/v1/rpc/redeem_aegis_code', {
+          method: 'POST',
+          body: JSON.stringify({ p_code: code })
+        }, true);
+        if (!res || !res.ok) {
+          const errMsg = (res && res.error) ? res.error : 'Código inválido.';
+          if (!silentToast) showToast(`⚠️ ${errMsg}`, 'warn');
+          return { ok: false, error: errMsg };
+        }
+        cloudProfile.isInvisible = !!res.is_invisible;
+        cloudProfile.isAdmin = !!res.is_admin;
+        if (cloudProfile.isInvisible) cloudProfile.showInRanking = false;
+        persistCloudProfile();
+        updateCloudHud();
+        await cloudPushState(true);
+        fetchLeaderboard(currentRankingMetric, true);
+        if (!silentToast) {
+          if (res.role === 'invisible') {
+            showToast('👻 Conta Invisível (Teste) ativada! Ela não aparece nos rankings públicos.', 'gold');
+          } else if (res.role === 'admin') {
+            showToast('🛡️ Conta promovida a Administrador! Agora você enxerga contas invisíveis no Ranking.', 'gold');
+          } else {
+            showToast('✅ Código ativado com sucesso!', 'gold');
+          }
+        }
+        return res;
+      } catch (err) {
+        const msg = err?.message || 'Não foi possível validar o código.';
+        if (!silentToast) showToast(`⚠️ ${msg}`, 'warn');
+        return { ok: false, error: msg };
+      }
+    }
+
+    async function submitAccountSpecialCode() {
+      const input = document.getElementById('acc-special-code');
+      const btn = document.getElementById('acc-code-btn');
+      const fb = document.getElementById('acc-code-feedback');
+      const code = (input?.value || '').trim();
+      if (!code) {
+        if (fb) { fb.textContent = 'Digite um código primeiro.'; fb.className = 'text-[11px] text-amber-300'; }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = '...'; }
+      if (fb) fb.className = 'hidden text-[11px]';
+      const res = await redeemAegisCode(code, false);
+      if (res.ok) {
+        openAccountModal();
+      } else {
+        if (btn) { btn.disabled = false; btn.textContent = 'Ativar'; }
+        if (fb) { fb.textContent = res.error || 'Código inválido.'; fb.className = 'text-[11px] text-rose-300'; }
+      }
+    }
+
     function openAccountModal(initialMode = 'login') {
       if (cloudSession && cloudSession.user) {
         const email = cloudSession.user.email || '';
         const name = getCloudDisplayName();
         const syncText = cloudLastSyncAt ? new Date(cloudLastSyncAt).toLocaleTimeString('pt-BR') : 'ainda não sincronizado';
-        openModal('☁️ Minha Conta AEGIS', `
+        const roleBadges = [
+          cloudProfile.isAdmin ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 border border-amber-400/40 text-amber-200">🛡️ Admin</span>' : '',
+          cloudProfile.isInvisible ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200">👻 Invisível (Teste)</span>' : ''
+        ].filter(Boolean).join(' ');
+        openModal('☁️ Minha Conta — Aegis System', `
           <div class="space-y-3 text-xs">
             <div class="holo-card rounded-xl p-3 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="text-2xl">${escapeHtml(cloudProfile.avatarIcon || '🛡️')}</span>
                 <div class="min-w-0">
-                  <div class="font-bold text-slate-100 truncate">${escapeHtml(name)}</div>
+                  <div class="font-bold text-slate-100 truncate flex flex-wrap items-center gap-1.5">${escapeHtml(name)} ${roleBadges}</div>
                   <div class="text-[11px] text-slate-400 truncate">${escapeHtml(email)}</div>
                 </div>
               </div>
@@ -5479,10 +5616,26 @@
               ${renderIconPicker('acc-avatar-icon')}
             </div>
 
-            <label class="flex items-center gap-2.5 cursor-pointer pt-1">
-              <input id="acc-show-ranking" type="checkbox" ${cloudProfile.showInRanking !== false ? 'checked' : ''} class="w-4 h-4 accent-sky-400 rounded" />
-              <span class="text-slate-200">Aparecer no Ranking Global de contas</span>
-            </label>
+            ${cloudProfile.isInvisible ? `
+              <div class="rounded-xl bg-fuchsia-500/10 border border-fuchsia-400/35 px-3 py-2 text-[11px] text-fuchsia-200">
+                👻 <strong>Conta Invisível (Teste):</strong> oculta permanentemente dos rankings públicos e visível apenas para administradores.
+              </div>
+              <input id="acc-show-ranking" type="checkbox" class="hidden" />
+            ` : `
+              <label class="flex items-center gap-2.5 cursor-pointer pt-1">
+                <input id="acc-show-ranking" type="checkbox" ${cloudProfile.showInRanking !== false ? 'checked' : ''} class="w-4 h-4 accent-sky-400 rounded" />
+                <span class="text-slate-200">Aparecer no Ranking Global de contas</span>
+              </label>
+            `}
+
+            <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-2.5 space-y-1.5">
+              <label for="acc-special-code" class="block text-[11px] text-slate-400 font-semibold">🔑 Código especial</label>
+              <div class="flex gap-2">
+                <input id="acc-special-code" type="text" autocomplete="off" spellcheck="false" placeholder="Inserir código..." onkeydown="if(event.key==='Enter') submitAccountSpecialCode()" class="flex-1 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-100 font-mono-num uppercase tracking-wider focus:outline-none focus:border-sky-400" />
+                <button id="acc-code-btn" type="button" onclick="submitAccountSpecialCode()" class="btn-holo px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">Ativar</button>
+              </div>
+              <div id="acc-code-feedback" class="hidden text-[11px]"></div>
+            </div>
 
             <div class="text-[11px] text-slate-400">Última sincronização: <span class="text-sky-300 font-mono-num">${escapeHtml(syncText)}</span></div>
 
@@ -5532,6 +5685,16 @@
           <button id="auth-submit-btn" type="button" onclick="submitCloudAuth('${isSignup ? 'signup' : 'login'}')" class="w-full ${isSignup ? 'btn-gold' : 'btn-holo'} py-2.5 rounded-xl text-xs font-bold">
             ${isSignup ? '✨ Criar Conta e Sincronizar' : '☁️ Entrar e Sincronizar'}
           </button>
+
+          <details class="pt-1 text-center">
+            <summary class="text-[11px] text-slate-500 hover:text-slate-300 cursor-pointer select-none inline-flex items-center gap-1">
+              <span>ver mais</span>
+            </summary>
+            <div class="mt-2 text-left rounded-xl bg-slate-900/75 border border-slate-800 p-2.5 space-y-1.5">
+              <label for="auth-special-code" class="block text-[11px] text-slate-400">Código especial (opcional)</label>
+              <input id="auth-special-code" type="text" autocomplete="off" spellcheck="false" placeholder="Inserir código..." class="w-full rounded-lg bg-slate-950 border border-slate-700/80 px-2.5 py-1.5 text-xs text-slate-100 font-mono-num uppercase tracking-wider focus:outline-none focus:border-sky-400" />
+            </div>
+          </details>
         </div>
       `);
     }
@@ -5540,6 +5703,7 @@
       const email = (document.getElementById('auth-email')?.value || '').trim();
       const password = document.getElementById('auth-password')?.value || '';
       const displayName = (document.getElementById('auth-name')?.value || '').trim();
+      const specialCode = (document.getElementById('auth-special-code')?.value || '').trim();
       const errBox = document.getElementById('auth-error-box');
       const btn = document.getElementById('auth-submit-btn');
 
@@ -5589,6 +5753,9 @@
         updateCloudHud();
         closeModal();
         showToast(mode === 'signup' ? `✨ Bem-vindo, ${getCloudDisplayName()}! Sincronizando...` : `☁️ Conectado como ${getCloudDisplayName()}!`, 'gold');
+        if (specialCode) {
+          await redeemAegisCode(specialCode, false);
+        }
         await cloudPullAndSync(mode === 'signup' ? 'auto' : 'login');
         fetchLeaderboard(currentRankingMetric, true);
       } catch (err) {
@@ -5603,9 +5770,9 @@
     async function saveAccountProfile() {
       const name = (document.getElementById('acc-display-name')?.value || '').trim();
       const icon = (document.getElementById('acc-avatar-icon')?.value || '').trim() || '🛡️';
-      const showRank = !!document.getElementById('acc-show-ranking')?.checked;
+      const showRank = cloudProfile.isInvisible ? false : !!document.getElementById('acc-show-ranking')?.checked;
       if (!name) return showToast('Digite um nome para exibir no Ranking.', 'warn');
-      cloudProfile = { displayName: name.slice(0, 40), avatarIcon: icon, showInRanking: showRank };
+      cloudProfile = { ...cloudProfile, displayName: name.slice(0, 40), avatarIcon: icon, showInRanking: showRank };
       persistCloudProfile();
       closeModal();
       await cloudPushState(false);
@@ -5619,8 +5786,10 @@
         }
       } catch (_) {}
       cloudSession = null;
+      cloudProfile = { displayName: '', avatarIcon: '🛡️', showInRanking: true, isInvisible: false, isAdmin: false };
       cloudSyncStatus = 'idle';
       cloudLastSyncAt = null;
+      persistCloudProfile();
       persistCloudSession();
       closeModal();
       updateCloudHud();
@@ -5672,6 +5841,7 @@
       const name = (document.getElementById('wg-name')?.value || '').trim();
       const email = (document.getElementById('wg-email')?.value || '').trim();
       const password = document.getElementById('wg-password')?.value || '';
+      const specialCode = (document.getElementById('wg-special-code')?.value || '').trim();
       const errBox = document.getElementById('wg-error');
       const btn = document.getElementById('wg-submit-btn');
 
@@ -5720,7 +5890,14 @@
         persistCloudSession();
         updateCloudHud();
         hideWelcomeGate();
+        const wgCodeEl = document.getElementById('wg-special-code');
+        const wgMoreEl = document.getElementById('wg-more-details');
+        if (wgCodeEl) wgCodeEl.value = '';
+        if (wgMoreEl) wgMoreEl.open = false;
         showToast(isSignup ? `🛡️ Bem-vindo ao Aegis System, ${getCloudDisplayName()}!` : `☁️ Bem-vindo de volta, ${getCloudDisplayName()}!`, 'gold');
+        if (specialCode) {
+          await redeemAegisCode(specialCode, false);
+        }
         await cloudPullAndSync(isSignup ? 'auto' : 'login');
         fetchLeaderboard(currentRankingMetric, true);
         try {
@@ -5787,13 +5964,18 @@
           : (cloudSyncStatus === 'offline' ? 'Offline' : (cloudSyncStatus === 'error' ? 'Erro de Sync' : 'Sincronizado'));
         badge.textContent = `☁️ ${statusLabel}`;
         badge.className = 'text-xs font-mono-num px-3 py-1 rounded-full ' + (cloudSyncStatus === 'synced' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300');
+        const cfgRoleTags = [
+          cloudProfile.isAdmin ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[10px] font-bold">🛡️ Admin</span>' : '',
+          cloudProfile.isInvisible ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200 text-[10px] font-bold">👻 Invisível (Teste)</span>' : ''
+        ].filter(Boolean).join('');
+        const rankingStatusLabel = cloudProfile.isInvisible ? 'Invisível (Teste)' : (cloudProfile.showInRanking !== false ? 'Visível' : 'Oculto');
         panel.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <span class="text-2xl">${escapeHtml(cloudProfile.avatarIcon || '🛡️')}</span>
               <div>
-                <div class="text-sm font-bold text-slate-100">${escapeHtml(getCloudDisplayName())}</div>
-                <div class="text-xs text-slate-400">${escapeHtml(cloudSession.user.email || '')} • Ranking Global: ${cloudProfile.showInRanking !== false ? 'Visível' : 'Oculto'}</div>
+                <div class="text-sm font-bold text-slate-100">${escapeHtml(getCloudDisplayName())}${cfgRoleTags}</div>
+                <div class="text-xs text-slate-400">${escapeHtml(cloudSession.user.email || '')} • Ranking Global: ${rankingStatusLabel}</div>
               </div>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -5832,14 +6014,25 @@
       if (statusEl) statusEl.textContent = '⏳ Carregando Ranking Global...';
       try {
         const useAuth = !!(cloudSession && cloudSession.user);
-        const rows = await supaFetch(`/rest/v1/leaderboard_entries?select=user_id,display_name,avatar_icon,global_rank,global_xp,alma_xp,mente_xp,corpo_xp,alma_rank,mente_rank,corpo_rank,total_levels,updated_at&order=${orderCol}.desc,updated_at.asc&limit=100`, { method: 'GET' }, useAuth);
+        const rows = await supaFetch(`/rest/v1/leaderboard_entries?select=user_id,display_name,avatar_icon,global_rank,global_xp,alma_xp,mente_xp,corpo_xp,alma_rank,mente_rank,corpo_rank,total_levels,is_invisible,is_admin,show_in_ranking,updated_at&order=${orderCol}.desc,updated_at.asc&limit=100`, { method: 'GET' }, useAuth);
         leaderboardRows = Array.isArray(rows) ? rows : [];
         leaderboardLastFetch = Date.now();
         try { localStorage.setItem(LEADERBOARD_CACHE_KEY, JSON.stringify(leaderboardRows)); } catch (_) {}
-        if (statusEl) statusEl.textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR')} • ${leaderboardRows.length} conta(s)`;
+        const visibleCount = leaderboardRows.filter(r => !r.is_invisible).length;
+        const invisibleCount = leaderboardRows.filter(r => !!r.is_invisible).length;
+        if (statusEl) {
+          statusEl.textContent = cloudProfile.isAdmin && invisibleCount > 0
+            ? `Atualizado às ${new Date().toLocaleTimeString('pt-BR')} • ${visibleCount} públicas + ${invisibleCount} teste`
+            : `Atualizado às ${new Date().toLocaleTimeString('pt-BR')} • ${visibleCount} conta(s)`;
+        }
       } catch (err) {
         if (statusEl) statusEl.textContent = `⚠️ Não foi possível atualizar agora (${err.message})`;
       }
+      renderRanking();
+    }
+
+    function toggleAdminInvisibleFilter() {
+      adminShowInvisible = !adminShowInvisible;
       renderRanking();
     }
 
@@ -5848,10 +6041,34 @@
       const tbodyEl = document.getElementById('ranking-table-body');
       const myPosEl = document.getElementById('ranking-my-position');
       const guestBanner = document.getElementById('ranking-guest-banner');
+      const adminBar = document.getElementById('ranking-admin-bar');
+      const adminSummary = document.getElementById('ranking-admin-summary');
+      const adminToggleBtn = document.getElementById('ranking-admin-toggle-btn');
+      const invBanner = document.getElementById('ranking-invisible-banner');
       if (!podiumEl || !tbodyEl) return;
 
       if (guestBanner) {
         guestBanner.classList.toggle('hidden', !!(cloudSession && cloudSession.user));
+      }
+
+      const isAdmin = !!cloudProfile.isAdmin;
+      const isInvisibleMe = !!cloudProfile.isInvisible;
+      const invisibleRows = leaderboardRows.filter(r => !!r.is_invisible);
+      if (adminBar) {
+        adminBar.classList.toggle('hidden', !isAdmin);
+        if (isAdmin) {
+          if (adminSummary) {
+            adminSummary.textContent = invisibleRows.length
+              ? `${invisibleRows.length} conta(s) invisível(is) de teste detectada(s).`
+              : 'Nenhuma conta invisível de teste no momento.';
+          }
+          if (adminToggleBtn) {
+            adminToggleBtn.textContent = adminShowInvisible ? '👻 Ocultar contas invisíveis' : '👻 Mostrar contas invisíveis';
+          }
+        }
+      }
+      if (invBanner) {
+        invBanner.classList.toggle('hidden', !isInvisibleMe);
       }
 
       const metricLabels = {
@@ -5863,15 +6080,23 @@
       const meta = metricLabels[currentRankingMetric] || metricLabels.global_xp;
       const myUid = cloudSession?.user?.id || null;
 
-      const sorted = [...leaderboardRows].sort((a, b) => (Number(b[currentRankingMetric]) || 0) - (Number(a[currentRankingMetric]) || 0));
+      // Contas invisíveis só aparecem no ranking para Admins (quando filtro ativo)
+      // — ou para o próprio dono da conta invisível (marcado claramente como Teste)
+      const filteredRows = leaderboardRows.filter(r => {
+        if (!r.is_invisible) return true;
+        if (isAdmin) return adminShowInvisible;
+        return false;
+      });
+      const sorted = [...filteredRows].sort((a, b) => (Number(b[currentRankingMetric]) || 0) - (Number(a[currentRankingMetric]) || 0));
+      const publicSorted = sorted.filter(r => !r.is_invisible);
 
       if (!sorted.length) {
         podiumEl.innerHTML = '';
         tbodyEl.innerHTML = `
           <div class="p-8 text-center text-xs text-slate-400 space-y-2">
             <div class="text-2xl">🏆</div>
-            <div>Ainda não há contas sincronizadas no Ranking Global.</div>
-            <div>Crie sua conta e seja o primeiro a entrar na classificação!</div>
+            <div>Ainda não há contas públicas sincronizadas no Ranking Global.</div>
+            <div>Continue evoluindo na árvore para entrar na classificação!</div>
           </div>
         `;
         if (myPosEl) myPosEl.textContent = '';
@@ -5880,7 +6105,8 @@
 
       const medals = ['🥇 1º Lugar', '🥈 2º Lugar', '🥉 3º Lugar'];
       const borders = ['border-amber-400/60 bg-amber-500/10', 'border-slate-300/40 bg-slate-500/10', 'border-orange-400/40 bg-orange-500/10'];
-      podiumEl.innerHTML = sorted.slice(0, 3).map((row, idx) => {
+      const podiumSource = publicSorted.length ? publicSorted : sorted;
+      podiumEl.innerHTML = podiumSource.slice(0, 3).map((row, idx) => {
         const isMe = myUid && row.user_id === myUid;
         return `
           <div class="holo-card rounded-2xl p-4 border ${borders[idx]} space-y-2">
@@ -5891,7 +6117,7 @@
             <div class="flex items-center gap-2.5">
               <span class="text-2xl">${escapeHtml(row.avatar_icon || '🛡️')}</span>
               <div class="min-w-0">
-                <div class="font-bold text-sm text-slate-100 truncate">${escapeHtml(row.display_name)}${isMe ? ' <span class="text-[10px] text-sky-300">(Você)</span>' : ''}</div>
+                <div class="font-bold text-sm text-slate-100 truncate">${escapeHtml(row.display_name)}${isMe ? ' <span class="text-[10px] text-sky-300">(Você)</span>' : ''}${row.is_invisible ? ' <span class="text-[10px] text-fuchsia-300">👻 Teste</span>' : ''}</div>
                 <div class="font-mono-num text-xs ${meta.color} font-bold">${Number(row[currentRankingMetric] || 0).toLocaleString('pt-BR')} ${meta.label}</div>
               </div>
             </div>
@@ -5903,22 +6129,32 @@
         `;
       }).join('');
 
-      const myIndex = myUid ? sorted.findIndex(r => r.user_id === myUid) : -1;
+      const myIndex = myUid ? publicSorted.findIndex(r => r.user_id === myUid) : -1;
       if (myPosEl) {
-        myPosEl.textContent = myIndex >= 0 ? `Sua posição: #${myIndex + 1} de ${sorted.length}` : `${sorted.length} participantes`;
+        myPosEl.textContent = isInvisibleMe
+          ? '👻 Conta Invisível (fora do ranking público)'
+          : (myIndex >= 0 ? `Sua posição: #${myIndex + 1} de ${publicSorted.length}` : `${publicSorted.length} participantes`);
       }
 
-      tbodyEl.innerHTML = sorted.map((row, idx) => {
+      let publicRankNum = 0;
+      tbodyEl.innerHTML = sorted.map((row) => {
         const isMe = myUid && row.user_id === myUid;
+        const isInv = !!row.is_invisible;
+        if (!isInv) publicRankNum++;
+        const posLabel = isInv ? '👻' : `#${publicRankNum}`;
+        const rowCls = isInv
+          ? 'bg-fuchsia-500/10 border-l-2 border-fuchsia-400/60'
+          : (isMe ? 'bg-sky-500/15' : 'hover:bg-slate-800/40');
         return `
-          <div class="px-5 py-3 flex items-center justify-between gap-3 text-xs ${isMe ? 'bg-sky-500/15' : 'hover:bg-slate-800/40'}">
+          <div class="px-5 py-3 flex items-center justify-between gap-3 text-xs ${rowCls}">
             <div class="flex items-center gap-3 min-w-0">
-              <span class="font-mono-num font-bold w-8 text-center ${idx < 3 ? 'text-amber-300' : 'text-slate-400'}">#${idx + 1}</span>
+              <span class="font-mono-num font-bold w-8 text-center ${!isInv && publicRankNum <= 3 ? 'text-amber-300' : (isInv ? 'text-fuchsia-300' : 'text-slate-400')}">${posLabel}</span>
               <span class="text-lg shrink-0">${escapeHtml(row.avatar_icon || '🛡️')}</span>
               <div class="min-w-0">
                 <div class="font-semibold text-slate-100 truncate">
                   ${escapeHtml(row.display_name)}
                   ${isMe ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 text-[10px] font-bold">Você</span>' : ''}
+                  ${isInv ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-fuchsia-500/25 border border-fuchsia-400/40 text-fuchsia-200 text-[10px] font-bold">👻 Invisível (Teste)</span>' : ''}
                 </div>
                 <div class="text-[11px] text-slate-400">✨ ${escapeHtml(row.alma_rank || 'F')} • 🧠 ${escapeHtml(row.mente_rank || 'F')} • ⚔️ ${escapeHtml(row.corpo_rank || 'F')} • ${Number(row.total_levels || 0)} patentes</div>
               </div>
@@ -6310,7 +6546,7 @@
         });
       }
 
-      loadCloudLocal();
+      await loadCloudLocal();
       updateCloudHud();
       syncAndroidWidgets();
       syncNotificationSchedule();

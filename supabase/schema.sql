@@ -120,3 +120,106 @@ values (
   true
 )
 on conflict (version) do nothing;
+
+-- ============================================================================
+-- 5. CONTAS INVISÍVEIS (TESTES) E ADMINISTRADORES (v3.4.0+)
+-- ============================================================================
+alter table public.leaderboard_entries
+  add column if not exists is_invisible boolean not null default false,
+  add column if not exists is_admin boolean not null default false;
+
+create or replace function public.is_current_user_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.leaderboard_entries
+    where user_id = auth.uid() and is_admin = true
+  );
+$$;
+
+drop policy if exists "leaderboard_select_public" on public.leaderboard_entries;
+create policy "leaderboard_select_public"
+  on public.leaderboard_entries for select
+  using (
+    (show_in_ranking = true and is_invisible = false)
+    or auth.uid() = user_id
+    or public.is_current_user_admin()
+  );
+
+create or replace function public.protect_leaderboard_roles()
+returns trigger
+language plpgsql
+as $$
+begin
+  if current_setting('aegis.role_update', true) is distinct from '1' then
+    if tg_op = 'INSERT' then
+      new.is_admin := false;
+      new.is_invisible := false;
+    else
+      new.is_admin := old.is_admin;
+      new.is_invisible := old.is_invisible;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_protect_leaderboard_roles on public.leaderboard_entries;
+create trigger trg_protect_leaderboard_roles
+  before insert or update on public.leaderboard_entries
+  for each row execute function public.protect_leaderboard_roles();
+
+create or replace function public.redeem_aegis_code(p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_code text := upper(trim(coalesce(p_code, '')));
+  v_role text := null;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'error', 'Faça login primeiro.');
+  end if;
+
+  if v_code = 'AEGIS-TESTE-2026' then
+    v_role := 'invisible';
+  elsif v_code = 'AEGIS-ADMIN-2026' then
+    v_role := 'admin';
+  else
+    return jsonb_build_object('ok', false, 'error', 'Código inválido.');
+  end if;
+
+  perform set_config('aegis.role_update', '1', true);
+
+  insert into public.leaderboard_entries (user_id, display_name, is_invisible, is_admin, show_in_ranking)
+  values (
+    v_uid,
+    coalesce((select raw_user_meta_data->>'display_name' from auth.users where id = v_uid), 'Guardião'),
+    v_role = 'invisible',
+    v_role = 'admin',
+    case when v_role = 'invisible' then false else true end
+  )
+  on conflict (user_id) do update set
+    is_invisible = case when v_role = 'invisible' then true else leaderboard_entries.is_invisible end,
+    is_admin = case when v_role = 'admin' then true else leaderboard_entries.is_admin end,
+    show_in_ranking = case when v_role = 'invisible' then false else leaderboard_entries.show_in_ranking end,
+    updated_at = now();
+
+  return jsonb_build_object(
+    'ok', true,
+    'role', v_role,
+    'is_invisible', (select is_invisible from public.leaderboard_entries where user_id = v_uid),
+    'is_admin', (select is_admin from public.leaderboard_entries where user_id = v_uid)
+  );
+end;
+$$;
+
+grant execute on function public.redeem_aegis_code(text) to authenticated;
+grant execute on function public.is_current_user_admin() to anon, authenticated;
