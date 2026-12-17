@@ -194,6 +194,25 @@
       animation: celestialGlow 2.4s infinite ease-in-out;
     }
 
+    /* Nó d'Água (Sombra Submersa Translúcida "+") */
+    .ghost-node {
+      cursor: pointer;
+      opacity: 0.54;
+      filter: url(#submerged-soft);
+      transition: opacity 0.28s ease, filter 0.28s ease;
+    }
+
+    .ghost-node:hover,
+    .ghost-node.ghost-focused {
+      opacity: 0.92;
+      filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+    }
+
+    .ghost-link {
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
     .period-tab {
       padding: 0.45rem 0.85rem;
       border-radius: 0.75rem;
@@ -350,9 +369,13 @@
               <feGaussianBlur stdDeviation="1.35" result="blur" />
               <feColorMatrix type="saturate" values="0.65" />
             </filter>
+            <filter id="submerged-soft" x="-35%" y="-35%" width="170%" height="170%">
+              <feGaussianBlur stdDeviation="0.85" result="blur" />
+              <feColorMatrix type="matrix" values="0.72 0 0 0 0  0 0.88 0 0 0.04  0 0 1.05 0 0.1  0 0 0 0.88 0" />
+            </filter>
           </defs>
-          <g id="tree-starfield" pointer-events="none"></g>
           <g id="tree-camera">
+            <g id="tree-starfield" pointer-events="none"></g>
             <g id="tree-rings"></g>
             <g id="tree-links"></g>
             <g id="tree-core"></g>
@@ -517,12 +540,12 @@
         </label>
       </div>
 
-      <!-- Gestão de Troncos (Fixos: Alma, Mente e Corpo) -->
+      <!-- Gestão de Troncos (Fixos e Imutáveis: Alma, Mente e Corpo) -->
       <div class="holo-panel rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-sky-200">🌳 Troncos Fixos da Árvore</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Os 3 pilares (Alma 4x, Mente 2x, Corpo 1x) e a escala absoluta de XP (F a S) são fixos. Personalize ícone e cor de cada tronco ou expanda ramos e atividades na Árvore.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Os 3 pilares (Alma 4x, Mente 2x, Corpo 1x) e a escala absoluta de XP (F a S) são imutáveis. Ramos, sub-ramos e tarefas são totalmente editáveis pela Árvore.</p>
           </div>
         </div>
         <div id="config-trunks-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
@@ -789,34 +812,46 @@
       if (!trunk || !nodeId) return 'branch';
       for (const b of trunk.children || []) {
         if (b.id === nodeId) return 'branch';
-        for (const sb of b.children || []) {
-          if (sb.id === nodeId) return 'subbranch';
-          for (const act of sb.children || []) {
-            if (act.id === nodeId) return 'activity';
-          }
-        }
+        const found = findNodeInList(b.children, nodeId);
+        if (found) return found.kind === 'activity' ? 'activity' : 'subbranch';
       }
       const n = findNodeInList(trunk.children, nodeId);
       return (n && n.kind) || 'branch';
     }
 
     function findSubbranchOfActivity(trunk, activityId) {
-      for (const b of trunk.children || []) {
-        for (const sb of b.children || []) {
-          if ((sb.children || []).some(a => a.id === activityId)) {
-            return { branch: b, subbranch: sb };
+      function walk(list, branch) {
+        for (const n of list || []) {
+          if (n.kind !== 'activity') {
+            if ((n.children || []).some(c => c.id === activityId && c.kind === 'activity')) {
+              return { branch, subbranch: n };
+            }
+            const res = walk(n.children, branch);
+            if (res) return res;
           }
         }
+        return null;
+      }
+      for (const b of trunk.children || []) {
+        const res = walk(b.children, b);
+        if (res) return res;
       }
       return null;
     }
 
     function getSubbranchesOfTrunk(trunk) {
       const out = [];
-      for (const b of trunk.children || []) {
-        for (const sb of b.children || []) {
-          out.push({ branch: b, subbranch: sb });
+      function walk(list, branch, trail) {
+        for (const n of list || []) {
+          if (n.kind !== 'activity') {
+            const pathLabel = trail ? `${trail} → ${n.name}` : n.name;
+            out.push({ branch, subbranch: n, pathLabel });
+            walk(n.children, branch, pathLabel);
+          }
         }
+      }
+      for (const b of trunk.children || []) {
+        walk(b.children, b, b.name);
       }
       return out;
     }
@@ -914,136 +949,60 @@
     function createDefaultPreset() {
       const trunks = createFixedTrunks();
       const [alma, mente, corpo] = trunks;
-      const tasks = [];
 
-      function attachActivity(trunk, subbranch, opts) {
-        const taskId = uid('task');
-        const act = makeActivityNode(
-          opts.name, opts.period, opts.unit, opts.targetValue,
-          opts.category, opts.grade || 0, opts.icon, opts.parentActivityId || null, taskId
-        );
-        subbranch.children.push(act);
-        tasks.push({
-          id: taskId,
-          title: opts.name,
-          period: act.period,
-          trunkId: trunk.id,
-          nodeId: act.id,
-          subbranchId: subbranch.id,
-          category: act.category,
-          grade: act.grade,
-          targetValue: act.targetValue,
-          unit: act.unit,
-          logs: {}
-        });
-        return act;
-      }
+      // === ALMA (Peso 4x) ===
+      const rOracao = makeNode('Oração', 'min', null, [
+        makeNode('Orações várias', 'min', null, [], '🕯️', null, 'subbranch'),
+        makeNode('Rosário', 'terços', [
+          'Rezar 1 terço diário com recolhimento por 10 dias.',
+          'Rezar o Rosário diário com meditação dos mistérios.',
+          'Manter Rosário diário + 1 hora de oração mental.',
+          'Múltiplos rosários diários e Ofício Divino constantes.',
+          'Oração incessante em grau heroico (padrão dos grandes santos).'
+        ], [], '📿', null, 'subbranch')
+      ], '🙏', null, 'branch');
 
-      // === ALMA (Peso 4x — F: 0 absoluto → S: Sétima Morada / Padre Pio) ===
-      const sbRosario = makeNode('Santo Rosário', 'terços', [
-        'Rezar 1 terço diário com recolhimento por 10 dias.',
-        'Rezar o Rosário diário com meditação dos mistérios.',
-        'Manter 1 hora de oração contemplativa + Rosário diário.',
-        'Vida de oração contínua com múltiplos rosários e Ofício Divino.',
-        'Oração incessante em grau heroico (padrão dos grandes santos).'
-      ], [], '📿', null, 'subbranch');
-      const actRosarioAnual = attachActivity(alma, sbRosario, {
-        name: '365 dias de Rosário sem quebrar a corrente', period: 'annual', unit: 'dias', targetValue: '365', category: 'boost', grade: 2, icon: '🏛️'
-      });
-      attachActivity(alma, sbRosario, {
-        name: '1 Terço Meditado', period: 'daily', unit: 'terços', targetValue: '1', category: 'anchor', grade: 0, icon: '🙏', parentActivityId: actRosarioAnual.id
-      });
-
-      const sbExame = makeNode('Exame de Consciência', 'dias', [
-        '10 exames noturnos escritos com propósito concreto.',
-        '20 dias contínuos com revisão semanal de defeitos dominantes.',
-        '30 dias com direção clara e mortificação mensurável.',
-        '45 dias de vigilância constante e domínio das paixões.',
-        'Pureza de intenção e recolhimento habitual (Sétima Morada).'
-      ], [], '🌙', null, 'subbranch');
-      attachActivity(alma, sbExame, {
-        name: 'Exame Noturno Escrito', period: 'daily', unit: 'min', targetValue: '10', category: 'anchor', grade: 0, icon: '🌙'
-      });
-
-      const rOracao = makeNode('Vida de Oração', 'min', [
-        '15 min diários de oração silenciosa.',
-        '30 min diários + leitura orante.',
-        '1 hora diária de oração mental.',
-        '2+ horas diárias + ofício e silêncio interior.',
-        'União contemplativa constante (teto histórico).'
-      ], [sbRosario, sbExame], '🙏', null, 'branch');
-
-      const sbAscese = makeNode('Ascese & Temperança', 'atos', [
-        '10 dias cumprindo renúncias objetivas.',
-        '20 dias com jejum semanal disciplinado.',
-        '30 dias de sobriedade completa de telas e vícios.',
-        '45 dias de fortaleza constante sob provação.',
-        'Domínio heroico de si em toda circunstância.'
-      ], [], '⚖️', null, 'subbranch');
-      attachActivity(alma, sbAscese, {
-        name: 'Jejum / Mortificação Semanal', period: 'weekly', unit: 'dias', targetValue: '1', category: 'focus', grade: 1, icon: '🕯️'
-      });
-      const rVirtudes = makeNode('Virtudes & Caráter', 'atos', null, [sbAscese], '⚖️', null, 'branch');
+      const rVirtudes = makeNode('Virtudes', 'atos', null, [
+        makeNode('Prudência', 'atos', null, [], '🧭', null, 'subbranch'),
+        makeNode('Justiça', 'atos', null, [], '⚖️', null, 'subbranch'),
+        makeNode('Fortaleza', 'atos', null, [], '🛡️', null, 'subbranch'),
+        makeNode('Temperança', 'atos', null, [], '⏳', null, 'subbranch')
+      ], '⚖️', null, 'branch');
       alma.children = [rOracao, rVirtudes];
 
-      // === MENTE (Peso 2x — F: 0 absoluto → S: Polímata / Tomás de Aquino) ===
-      const sbLeitura = makeNode('Leitura Clássica', 'páginas', [
-        'Ler 100 páginas com anotações à margem.',
-        'Fichar 3 obras clássicas com síntese rigorosa.',
-        'Dominar 10 obras fundacionais e seus argumentos.',
-        'Ler clássicos no idioma original com produção crítica.',
-        'Erudição enciclopédica e síntese autoral de referência.'
-      ], [], '📖', null, 'subbranch');
-      const actLivrosAnual = attachActivity(mente, sbLeitura, {
-        name: 'Concluir 12 Obras Clássicas Fichadas', period: 'annual', unit: 'livros', targetValue: '12', category: 'boost', grade: 2, icon: '🏛️'
-      });
-      const actResumoMensal = attachActivity(mente, sbLeitura, {
-        name: 'Fichamento Mensal de 1 Clássico', period: 'monthly', unit: 'livros', targetValue: '1', category: 'focus', grade: 1, icon: '🗓️', parentActivityId: actLivrosAnual.id
-      });
-      attachActivity(mente, sbLeitura, {
-        name: 'Bloco de Estudo Profundo', period: 'daily', unit: 'min', targetValue: '50', category: 'focus', grade: 0, icon: '📚', parentActivityId: actResumoMensal.id
-      });
+      // === MENTE (Peso 2x) ===
+      const rInteligencia = makeNode('Inteligência', 'sessões', null, [
+        makeNode('Raciocínio Lógico', 'sessões', null, [], '🔮', null, 'subbranch'),
+        makeNode('Criatividade', 'sessões', null, [], '✨', null, 'subbranch')
+      ], '🧠', null, 'branch');
 
-      const rEstudo = makeNode('Estudo & Erudição', 'min', null, [sbLeitura], '📚', null, 'branch');
+      const rConhecimento = makeNode('Conhecimento', 'min', null, [
+        makeNode('Gramática', 'páginas', null, [], '📜', null, 'subbranch'),
+        makeNode('Retórica', 'sessões', null, [], '🗣️', null, 'subbranch'),
+        makeNode('Dialética', 'sessões', null, [], '⚔️', null, 'subbranch'),
+        makeNode('Aritmética', 'exercícios', null, [], '💎', null, 'subbranch'),
+        makeNode('Geometria', 'exercícios', null, [], '📐', null, 'subbranch'),
+        makeNode('Música', 'min', null, [], '🎵', null, 'subbranch'),
+        makeNode('Astrologia', 'sessões', null, [], '🌟', null, 'subbranch')
+      ], '📚', null, 'branch');
+      mente.children = [rInteligencia, rConhecimento];
 
-      const sbMemoria = makeNode('Memória & Lógica', 'sessões', null, [], '🧠', null, 'subbranch');
-      attachActivity(mente, sbMemoria, {
-        name: 'Revisão Semanal de Memória / Palácio', period: 'weekly', unit: 'sessões', targetValue: '2', category: 'focus', grade: 0, icon: '🧠'
-      });
-      const rCognicao = makeNode('Cognição & Foco', 'sessões', null, [sbMemoria], '🔮', null, 'branch');
-      mente.children = [rEstudo, rCognicao];
+      // === CORPO (Peso 1x — Opção 1: Vigor & Regime) ===
+      const rVigor = makeNode('Vigor', 'treinos', null, [
+        makeNode('Força', 'treinos', null, [], '🏋️', null, 'subbranch'),
+        makeNode('Resistência', 'km', null, [], '🏃', null, 'subbranch'),
+        makeNode('Velocidade & Agilidade', 'sessões', null, [], '⚡', null, 'subbranch'),
+        makeNode('Mobilidade & Equilíbrio', 'min', null, [], '🌿', null, 'subbranch'),
+        makeNode('Combate', 'treinos', null, [], '⚔️', null, 'subbranch')
+      ], '💪', null, 'branch');
 
-      // === CORPO (Peso 1x — F: 0 absoluto → S: Atleta de Elite Natural) ===
-      const sbCorrida = makeNode('Resistência / Cardio', 'km', [
-        'Correr 5 km contínuos sem parar.',
-        'Correr 10 km abaixo de 50 minutos.',
-        'Completar Meia Maratona (21 km) com ritmo firme.',
-        'Completar Maratona (42 km) com preparo estruturado.',
-        'Padrão de elite / ultramaratona com saúde plena.'
-      ], [], '🏃', null, 'subbranch');
-      attachActivity(corpo, sbCorrida, {
-        name: 'Treino de Corrida Semanal', period: 'weekly', unit: 'km', targetValue: '15', category: 'boost', grade: 0, icon: '🏃'
-      });
-
-      const sbCalistenia = makeNode('Força & Calistenia', 'treinos', [
-        'Completar 10 treinos com técnica limpa.',
-        '10 barras fixas + 30 flexões estritas.',
-        'Agachamento 1,5x peso corporal + muscle-up limpo.',
-        'Agachamento 2x peso corporal + força relativa avançada.',
-        'Ápice natural de força e controle corporal.'
-      ], [], '🏋️', null, 'subbranch');
-      attachActivity(corpo, sbCalistenia, {
-        name: 'Treino de Força', period: 'daily', unit: 'min', targetValue: '45', category: 'focus', grade: 0, icon: '💪'
-      });
-
-      const rTreino = makeNode('Força & Resistência', 'treinos', null, [sbCalistenia, sbCorrida], '🏋️', null, 'branch');
-
-      const sbSono = makeNode('Sono & Nutrição', 'dias', null, [], '💤', null, 'subbranch');
-      attachActivity(corpo, sbSono, {
-        name: 'Sono 7h+ e Alimentação Limpa', period: 'daily', unit: 'horas', targetValue: '7', category: 'anchor', grade: 0, icon: '💤'
-      });
-      const rBiologia = makeNode('Regime Biológico', 'dias', null, [sbSono], '❤️', null, 'branch');
-      corpo.children = [rTreino, rBiologia];
+      const rRegime = makeNode('Regime', 'dias', null, [
+        makeNode('Sono & Repouso', 'horas', null, [], '💤', null, 'subbranch'),
+        makeNode('Nutrição & Hidratação', 'dias', null, [], '💧', null, 'subbranch'),
+        makeNode('Respiração & Postura', 'min', null, [], '☀️', null, 'subbranch'),
+        makeNode('Ascese Corporal', 'atos', null, [], '🔥', null, 'subbranch')
+      ], '❤️', null, 'branch');
+      corpo.children = [rVigor, rRegime];
 
       return {
         settings: { weakestLinkLock: true, weightedHierarchy: true },
@@ -1053,7 +1012,7 @@
         dailyDamageToday: 0,
         frozenDays: {},
         trunks,
-        tasks,
+        tasks: [],
         rewards: [
           { id: uid('rew'), title: 'Café especial ou doce artesanal', tier: 'micro', cost: 35 },
           { id: uid('rew'), title: '1h de série ou jogo livre', tier: 'micro', cost: 30 },
@@ -1083,28 +1042,32 @@
           lastActivityDate: null,
           children: []
         };
+        // Troncos são estritamente imutáveis (nome, peso, ícone e cor fixos)
         base.fixedKey = spec.key;
         base.name = spec.name;
         base.weight = spec.weight;
-        base.icon = base.icon || spec.defaultIcon;
-        base.color = base.color || spec.defaultColor;
+        base.icon = spec.defaultIcon;
+        base.color = spec.defaultColor;
         base.rankIndex = Math.max(0, Math.min(6, Number(base.rankIndex) || 0));
         base.xp = Math.max(0, Number(base.xp) || 0);
         base.masteryPoints = Math.max(0, Number(base.masteryPoints) || 0);
         base.children = Array.isArray(base.children) ? base.children : [];
 
-        base.children.forEach(branch => {
-          branch.kind = 'branch';
-          branch.children = Array.isArray(branch.children) ? branch.children : [];
-          branch.children.forEach(sub => {
-            sub.kind = 'subbranch';
-            sub.children = Array.isArray(sub.children) ? sub.children : [];
-            sub.children.forEach(act => {
-              act.kind = 'activity';
-              act.period = PERIOD_CONFIG[act.period] ? act.period : 'daily';
-            });
+        function normalizeSubtree(list, isTopBranch) {
+          list.forEach(node => {
+            node.children = Array.isArray(node.children) ? node.children : [];
+            if (isTopBranch) {
+              node.kind = 'branch';
+              normalizeSubtree(node.children, false);
+            } else if (node.kind === 'activity') {
+              node.period = PERIOD_CONFIG[node.period] ? node.period : 'daily';
+            } else {
+              node.kind = 'subbranch';
+              normalizeSubtree(node.children, false);
+            }
           });
-        });
+        }
+        normalizeSubtree(base.children, true);
         return base;
       });
       state.trunks = fixed;
@@ -1282,49 +1245,77 @@
       if (!el || starfieldInitialized) return;
       starfieldInitialized = true;
 
-      // Gerador determinístico para estrelas e constelações ao longe
-      let seed = 42197;
+      // Gerador determinístico para um firmamento amplo no espaço do mundo da árvore
+      // Ao focar em um nó aparece aquela região do céu; ao dar zoom para trás aparece o céu inteiro
+      let seed = 918273;
       const rand = () => {
         seed = (seed * 1664525 + 1013904223) % 4294967296;
         return seed / 4294967296;
       };
 
-      const starColors = ['#ffffff', '#e0f2fe', '#bae6fd', '#fef3c7', '#c7d2fe'];
+      const starColors = ['#ffffff', '#e0f2fe', '#bae6fd', '#fef3c7', '#c7d2fe', '#fde68a'];
       let markup = '';
 
-      // 7 constelações sutis ao fundo
+      // Nebulosas tênues distantes em diferentes regiões do céu
+      const nebulae = [
+        { x: -1100, y: -950, r: 520, color: 'rgba(56, 189, 248, 0.045)' },
+        { x: 1250, y: -780, r: 580, color: 'rgba(245, 176, 65, 0.04)' },
+        { x: 980, y: 1120, r: 540, color: 'rgba(129, 140, 248, 0.045)' },
+        { x: -1350, y: 980, r: 560, color: 'rgba(52, 211, 153, 0.038)' },
+        { x: 0, y: -1550, r: 620, color: 'rgba(250, 204, 21, 0.035)' }
+      ];
+      nebulae.forEach(n => {
+        markup += `<circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="${n.color}" />`;
+      });
+
+      // 16 constelações espalhadas por todo o céu (tanto perto dos setores quanto ao longe)
       const constellations = [
-        [[-520, -340], [-455, -370], [-390, -335], [-345, -390], [-285, -365]],
-        [[310, -380], [375, -340], [435, -365], [495, -315], [440, -270]],
-        [[-560, 120], [-495, 165], [-435, 130], [-380, 195], [-440, 240]],
-        [[360, 210], [430, 180], [495, 225], [555, 190], [520, 280]],
-        [[-140, -440], [-75, -475], [-10, -435], [55, -465], [115, -420]],
-        [[-180, 390], [-105, 425], [-35, 385], [45, 420], [110, 375]],
-        [[610, -60], [670, -15], [645, 55], [715, 85]]
+        // Setor Norte (Alma)
+        [[-220, -490], [-145, -565], [-55, -525], [25, -600], [115, -540], [195, -590]],
+        [[-520, -980], [-420, -1060], [-305, -1010], [-210, -1120], [-95, -1065]],
+        [[280, -1080], [390, -1160], [510, -1110], [600, -1220], [540, -1330], [420, -1280]],
+        // Setor Sudeste (Mente)
+        [[560, 120], [645, 195], [730, 150], [805, 245], [725, 325]],
+        [[1120, -240], [1230, -170], [1345, -210], [1440, -115], [1365, -25]],
+        [[980, 620], [1095, 585], [1190, 665], [1310, 625], [1260, 755], [1140, 740]],
+        [[460, 960], [570, 1045], [685, 995], [785, 1085], [715, 1185]],
+        // Setor Sudoeste (Corpo)
+        [[-590, 145], [-680, 220], [-765, 175], [-845, 265], [-760, 355]],
+        [[-1180, -190], [-1290, -115], [-1405, -165], [-1495, -70], [-1415, 35]],
+        [[-1020, 640], [-1135, 610], [-1240, 695], [-1355, 650], [-1295, 780]],
+        [[-480, 990], [-595, 1070], [-705, 1015], [-810, 1110], [-730, 1215]],
+        // Céu Profundo Exterior (visível ao dar zoom para trás)
+        [[-1880, -1180], [-1740, -1290], [-1590, -1220], [-1470, -1340], [-1350, -1245]],
+        [[1620, -1140], [1760, -1250], [1910, -1180], [2040, -1310], [1960, -1425]],
+        [[-1850, 1220], [-1700, 1340], [-1560, 1270], [-1420, 1385], [-1510, 1495]],
+        [[1640, 1190], [1785, 1300], [1925, 1235], [2055, 1350], [1940, 1460]],
+        [[-160, 1420], [-45, 1510], [85, 1465], [195, 1555], [120, 1655]]
       ];
 
       constellations.forEach(pts => {
         for (let i = 0; i < pts.length - 1; i++) {
           const [x1, y1] = pts[i];
           const [x2, y2] = pts[i + 1];
-          markup += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(125,211,252,0.13)" stroke-width="0.75" stroke-dasharray="2 3" />`;
+          markup += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(125,211,252,0.16)" stroke-width="0.9" stroke-dasharray="3 4" />`;
         }
         pts.forEach(([sx, sy], idx) => {
-          const dur = (3.4 + (idx % 4) * 1.1).toFixed(1);
-          const delay = (idx * 0.7).toFixed(1);
-          markup += `<circle cx="${sx}" cy="${sy}" r="1.7" fill="#e0f2fe" class="star-twinkle" style="--twinkle-dur:${dur}s;--twinkle-delay:${delay}s" />`;
+          const dur = (3.0 + (idx % 4) * 1.1).toFixed(1);
+          const delay = (idx * 0.65).toFixed(1);
+          markup += `<circle cx="${sx}" cy="${sy}" r="3.4" fill="rgba(125,211,252,0.16)" />`;
+          markup += `<circle cx="${sx}" cy="${sy}" r="1.9" fill="#f0f9ff" class="star-twinkle" style="--twinkle-dur:${dur}s;--twinkle-delay:${delay}s" />`;
         });
       });
 
-      // ~165 pontos brilhantes ao longe
-      for (let i = 0; i < 165; i++) {
-        const sx = ((rand() - 0.5) * 2200).toFixed(1);
-        const sy = ((rand() - 0.5) * 1500).toFixed(1);
-        const r = (0.45 + rand() * 1.35).toFixed(2);
+      // ~760 estrelas espalhadas por todo o firmamento (-2800..2800 x -2300..2300)
+      for (let i = 0; i < 760; i++) {
+        const sx = ((rand() - 0.5) * 5600).toFixed(1);
+        const sy = ((rand() - 0.5) * 4600).toFixed(1);
+        const sizeRoll = rand();
+        const r = (sizeRoll > 0.94 ? (1.8 + rand() * 1.0) : (0.55 + rand() * 1.25)).toFixed(2);
         const color = starColors[Math.floor(rand() * starColors.length)];
-        const op = (0.2 + rand() * 0.65).toFixed(2);
+        const op = (0.28 + rand() * 0.7).toFixed(2);
         if (i % 3 === 0) {
-          const dur = (2.8 + rand() * 4.5).toFixed(1);
+          const dur = (2.4 + rand() * 4.8).toFixed(1);
           const delay = (rand() * 5).toFixed(1);
           markup += `<circle cx="${sx}" cy="${sy}" r="${r}" fill="${color}" opacity="${op}" class="star-twinkle" style="--twinkle-dur:${dur}s;--twinkle-delay:${delay}s" />`;
         } else {
@@ -1358,6 +1349,8 @@
     function getSelectedKey() {
       if (selectedRef.type === 'trunk') return `trunk:${selectedRef.trunkId}`;
       if (selectedRef.type === 'node') return `node:${selectedRef.trunkId}:${selectedRef.nodeId}`;
+      if (selectedRef.type === 'ghost') return 'ghost:hub';
+      if (selectedRef.type === 'ghost-choice') return `ghost:choice:${selectedRef.choice}`;
       return 'core';
     }
 
@@ -1378,8 +1371,8 @@
           : '<span class="text-slate-400">Nenhum tronco ativo</span>';
       }
 
-      // Anéis guias hexagonais concêntricos (Troncos, Ramos, Sub-ramos, Atividades)
-      ringsEl.innerHTML = [180, 325, 455, 575, 685].map((r, i) => `
+      // Anéis guias hexagonais concêntricos
+      ringsEl.innerHTML = [180, 325, 455, 585, 715].map((r, i) => `
         <polygon points="${hexPoints(r)}" fill="none"
           stroke="rgba(56, 189, 248, ${i === 0 ? 0.16 : 0.07})"
           stroke-width="1" stroke-dasharray="${i === 0 ? '5 7' : '2 9'}" />
@@ -1442,7 +1435,7 @@
         };
         treeLayoutNodes.push(trunkLayout);
 
-        const linkFocused = !focusActive || activeKey === trunkKey || activeKey === 'core' || (selectedRef.type === 'node' && selectedRef.trunkId === trunk.id);
+        const linkFocused = !focusActive || activeKey === trunkKey || activeKey === 'core' || (selectedRef.trunkId === trunk.id);
         linksMarkup += `
           <line class="tree-link" x1="0" y1="0" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}"
             stroke="${trunk.color}" stroke-opacity="${linkFocused ? 0.55 : 0.14}" stroke-width="${linkFocused ? 2.6 : 1.5}" />
@@ -1452,7 +1445,7 @@
         if (activeKey === trunkKey) frontNodesMarkup += trunkSvg;
         else backNodesMarkup += trunkSvg;
 
-        const usableArc = Math.min(sectorSize * 0.86, Math.PI * 0.94);
+        const usableArc = Math.min(sectorSize * 0.88, Math.PI * 0.96);
         const branchResult = collectBranchChildren(
           trunk,
           trunk.children || [],
@@ -1471,6 +1464,11 @@
         frontNodesMarkup += branchResult.front;
       });
 
+      // Renderiza o Nó d'Água (sombra submersa "+") e, para sub-ramos, as 2 opções a 120°!
+      const ghostResult = buildUnderwaterGhostMarkup();
+      linksMarkup += ghostResult.links;
+      frontNodesMarkup += ghostResult.nodes;
+
       linksEl.innerHTML = linksMarkup;
       nodesEl.innerHTML = backNodesMarkup + frontNodesMarkup;
       applyCameraTransform();
@@ -1483,7 +1481,7 @@
       const count = children.length;
       if (!count) return { links, back, front };
 
-      const radius = depth === 2 ? 325 : 455;
+      const radius = depth === 2 ? 325 : 455 + (depth - 3) * 130;
       const span = endAngle - startAngle;
       const step = span / count;
 
@@ -1500,6 +1498,7 @@
         const nodeLayout = {
           key: nodeKey,
           type: 'node',
+          kind: node.kind || (depth === 2 ? 'branch' : 'subbranch'),
           trunkId: trunk.id,
           nodeId: node.id,
           name: node.name,
@@ -1527,23 +1526,214 @@
         else back += nodeSvg;
 
         if (node.children && node.children.length) {
-          if (depth === 2) {
-            // Ramo -> Sub-ramos
-            const sub = collectBranchChildren(trunk, node.children, nodeKey, nodeLayout, nx, ny, aStart, aEnd, 3, focusActive, activeKey);
-            links += sub.links;
-            back += sub.back;
-            front += sub.front;
-          } else {
-            // Sub-ramo -> Nós de Atividade organizados por período e vínculo!
-            const actRes = collectActivityNodes(trunk, node.children, nodeKey, nodeLayout, nx, ny, radius, aStart, aEnd, focusActive, activeKey);
-            links += actRes.links;
-            back += actRes.back;
-            front += actRes.front;
+          const childSubbranches = node.children.filter(c => c.kind !== 'activity');
+          const childActivities = node.children.filter(c => c.kind === 'activity');
+
+          if (childSubbranches.length && childActivities.length) {
+            const totalUnits = childSubbranches.length + childActivities.length;
+            const splitAngle = aStart + (aEnd - aStart) * (childSubbranches.length / totalUnits);
+            const sub = collectBranchChildren(trunk, childSubbranches, nodeKey, nodeLayout, nx, ny, aStart, splitAngle, depth + 1, focusActive, activeKey);
+            links += sub.links; back += sub.back; front += sub.front;
+            const actRes = collectActivityNodes(trunk, childActivities, nodeKey, nodeLayout, nx, ny, radius, splitAngle, aEnd, focusActive, activeKey);
+            links += actRes.links; back += actRes.back; front += actRes.front;
+          } else if (childSubbranches.length) {
+            const sub = collectBranchChildren(trunk, childSubbranches, nodeKey, nodeLayout, nx, ny, aStart, aEnd, depth + 1, focusActive, activeKey);
+            links += sub.links; back += sub.back; front += sub.front;
+          } else if (childActivities.length) {
+            const actRes = collectActivityNodes(trunk, childActivities, nodeKey, nodeLayout, nx, ny, radius, aStart, aEnd, focusActive, activeKey);
+            links += actRes.links; back += actRes.back; front += actRes.front;
           }
         }
       });
 
       return { links, back, front };
+    }
+
+    function buildUnderwaterGhostMarkup() {
+      let links = '';
+      let nodes = '';
+
+      let anchorKey = null;
+      let ghostMode = null;
+      let trunkId = selectedRef.trunkId || null;
+      let nodeId = selectedRef.nodeId || null;
+
+      if (selectedRef.type === 'trunk') {
+        anchorKey = `trunk:${trunkId}`;
+        ghostMode = 'trunk';
+      } else if (selectedRef.type === 'node') {
+        const trunk = findTrunk(trunkId);
+        const node = trunk && findNodeInList(trunk.children, nodeId);
+        if (!trunk || !node) return { links, nodes };
+        const kind = getNodeKind(trunk, nodeId);
+        if (kind === 'activity' && (node.period === 'daily' || !node.period)) {
+          return { links, nodes };
+        }
+        anchorKey = `node:${trunkId}:${nodeId}`;
+        ghostMode = kind;
+      } else if (selectedRef.type === 'ghost' || selectedRef.type === 'ghost-choice') {
+        ghostMode = selectedRef.ghostMode;
+        anchorKey = ghostMode === 'trunk' ? `trunk:${trunkId}` : `node:${trunkId}:${nodeId}`;
+      } else {
+        return { links, nodes };
+      }
+
+      const anchor = treeLayoutNodes.find(n => n.key === anchorKey);
+      if (!anchor) return { links, nodes };
+
+      // Posicionar o Nó d'Água radialmente para fora (levemente deslocado se estiver na vertical pura para manter cima/baixo nítidos nos 120°)
+      let outAngle = Math.atan2(anchor.y, anchor.x);
+      if (Math.abs(Math.cos(outAngle)) < 0.28) {
+        outAngle += outAngle < 0 ? 0.38 : -0.38;
+      }
+      const dist = ghostMode === 'trunk' ? 96 : 86;
+      const gx = anchor.x + Math.cos(outAngle) * dist;
+      const gy = anchor.y + Math.sin(outAngle) * dist;
+
+      const hubKey = 'ghost:hub';
+      const hubFocused = selectedRef.type === 'ghost';
+      const hubExpanded = ghostMode === 'subbranch' && (selectedRef.type === 'ghost' || selectedRef.type === 'ghost-choice');
+
+      anchor.childKeys.push(hubKey);
+      const hubLayout = {
+        key: hubKey,
+        type: 'ghost',
+        ghostMode,
+        trunkId,
+        nodeId,
+        name: ghostMode === 'trunk' ? 'Novo Ramo' : (ghostMode === 'branch' ? 'Novo Sub-ramo' : (ghostMode === 'activity' ? 'Nova Sub-atividade' : 'Adicionar')),
+        icon: '+',
+        color: '#7dd3fc',
+        x: gx,
+        y: gy,
+        parentKey: anchor.key,
+        childKeys: []
+      };
+      treeLayoutNodes.push(hubLayout);
+
+      links += `
+        <line class="ghost-link" x1="${anchor.x.toFixed(1)}" y1="${anchor.y.toFixed(1)}" x2="${gx.toFixed(1)}" y2="${gy.toFixed(1)}"
+          stroke="rgba(125,211,252,${hubFocused || hubExpanded ? 0.55 : 0.3})" stroke-width="1.6" stroke-dasharray="4 4" />
+      `;
+
+      const hubR = 22;
+      const hubLabel = ghostMode === 'trunk' ? '+ Ramo' : (ghostMode === 'branch' ? '+ Sub-ramo' : (ghostMode === 'activity' ? '+ Tarefa' : '+ Adicionar'));
+      nodes += `
+        <g class="ghost-node ${hubFocused ? 'ghost-focused' : ''}" transform="translate(${gx.toFixed(1)}, ${gy.toFixed(1)})${hubFocused ? ' scale(1.12)' : ''}"
+          onclick="handleGhostHubClick('${ghostMode}', '${trunkId}', '${nodeId || ''}')">
+          <polygon points="${hexPoints(hubR + 5)}" fill="rgba(14, 165, 233, ${hubFocused ? 0.16 : 0.07})" />
+          <polygon points="${hexPoints(hubR)}" fill="rgba(7, 25, 48, 0.58)" stroke="rgba(125, 211, 252, ${hubFocused ? 0.85 : 0.48})" stroke-width="${hubFocused ? 2.2 : 1.5}" stroke-dasharray="${hubFocused ? '' : '4 3'}" stroke-linejoin="round" />
+          <text x="0" y="6" text-anchor="middle" fill="rgba(186, 230, 253, 0.9)" font-size="18" font-weight="700">+</text>
+          ${hubFocused ? `<text x="0" y="${hubR + 13}" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="600">${escapeHtml(hubLabel)}</text>` : ''}
+        </g>
+      `;
+
+      // Quando em um SUB-RAMO e o foco passa para o Nó d'Água: abrir 2 opções a exatos 120° uma da outra e 120° do sub-ramo!
+      if (hubExpanded) {
+        const backAngle = Math.atan2(anchor.y - gy, anchor.x - gx);
+        const a1 = backAngle + (2 * Math.PI) / 3;
+        const a2 = backAngle - (2 * Math.PI) / 3;
+        const cDist = 86;
+        const p1 = { x: gx + Math.cos(a1) * cDist, y: gy + Math.sin(a1) * cDist };
+        const p2 = { x: gx + Math.cos(a2) * cDist, y: gy + Math.sin(a2) * cDist };
+
+        // A opção mais ACIMA (menor Y) é Novo Sub-ramo; a mais ABAIXO (maior Y) é Nova Tarefa
+        const topPos = p1.y <= p2.y ? p1 : p2;
+        const botPos = p1.y <= p2.y ? p2 : p1;
+
+        const choices = [
+          { choice: 'subbranch', label: 'Novo Sub-ramo', icon: '🌿', pos: topPos },
+          { choice: 'activity',  label: 'Nova Tarefa',   icon: '🎯', pos: botPos }
+        ];
+
+        choices.forEach(c => {
+          const cKey = `ghost:choice:${c.choice}`;
+          const cFocused = selectedRef.type === 'ghost-choice' && selectedRef.choice === c.choice;
+          hubLayout.childKeys.push(cKey);
+          treeLayoutNodes.push({
+            key: cKey,
+            type: 'ghost-choice',
+            ghostMode: 'subbranch',
+            choice: c.choice,
+            trunkId,
+            nodeId,
+            name: c.label,
+            icon: c.icon,
+            color: '#7dd3fc',
+            x: c.pos.x,
+            y: c.pos.y,
+            parentKey: hubKey,
+            childKeys: []
+          });
+
+          links += `
+            <line class="ghost-link" x1="${gx.toFixed(1)}" y1="${gy.toFixed(1)}" x2="${c.pos.x.toFixed(1)}" y2="${c.pos.y.toFixed(1)}"
+              stroke="rgba(125,211,252,${cFocused ? 0.8 : 0.45})" stroke-width="${cFocused ? 2 : 1.5}" stroke-dasharray="4 3" />
+          `;
+
+          const cr = 21;
+          nodes += `
+            <g class="ghost-node ${cFocused ? 'ghost-focused' : ''}" transform="translate(${c.pos.x.toFixed(1)}, ${c.pos.y.toFixed(1)})${cFocused ? ' scale(1.16)' : ''}"
+              onclick="handleGhostChoiceClick('${c.choice}', '${trunkId}', '${nodeId}')">
+              <polygon points="${hexPoints(cr + 5)}" fill="rgba(56, 189, 248, ${cFocused ? 0.2 : 0.09})" />
+              <polygon points="${hexPoints(cr)}" fill="rgba(7, 28, 52, 0.72)" stroke="${cFocused ? '#fde047' : 'rgba(125, 211, 252, 0.6)'}" stroke-width="${cFocused ? 2.6 : 1.6}" stroke-linejoin="round" />
+              <text x="0" y="5" text-anchor="middle" font-size="14">${c.icon}</text>
+              <rect x="-46" y="${cr + 4}" width="92" height="14" rx="5" fill="rgba(2, 6, 23, 0.86)" stroke="rgba(125, 211, 252, ${cFocused ? 0.75 : 0.35})" stroke-width="0.8" />
+              <text x="0" y="${cr + 14}" text-anchor="middle" fill="${cFocused ? '#fef08a' : '#e0f2fe'}" font-size="9.5" font-weight="600">${c.label}</text>
+            </g>
+          `;
+        });
+      }
+
+      return { links, nodes };
+    }
+
+    function selectGhostHub(ghostMode, trunkId, nodeId) {
+      selectedRef = { type: 'ghost', ghostMode, trunkId, nodeId: nodeId || null };
+      renderTree();
+      focusSelectedNode();
+      renderInspector();
+      updateMobileInspectorButton();
+    }
+
+    function selectGhostChoice(choice, trunkId, nodeId) {
+      selectedRef = { type: 'ghost-choice', ghostMode: 'subbranch', choice, trunkId, nodeId };
+      renderTree();
+      focusSelectedNode();
+      renderInspector();
+      updateMobileInspectorButton();
+    }
+
+    function activateGhostAction(ghostMode, trunkId, nodeId, choice = null) {
+      if (ghostMode === 'trunk') {
+        openNodeModal(trunkId, null, 'branch');
+      } else if (ghostMode === 'branch') {
+        openNodeModal(trunkId, nodeId, 'subbranch');
+      } else if (ghostMode === 'subbranch') {
+        if (choice === 'subbranch') {
+          openNodeModal(trunkId, nodeId, 'subbranch');
+        } else if (choice === 'activity') {
+          openActivityModal(trunkId, nodeId);
+        } else {
+          selectGhostHub('subbranch', trunkId, nodeId);
+        }
+      } else if (ghostMode === 'activity') {
+        const trunk = findTrunk(trunkId);
+        const info = trunk && findSubbranchOfActivity(trunk, nodeId);
+        if (info) openActivityModal(trunkId, info.subbranch.id, nodeId);
+      }
+    }
+
+    function handleGhostHubClick(ghostMode, trunkId, nodeId) {
+      if (ghostMode === 'subbranch') {
+        selectGhostHub('subbranch', trunkId, nodeId);
+      } else {
+        activateGhostAction(ghostMode, trunkId, nodeId || null);
+      }
+    }
+
+    function handleGhostChoiceClick(choice, trunkId, nodeId) {
+      activateGhostAction('subbranch', trunkId, nodeId, choice);
     }
 
     function collectActivityNodes(trunk, activities, subbranchKey, subbranchLayout, subX, subY, subRadius, startAngle, endAngle, focusActive, activeKey) {
@@ -1755,16 +1945,10 @@
     function applyCameraTransform() {
       const viewport = document.getElementById('tree-viewport');
       const cam = document.getElementById('tree-camera');
-      const stars = document.getElementById('tree-starfield');
       if (!viewport || !cam) return;
       const cx = viewport.clientWidth / 2 + camera.x;
       const cy = viewport.clientHeight / 2 + camera.y;
       cam.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) scale(${camera.scale.toFixed(3)})`);
-      if (stars) {
-        const sx = viewport.clientWidth / 2 + camera.x * 0.16;
-        const sy = viewport.clientHeight / 2 + camera.y * 0.16;
-        stars.setAttribute('transform', `translate(${sx.toFixed(1)}, ${sy.toFixed(1)})`);
-      }
     }
 
     function animateCameraTo(targetX, targetY, targetScale, duration = 340) {
@@ -1795,7 +1979,7 @@
       const target = treeLayoutNodes.find(n => n.key === key) || treeLayoutNodes[0];
       if (!target) return;
       const desiredScale = target.type === 'core'
-        ? (window.innerWidth < 640 ? 0.52 : 0.82)
+        ? (window.innerWidth < 640 ? 0.52 : 0.78)
         : (target.type === 'trunk' ? Math.max(camera.scale, 0.96) : Math.max(camera.scale, 1.08));
       const clampedScale = Math.min(1.45, desiredScale);
       const tx = -target.x * clampedScale;
@@ -1811,13 +1995,13 @@
 
     function zoomTree(factor) {
       cancelCameraAnimation();
-      camera.scale = Math.max(0.28, Math.min(2.4, camera.scale * factor));
+      camera.scale = Math.max(0.15, Math.min(2.4, camera.scale * factor));
       applyCameraTransform();
     }
 
     function resetCamera() {
       cancelCameraAnimation();
-      camera = { x: 0, y: 0, scale: window.innerWidth < 640 ? 0.52 : 0.82 };
+      camera = { x: 0, y: 0, scale: window.innerWidth < 640 ? 0.52 : 0.78 };
       applyCameraTransform();
     }
 
@@ -1836,14 +2020,14 @@
         const dist = Math.hypot(vx, vy);
         if (dist < 1) continue;
         const dot = vx * dx + vy * dy;
-        if (dot <= 12) continue;
+        if (dot <= 10) continue;
         const cosAngle = dot / dist;
-        if (cosAngle < 0.32) continue;
+        if (cosAngle < 0.30) continue;
 
         const perp = Math.abs(vx * dy - vy * dx);
         const isDirectNeighbor = (cur.parentKey === candidate.key) || (cur.childKeys && cur.childKeys.includes(candidate.key));
         const isSameTrunk = cur.trunkId && candidate.trunkId && cur.trunkId === candidate.trunkId;
-        const relationFactor = isDirectNeighbor ? 0.72 : (isSameTrunk ? 0.92 : 1.0);
+        const relationFactor = isDirectNeighbor ? 0.65 : (isSameTrunk ? 0.92 : 1.0);
         const score = (dist + perp * 1.45) * relationFactor;
 
         if (score < bestScore) {
@@ -1855,6 +2039,8 @@
       if (!best) return;
       if (best.type === 'core') selectCore();
       else if (best.type === 'trunk') selectTrunk(best.trunkId);
+      else if (best.type === 'ghost') selectGhostHub(best.ghostMode, best.trunkId, best.nodeId);
+      else if (best.type === 'ghost-choice') selectGhostChoice(best.choice, best.trunkId, best.nodeId);
       else selectNode(best.trunkId, best.nodeId);
     }
 
@@ -1957,11 +2143,23 @@
         const isTypingInField = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable);
         if (isTypingInField) return;
 
-        // Navegação direcional por setas do teclado
+        // Navegação direcional por setas do teclado + Enter para ativar Nó d'Água
         if (e.key === 'ArrowUp') { e.preventDefault(); navigateTreeByArrow(0, -1); return; }
         if (e.key === 'ArrowDown') { e.preventDefault(); navigateTreeByArrow(0, 1); return; }
         if (e.key === 'ArrowLeft') { e.preventDefault(); navigateTreeByArrow(-1, 0); return; }
         if (e.key === 'ArrowRight') { e.preventDefault(); navigateTreeByArrow(1, 0); return; }
+        if (e.key === 'Enter' || e.key === ' ') {
+          if (selectedRef.type === 'ghost') {
+            e.preventDefault();
+            activateGhostAction(selectedRef.ghostMode, selectedRef.trunkId, selectedRef.nodeId, null);
+            return;
+          }
+          if (selectedRef.type === 'ghost-choice') {
+            e.preventDefault();
+            activateGhostAction('subbranch', selectedRef.trunkId, selectedRef.nodeId, selectedRef.choice);
+            return;
+          }
+        }
         if (e.key === 'Escape' || e.key === 'Home') { e.preventDefault(); selectCore(); return; }
 
         // Digitação automática (sem precisar clicar no campo pesquisar)
@@ -2051,7 +2249,11 @@
     function updateMobileInspectorButton() {
       const btn = document.getElementById('mobile-inspector-btn');
       if (!btn) return;
-      if (selectedRef.type === 'core') {
+      if (selectedRef.type === 'ghost') {
+        btn.textContent = '➕ Adicionar na Árvore';
+      } else if (selectedRef.type === 'ghost-choice') {
+        btn.textContent = selectedRef.choice === 'subbranch' ? '🌿 + Novo Sub-ramo' : '🎯 + Nova Tarefa';
+      } else if (selectedRef.type === 'core') {
         btn.textContent = '🛡️ Inspetor: Núcleo';
       } else if (selectedRef.type === 'trunk') {
         const t = findTrunk(selectedRef.trunkId);
@@ -2096,6 +2298,43 @@
     function renderInspector() {
       const titleEl = document.getElementById('inspector-title');
       const bodyEl = document.getElementById('inspector-content');
+
+      if (selectedRef.type === 'ghost' || selectedRef.type === 'ghost-choice') {
+        const trunk = findTrunk(selectedRef.trunkId);
+        const targetNode = trunk && selectedRef.nodeId ? findNodeInList(trunk.children, selectedRef.nodeId) : null;
+        const mode = selectedRef.ghostMode;
+        const isChoice = selectedRef.type === 'ghost-choice';
+
+        if (mode === 'subbranch') {
+          titleEl.textContent = isChoice
+            ? (selectedRef.choice === 'subbranch' ? '🌿 + Novo Sub-ramo' : '🎯 + Nova Tarefa')
+            : `➕ Expandir: ${targetNode ? targetNode.name : ''}`;
+          bodyEl.innerHTML = `
+            <div class="holo-card rounded-xl p-4 space-y-3">
+              <div class="text-xs text-sky-300 font-semibold">Nó d'Água — ${escapeHtml(targetNode ? targetNode.name : '')}</div>
+              <p class="text-xs text-slate-300">Escolha a opção acima para criar um novo <strong>Sub-ramo</strong> (ilimitado) ou abaixo para criar uma <strong>Tarefa / Nó de Atividade</strong> vinculada ao Check-in.</p>
+              <div class="grid grid-cols-1 gap-2">
+                <button onclick="openNodeModal('${selectedRef.trunkId}', '${selectedRef.nodeId}', 'subbranch')" class="w-full btn-holo py-2.5 rounded-xl text-xs font-bold ${isChoice && selectedRef.choice === 'subbranch' ? 'ring-2 ring-amber-300' : ''}">🌿 + Novo Sub-ramo (Acima)</button>
+                <button onclick="openActivityModal('${selectedRef.trunkId}', '${selectedRef.nodeId}')" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold ${isChoice && selectedRef.choice === 'activity' ? 'ring-2 ring-sky-300' : ''}">🎯 + Nova Tarefa / Atividade (Abaixo)</button>
+              </div>
+              <p class="text-[11px] text-slate-400">Dica: use <strong>↑ / ↓</strong> no teclado e pressione <strong>Enter</strong>.</p>
+            </div>
+          `;
+        } else {
+          const actionLabel = mode === 'trunk'
+            ? `+ Novo Ramo em ${trunk ? trunk.name : ''}`
+            : (mode === 'branch' ? `+ Novo Sub-ramo em ${targetNode ? targetNode.name : ''}` : `+ Nova Sub-atividade em ${targetNode ? targetNode.name : ''}`);
+          titleEl.textContent = `➕ ${actionLabel}`;
+          bodyEl.innerHTML = `
+            <div class="holo-card rounded-xl p-4 space-y-3">
+              <div class="text-xs text-sky-300 font-semibold">Nó d'Água</div>
+              <p class="text-xs text-slate-300">Pressione <strong>Enter</strong> ou clique abaixo para adicionar diretamente na árvore.</p>
+              <button onclick="activateGhostAction('${mode}', '${selectedRef.trunkId}', '${selectedRef.nodeId || ''}')" class="w-full btn-holo py-2.5 rounded-xl text-xs font-bold">${escapeHtml(actionLabel)}</button>
+            </div>
+          `;
+        }
+        return;
+      }
 
       if (selectedRef.type === 'core') {
         const g = getGlobalRankInfo();
@@ -2184,7 +2423,6 @@
 
           <div class="flex gap-2">
             <button onclick="openNodeModal('${trunk.id}', null, 'branch')" class="flex-1 btn-holo py-2 rounded-xl text-xs font-semibold">+ Novo Ramo</button>
-            <button onclick="openTrunkModal('${trunk.id}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">🎨 Aparência</button>
           </div>
 
           <div class="space-y-1.5">
@@ -2310,19 +2548,23 @@
             ${kind === 'branch'
               ? `<button onclick="openNodeModal('${trunk.id}', '${node.id}', 'subbranch')" class="btn-holo py-2 rounded-xl text-xs font-semibold">+ Novo Sub-ramo</button>`
               : (kind === 'subbranch'
-                ? `<button onclick="openActivityModal('${trunk.id}', '${node.id}')" class="btn-holo py-2 rounded-xl text-xs font-semibold">+ Nó de Atividade</button>`
+                ? `<button onclick="openNodeModal('${trunk.id}', '${node.id}', 'subbranch')" class="btn-holo py-2 rounded-xl text-xs font-semibold">🌿 + Sub-ramo</button>`
                 : `<button onclick="switchTab('checkin'); setCheckinPeriod('${node.period || 'daily'}')" class="btn-holo py-2 rounded-xl text-xs font-semibold">✅ Ver no Check-in</button>`)}
-            ${kind === 'activity'
-              ? `<button onclick="openEditActivityModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Atividade</button>`
-              : `<button onclick="openEditNodeModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Nó</button>`}
-            ${node.level >= 1 && !rusted ? `<button onclick="simulateRust('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-slate-800/70 hover:bg-orange-500/20 border border-slate-700 text-[11px] text-orange-300">🧪 Simular Ferrugem</button>` : '<div></div>'}
+            ${kind === 'subbranch'
+              ? `<button onclick="openActivityModal('${trunk.id}', '${node.id}')" class="btn-gold py-2 rounded-xl text-xs font-bold">🎯 + Nova Tarefa</button>`
+              : (kind === 'activity'
+                ? `<button onclick="openEditActivityModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Atividade</button>`
+                : `<button onclick="openEditNodeModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Ramo</button>`)}
+            ${kind === 'subbranch'
+              ? `<button onclick="openEditNodeModal('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">✏️ Editar Sub-ramo</button>`
+              : (node.level >= 1 && !rusted ? `<button onclick="simulateRust('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-slate-800/70 hover:bg-orange-500/20 border border-slate-700 text-[11px] text-orange-300">🧪 Simular Ferrugem</button>` : '<div></div>')}
             <button onclick="confirmDeleteNode('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] text-rose-300">🗑️ Excluir</button>
           </div>
 
           ${node.children && node.children.length ? `
             <div class="space-y-1.5">
               <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                ${kind === 'branch' ? `Sub-ramos (${node.children.length})` : `Nós de Atividade (${node.children.length})`}
+                ${kind === 'branch' ? `Sub-ramos (${node.children.length})` : `Filhos & Atividades (${node.children.length})`}
               </div>
               ${node.children.map(c => {
                 const cCfg = c.kind === 'activity' ? PERIOD_CONFIG[c.period] : null;
@@ -2868,9 +3110,7 @@
             <span class="font-mono-num text-xs text-sky-300">Peso Fixo ${t.weight}x</span>
           </div>
           <div class="text-xs text-slate-400">Rank ${getDisplayRank(t.rankIndex, t.secretRank)} • ${getAllNodesOfTrunk(t).length} nós • ${t.masteryPoints} PM</div>
-          <div class="flex gap-2 pt-1">
-            <button onclick="openTrunkModal('${t.id}')" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">🎨 Personalizar Ícone e Cor</button>
-          </div>
+          <div class="text-[11px] text-slate-500 pt-0.5">🔒 Pilar imutável (edite ramos, sub-ramos e tarefas na Árvore)</div>
         </div>
       `).join('');
     }
@@ -2980,42 +3220,8 @@
       if (fn) fn();
     }
 
-    function openTrunkModal(editId) {
-      const t = editId ? findTrunk(editId) : null;
-      if (!t) return;
-      openModal(`Personalizar Tronco: ${t.name}`, `
-        <div class="space-y-3">
-          <div class="holo-card rounded-xl p-2.5 flex items-center justify-between text-xs">
-            <span class="text-slate-300">Pilar fixo: <strong class="text-slate-100 font-rpg">${escapeHtml(t.name)}</strong></span>
-            <span class="font-mono-num text-sky-300">Peso fixo: ${t.weight}x</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Ícone (Emoji)</label>
-              <input id="m-trunk-icon" value="${escapeHtml(t.icon)}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100 text-center" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Cor</label>
-              <input id="m-trunk-color" type="color" value="${t.color}" class="w-full h-9 rounded-xl bg-slate-900 border border-slate-700 p-1 cursor-pointer" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400">Escolha rápida de ícone:</label>
-            ${renderIconPicker('m-trunk-icon')}
-          </div>
-          <button onclick="saveTrunkModal('${t.id}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Salvar Aparência</button>
-        </div>
-      `);
-    }
-
-    function saveTrunkModal(editId) {
-      const t = findTrunk(editId);
-      if (!t) return;
-      t.icon = document.getElementById('m-trunk-icon').value.trim() || t.icon;
-      t.color = document.getElementById('m-trunk-color').value || t.color;
-      saveState();
-      closeModal();
-      refreshAll();
+    function openTrunkModal() {
+      showToast('Os 3 troncos fixos (Alma, Mente e Corpo) não podem ser editados.', 'warn');
     }
 
     function openNodeModal(trunkId, parentNodeId, kind = 'branch') {
@@ -3027,7 +3233,7 @@
           <div class="grid grid-cols-4 gap-2">
             <div class="col-span-3">
               <label class="block text-xs text-slate-400 mb-1">Nome do ${kind === 'subbranch' ? 'Sub-ramo' : 'Ramo'}</label>
-              <input id="m-node-name" placeholder="Ex.: Santo Rosário, Estudo de Latim, Barras Fixas..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+              <input id="m-node-name" placeholder="Ex.: Rosário, Latim, Força..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
             </div>
             <div>
               <label class="block text-xs text-slate-400 mb-1">Ícone</label>
@@ -3095,11 +3301,15 @@
         candidates.map(a => `<option value="${a.id}" ${a.id === selectedParentId ? 'selected' : ''}>${escapeHtml(a.icon || '🎯')} ${escapeHtml(a.name)} (${PERIOD_CONFIG[a.period]?.label})</option>`).join('');
     }
 
-    function openActivityModal(trunkId, subbranchId) {
+    function openActivityModal(trunkId, subbranchId, preselectedParentActivityId = null) {
       const trunk = findTrunk(trunkId);
       const sub = trunk && findNodeInList(trunk.children, subbranchId);
       if (!trunk || !sub) return;
-      openModal(`Novo Nó de Atividade — ${sub.name}`, `
+      const parentAct = preselectedParentActivityId ? (sub.children || []).find(a => a.id === preselectedParentActivityId) : null;
+      const defaultPeriod = parentAct
+        ? (parentAct.period === 'annual' ? 'monthly' : (parentAct.period === 'monthly' ? 'weekly' : 'daily'))
+        : 'daily';
+      openModal(`Nova Tarefa / Atividade — ${sub.name}`, `
         <div class="space-y-3 max-h-[75vh] overflow-y-auto pr-1">
           <div class="grid grid-cols-4 gap-2">
             <div class="col-span-3">
@@ -3118,8 +3328,8 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-xs text-slate-400 mb-1">Período</label>
-              <select id="act-period" onchange="populateParentActivityOptions('${trunkId}', '${subbranchId}', this.value)" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
-                ${PERIOD_ORDER.map(p => `<option value="${p}">${PERIOD_CONFIG[p].icon} ${PERIOD_CONFIG[p].label}</option>`).join('')}
+              <select id="act-period" onchange="populateParentActivityOptions('${trunkId}', '${subbranchId}', this.value, null, '${preselectedParentActivityId || ''}')" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                ${PERIOD_ORDER.map(p => `<option value="${p}" ${p === defaultPeriod ? 'selected' : ''}>${PERIOD_CONFIG[p].icon} ${PERIOD_CONFIG[p].label}</option>`).join('')}
               </select>
             </div>
             <div>
@@ -3155,7 +3365,7 @@
           <button onclick="saveNewActivity('${trunkId}', '${subbranchId}')" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Criar Atividade + Tarefa no Check-in</button>
         </div>
       `);
-      populateParentActivityOptions(trunkId, subbranchId, 'daily');
+      populateParentActivityOptions(trunkId, subbranchId, defaultPeriod, null, preselectedParentActivityId || '');
     }
 
     function saveNewActivity(trunkId, subbranchId) {
@@ -3462,7 +3672,7 @@
       if (!sel || !trunk) return;
       const subs = getSubbranchesOfTrunk(trunk);
       sel.innerHTML = `<option value="">(Avulsa — sem nó na árvore)</option>` +
-        subs.map(({ branch, subbranch }) => `<option value="${subbranch.id}">${escapeHtml(branch.name)} → ${escapeHtml(subbranch.name)}</option>`).join('');
+        subs.map(({ subbranch, pathLabel }) => `<option value="${subbranch.id}">${escapeHtml(pathLabel)}</option>`).join('');
     }
 
     function saveNewTask() {
@@ -3889,8 +4099,8 @@
         },
         body: `
           <div class="holo-card rounded-xl p-2.5 space-y-1">
-            <div class="font-semibold text-sky-300">Personalização &amp; Backup JSON:</div>
-            <p class="text-slate-300">Personalize ícone e cor dos 3 pilares fixos (Alma 4x, Mente 2x, Corpo 1x), ative/desative a <strong>Hierarquia Ponderada</strong> e a <strong>Trava do Elo Mais Fraco</strong>, e use <strong>Exportar / Importar JSON</strong> para guardar cópias de segurança ou transferir seu progresso.</p>
+            <div class="font-semibold text-sky-300">Regras do Rank Global &amp; Backup JSON:</div>
+            <p class="text-slate-300">Os 3 troncos (Alma 4x, Mente 2x, Corpo 1x) são fixos e imutáveis. Aqui você ativa/desativa a <strong>Hierarquia Ponderada</strong> e a <strong>Trava do Elo Mais Fraco</strong>, restaura o preset clássico ou usa <strong>Exportar / Importar JSON</strong> para guardar cópias de segurança.</p>
           </div>
           <div class="holo-card rounded-xl p-3 space-y-1.5 border-amber-400/35">
             <div class="font-semibold text-amber-300">🗓️ Rotina Sugerida (Para Não Virar Burocracia):</div>

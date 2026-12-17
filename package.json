@@ -1,7 +1,7 @@
 {
   "name": "aegis-rpg",
   "productName": "AEGIS RPG",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "AEGIS RPG — Árvore de Habilidades Circular",
   "main": "main.js",
   "homepage": "https://aegis-rpg.local",
