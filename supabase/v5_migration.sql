@@ -13,7 +13,9 @@ alter table public.leaderboard_entries
   add column if not exists achievements jsonb not null default '[]'::jsonb,
   add column if not exists domain_tags text[] not null default '{}'::text[],
   add column if not exists city_club text not null default '',
-  add column if not exists share_slug text unique;
+  add column if not exists share_slug text unique,
+  add column if not exists avatar_frame text not null default '',
+  add column if not exists player_title text not null default '';
 
 create index if not exists idx_leaderboard_domain_tags on public.leaderboard_entries using gin (domain_tags);
 create index if not exists idx_leaderboard_share_slug on public.leaderboard_entries (share_slug);

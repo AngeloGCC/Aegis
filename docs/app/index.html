@@ -302,6 +302,44 @@
       pointer-events: none;
     }
 
+    /* Molduras Exclusivas de Foto no Ranking e Perfil (v5.1.0) */
+    .aegis-frame-gold_royal {
+      border: 2.5px solid #fbbf24 !important;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25), 0 0 16px rgba(245, 158, 11, 0.65) !important;
+    }
+    .aegis-frame-cosmic_star {
+      border: 2.5px solid #818cf8 !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 0 18px rgba(129, 140, 248, 0.75) !important;
+    }
+    .aegis-frame-emerald_vital {
+      border: 2.5px solid #34d399 !important;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28), 0 0 16px rgba(52, 211, 153, 0.65) !important;
+    }
+    .aegis-frame-arcane_grancrest {
+      border: 2.5px solid #38bdf8 !important;
+      box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.45), 0 0 20px rgba(56, 189, 248, 0.85) !important;
+    }
+    .aegis-frame-ruby_imperial {
+      border: 2.5px solid #fb7185 !important;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 0 18px rgba(244, 63, 94, 0.75) !important;
+    }
+
+    /* Fundo personalizado da árvore (cor ou imagem da galeria) */
+    #tree-custom-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      pointer-events: none;
+      z-index: 0;
+    }
+    #tree-custom-bg-dim {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
     .tree-link {
       transition: stroke-opacity 0.28s ease, stroke-width 0.28s ease;
     }
@@ -518,6 +556,8 @@
     <section id="tab-tree" class="tab-section flex-1 flex relative overflow-hidden" style="min-height: calc(100vh - 76px);">
       <!-- Viewport Interativo da Árvore -->
       <div id="tree-viewport" class="flex-1 relative overflow-hidden select-none cursor-grab active:cursor-grabbing" style="min-height: 540px;">
+        <div id="tree-custom-bg"></div>
+        <div id="tree-custom-bg-dim"></div>
         <canvas id="tree-sky-canvas" class="absolute inset-0 w-full h-full pointer-events-none block"></canvas>
         <svg id="tree-svg" class="relative z-[1] w-full h-full block">
           <defs>
@@ -712,43 +752,58 @@
       </div>
     </section>
 
-    <!-- 4. ABA LOJA & CONTRATOS -->
+    <!-- 4. ABA LOJA & ESTÚDIO AEGIS (ITENS TÁTICOS, MOLDURAS, ESTILOS DE ÁRVORE, ESTÚDIO ESTÉTICO & CONTRATOS) -->
     <section id="tab-shop" class="tab-section hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
-      <div class="holo-panel rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 class="font-rpg text-xl font-bold text-amber-200">🛒 Loja de Recompensas &amp; Contratos</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Saldo disponível na Carteira: <strong id="shop-wallet" class="font-mono-num text-emerald-300 text-sm">0 pts</strong></p>
-        </div>
-        <button onclick="openNewRewardModal()" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">+ Nova Recompensa</button>
-      </div>
-
-      <div id="shop-rewards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- Contratos de Punição -->
-        <div class="holo-panel rounded-2xl p-5 space-y-3">
-          <h3 class="font-rpg text-base font-bold text-rose-300">📜 Contratos de Punição (Domingo)</h3>
-          <div class="space-y-2.5">
-            <div>
-              <label class="block text-xs text-amber-300 mb-1">Zona Amarela (21–45 pts de perda)</label>
-              <input id="punish-yellow" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-xs text-orange-400 mb-1">Zona Vermelha (46–79 pts de perda)</label>
-              <input id="punish-red" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
-            </div>
-            <div>
-              <label class="block text-xs text-rose-400 mb-1">Zona Crítica (80+ pts de perda)</label>
-              <input id="punish-critical" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
-            </div>
-            <button onclick="savePunishments()" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Salvar Contratos</button>
+      <div class="holo-panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="font-rpg text-xl font-bold text-amber-200">🛒 Loja &amp; Estúdio Aegis</h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Saldo na Carteira: <strong id="shop-wallet" class="font-mono-num text-emerald-300 text-sm">0 pts</strong>
+              • <span id="shop-inv-summary" class="text-sky-300 font-mono-num">🛡️ 0 escudos • 🧪 0 poções</span>
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openPortalGuideCard()" class="btn-holo px-3 py-2 rounded-xl text-xs font-semibold">🌀 Sobre Portais &amp; Apostas</button>
+            <button onclick="openNewRewardModal()" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">+ Recompensa Pessoal</button>
           </div>
         </div>
+        <div id="shop-subtabs" class="flex items-center gap-2 overflow-x-auto pb-0.5"></div>
+      </div>
 
-        <!-- Histórico de Resgates -->
-        <div class="holo-panel rounded-2xl p-5 space-y-3">
-          <h3 class="font-rpg text-base font-bold text-sky-200">🎁 Histórico de Resgates</h3>
-          <div id="shop-history-list" class="space-y-2 text-xs max-h-64 overflow-y-auto"></div>
+      <!-- Conteúdo dinâmico das sub-abas da Loja (Táticos / Molduras / Estilos & Estúdio) -->
+      <div id="shop-dynamic-content" class="space-y-4"></div>
+
+      <!-- Seção Pessoal & Contratos (exibida na sub-aba Pessoal & Contratos) -->
+      <div id="shop-personal-wrap" class="hidden space-y-4">
+        <div id="shop-rewards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Contratos de Punição -->
+          <div class="holo-panel rounded-2xl p-5 space-y-3">
+            <h3 class="font-rpg text-base font-bold text-rose-300">📜 Contratos de Punição (Domingo)</h3>
+            <div class="space-y-2.5">
+              <div>
+                <label class="block text-xs text-amber-300 mb-1">Zona Amarela (21–45 pts de perda)</label>
+                <input id="punish-yellow" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-xs text-orange-400 mb-1">Zona Vermelha (46–79 pts de perda)</label>
+                <input id="punish-red" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-xs text-rose-400 mb-1">Zona Crítica (80+ pts de perda)</label>
+                <input id="punish-critical" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+              </div>
+              <button onclick="savePunishments()" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Salvar Contratos</button>
+            </div>
+          </div>
+
+          <!-- Histórico de Resgates -->
+          <div class="holo-panel rounded-2xl p-5 space-y-3">
+            <h3 class="font-rpg text-base font-bold text-sky-200">🎁 Histórico de Compras &amp; Resgates</h3>
+            <div id="shop-history-list" class="space-y-2 text-xs max-h-64 overflow-y-auto"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -963,7 +1018,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.0.3</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.1.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -1703,7 +1758,112 @@
         if (applyWeeklyLeniencyAndDebuffs()) changed = true;
       }
 
+      if (typeof applyAutoFailForMissedPeriods === 'function') {
+        if (applyAutoFailForMissedPeriods()) changed = true;
+      }
+
       if (changed) saveState();
+    }
+
+    function applyAutoFailForMissedPeriods() {
+      if (!state || !Array.isArray(state.tasks)) return false;
+      const today = todayISO();
+      if (!state.lastAutoFailDate) {
+        state.lastAutoFailDate = today;
+        return true;
+      }
+      if (state.lastAutoFailDate >= today) return false;
+
+      const parseLocalDate = (iso) => {
+        const [y, m, d] = String(iso).split('-').map(Number);
+        return new Date(y, (m || 1) - 1, d || 1);
+      };
+      const fmtLocalISO = (d) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+      const todayDate = parseLocalDate(today);
+      const minStartDate = new Date(todayDate);
+      minStartDate.setDate(minStartDate.getDate() - 14);
+      let cursor = parseLocalDate(state.lastAutoFailDate);
+      if (cursor < minStartDate) cursor = minStartDate;
+
+      let autoFailedCount = 0;
+      let totalAutoLoss = 0;
+      const autoFailedItems = [];
+
+      while (fmtLocalISO(cursor) < today) {
+        const dIso = fmtLocalISO(cursor);
+        const nextDate = new Date(cursor);
+        nextDate.setDate(nextDate.getDate() + 1);
+
+        if (!(state.frozenDays && state.frozenDays[dIso])) {
+          let dayDamage = 0;
+          state.tasks.forEach(task => {
+            if (task.createdDate && dIso < task.createdDate) return;
+            if (typeof isTaskPausedOnDate === 'function' && isTaskPausedOnDate(task, dIso)) return;
+
+            const period = task.period || 'daily';
+            let shouldCheck = false;
+            let pKey = dIso;
+
+            if (period === 'daily') {
+              shouldCheck = (typeof isTaskScheduledForDate !== 'function') || isTaskScheduledForDate(task, dIso);
+              pKey = dIso;
+            } else if (period === 'weekly' || period === 'monthly' || period === 'annual') {
+              const curKey = getPeriodKey(period, cursor);
+              const nxtKey = getPeriodKey(period, nextDate);
+              if (curKey !== nxtKey) {
+                shouldCheck = true;
+                pKey = curKey;
+              }
+            }
+
+            if (!shouldCheck) return;
+            if (!task.logs) task.logs = {};
+            if (task.logs[pKey]) return;
+
+            const cat = TASK_CATEGORIES[task.category] || TASK_CATEGORIES.focus;
+            const remainingCap = Math.max(0, 25 - dayDamage);
+            const actualLoss = Math.min(cat.lose, remainingCap);
+            dayDamage += actualLoss;
+
+            task.logs[pKey] = {
+              status: 'failed',
+              date: dIso,
+              periodKey: pKey,
+              loss: actualLoss,
+              autoFailed: true
+            };
+            state.weeklyLosses = (Number(state.weeklyLosses) || 0) + actualLoss;
+            state.wallet = Math.max(0, (Number(state.wallet) || 0) - actualLoss);
+            autoFailedCount += 1;
+            totalAutoLoss += actualLoss;
+            autoFailedItems.push(`${task.title}${actualLoss > 0 ? ` (-${actualLoss} pts)` : ''}`);
+          });
+        }
+
+        cursor = nextDate;
+      }
+
+      state.lastAutoFailDate = today;
+      if (autoFailedCount > 0) {
+        state.lastAutoFailSummary = {
+          date: today,
+          count: autoFailedCount,
+          loss: totalAutoLoss,
+          items: autoFailedItems.slice(0, 6),
+          dismissed: false
+        };
+      }
+      return true;
+    }
+
+    function dismissAutoFailBanner() {
+      if (state.lastAutoFailSummary) {
+        state.lastAutoFailSummary.dismissed = true;
+        saveState();
+        renderCheckin();
+      }
     }
 
     function saveState(skipCloudSync = false) {
@@ -1729,6 +1889,7 @@
         if (raw) {
           state = JSON.parse(raw);
           if (typeof ensureV5State === 'function') ensureV5State();
+          if (typeof ensureV51EconomyState === 'function') ensureV51EconomyState();
           // No celular/Android, garante estrelas desligadas por padrão até o usuário ativar explicitamente
           const isMobileEnv = !!(window.AndroidBridge || window.innerWidth < 1024);
           if (isMobileEnv && !state.settings.starfieldUserToggled) {
@@ -1741,6 +1902,7 @@
           enforceFixedTrunks();
           applyConsistencyDecay();
           if (typeof applyNodeBlurSetting === 'function') applyNodeBlurSetting();
+          if (typeof applyAestheticStudioTheme === 'function') applyAestheticStudioTheme();
           return;
         }
       } catch (e) {
@@ -1748,8 +1910,10 @@
       }
       state = createDefaultPreset();
       if (typeof ensureV5State === 'function') ensureV5State();
+      if (typeof ensureV51EconomyState === 'function') ensureV51EconomyState();
       enforceFixedTrunks();
       if (typeof applyNodeBlurSetting === 'function') applyNodeBlurSetting();
+      if (typeof applyAestheticStudioTheme === 'function') applyAestheticStudioTheme();
       saveState();
     }
 
@@ -2137,8 +2301,11 @@
           : '<span class="text-slate-400">Nenhum tronco ativo</span>';
       }
 
-      // Anéis guias hexagonais concêntricos
-      ringsEl.innerHTML = [180, 325, 455, 585, 715].map((r, i) => `
+      // Anéis guias conforme o Estilo da Árvore Circular ativo
+      const activeStyle = typeof getActiveTreeStyle === 'function' ? getActiveTreeStyle() : 'hex';
+      ringsEl.innerHTML = typeof buildTreeRingsMarkup === 'function'
+        ? buildTreeRingsMarkup(activeStyle)
+        : [180, 325, 455, 585, 715].map((r, i) => `
         <polygon points="${hexPoints(r)}" fill="none"
           stroke="rgba(56, 189, 248, ${i === 0 ? 0.16 : 0.07})"
           stroke-width="1" stroke-dasharray="${i === 0 ? '5 7' : '2 9'}" />
@@ -2198,10 +2365,13 @@
         };
         baseTreeLayoutNodes.push(trunkLayout);
 
+        const tColor = typeof getEffectiveTrunkColor === 'function' ? getEffectiveTrunkColor(trunk) : trunk.color;
+        const strokeW = activeStyle === 'organic' ? 4.4 : (activeStyle === 'constellation' ? 1.6 : 2.4);
         linksMarkup += `
           <line class="tree-link" data-from="core" data-to="${trunkKey}" data-trunk="${trunk.id}" data-unlocked="1"
             x1="0" y1="0" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}"
-            stroke="${trunk.color}" stroke-opacity="0.55" stroke-width="2.4" />
+            stroke="${tColor}" stroke-opacity="${activeStyle === 'constellation' ? 0.78 : 0.58}" stroke-width="${strokeW}"
+            ${activeStyle === 'constellation' ? 'stroke-dasharray="3 3"' : ''} />
         `;
 
         nodesMarkup += renderTrunkNodeMarkup(trunk, tx, ty);
@@ -2266,12 +2436,16 @@
 
         const mx = (parentX + nx) / 2;
         const my = (parentY + ny) / 2;
+        const activeStyle = typeof getActiveTreeStyle === 'function' ? getActiveTreeStyle() : 'hex';
+        const tColor = typeof getEffectiveTrunkColor === 'function' ? getEffectiveTrunkColor(trunk) : trunk.color;
+        const curveOff = activeStyle === 'organic' ? ((i % 2 === 0 ? 1 : -1) * 18) : 0;
+        const linkW = activeStyle === 'organic' ? Math.max(1.6, 3.6 - depth * 0.5) : (activeStyle === 'constellation' ? 1.3 : (unlocked ? 2.1 : 1.4));
         links += `
           <path class="tree-link" data-from="${parentKey}" data-to="${nodeKey}" data-trunk="${trunk.id}" data-unlocked="${unlocked ? 1 : 0}"
-            d="M ${parentX.toFixed(1)} ${parentY.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}"
-            fill="none" stroke="${unlocked ? trunk.color : 'rgba(148,163,184,0.34)'}"
-            stroke-opacity="${unlocked ? 0.72 : 0.42}"
-            stroke-width="${unlocked ? 2.1 : 1.4}" />
+            d="M ${parentX.toFixed(1)} ${parentY.toFixed(1)} Q ${(mx + curveOff).toFixed(1)} ${(my - curveOff).toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}"
+            fill="none" stroke="${unlocked ? tColor : 'rgba(148,163,184,0.34)'}"
+            stroke-opacity="${unlocked ? 0.75 : 0.42}"
+            stroke-width="${linkW.toFixed(1)}" ${activeStyle === 'constellation' ? 'stroke-dasharray="2 3"' : ''} />
         `;
 
         nodes += renderSkillNodeMarkup(trunk, node, nx, ny, depth);
@@ -2660,24 +2834,26 @@
     function drawCentralCore(container, focusActive) {
       const globalInfo = getGlobalRankInfo();
       const stateClass = focusActive ? 'node-hazy' : 'node-focused';
-      const hexPerim = 6 * 88;
+      const activeStyle = typeof getActiveTreeStyle === 'function' ? getActiveTreeStyle() : 'hex';
+      const theme = typeof getCustomTheme === 'function' ? getCustomTheme() : {};
+      const xpAccent = globalInfo.hasSecret ? '#fde047' : (theme.xpBarColor || '#38bdf8');
+      const labelColor = theme.textColor || '#fef3c7';
       const pct = Math.min(1, globalInfo.avgPct / 100);
-      const dashOffset = hexPerim * (1 - pct);
-      const shieldPath = 'M 0 -62 L 52 -36 L 46 20 C 42 46 19 60 0 70 C -19 60 -42 46 -46 20 L -52 -36 Z';
       const letterSize = globalInfo.letter.length > 1 ? 32 : 40;
+      const coreOuter = typeof buildNodeShellMarkup === 'function'
+        ? buildNodeShellMarkup(activeStyle, 88, 'url(#core-grad)', xpAccent, 5.5, pct, '', true)
+        : `<polygon points="${hexPoints(98)}" fill="rgba(14,165,233,0.06)" stroke="rgba(56,189,248,0.28)" stroke-width="1.2" /><path d="${hexPath(88)}" fill="none" stroke="${xpAccent}" stroke-width="5.5" />`;
+      const shieldPath = 'M 0 -58 L 48 -34 L 42 18 C 38 42 17 56 0 65 C -17 56 -38 42 -42 18 L -48 -34 Z';
 
       container.innerHTML = `
         <g class="node-group ${stateClass} ${globalInfo.hasSecret ? 'celestial-badge' : ''}" data-node-key="core" onclick="selectCore()">
           <g class="node-inner">
-            <polygon points="${hexPoints(98)}" fill="rgba(14,165,233,0.06)" stroke="rgba(56,189,248,0.28)" stroke-width="1.2" />
-            <path d="${hexPath(88)}" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="5" stroke-linejoin="round" />
-            <path d="${hexPath(88)}" fill="none" stroke="${globalInfo.hasSecret ? '#fde047' : '#38bdf8'}" stroke-width="5.5" stroke-linejoin="round"
-              stroke-dasharray="${hexPerim.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}" />
+            ${coreOuter}
             <path d="${shieldPath}" fill="url(#core-grad)"
-              stroke="${globalInfo.hasSecret ? '#fef08a' : '#38bdf8'}" stroke-width="3" />
-            <text class="node-label" x="0" y="-25" text-anchor="middle" fill="#7dd3fc" font-size="9" font-weight="700" letter-spacing="2">RANK GLOBAL</text>
-            <text x="0" y="16" text-anchor="middle" fill="#fef3c7" font-family="Cinzel, serif" font-size="${letterSize}" font-weight="800">${globalInfo.letter}</text>
-            <text class="node-label" x="0" y="42" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">${globalInfo.avgPct}% PRÓX.</text>
+              stroke="${xpAccent}" stroke-width="2.6" fill-opacity="0.92" />
+            <text class="node-label" x="0" y="-23" text-anchor="middle" fill="#7dd3fc" font-size="9" font-weight="700" letter-spacing="2">RANK GLOBAL</text>
+            <text x="0" y="16" text-anchor="middle" fill="${labelColor}" font-family="Cinzel, serif" font-size="${letterSize}" font-weight="800">${globalInfo.letter}</text>
+            <text class="node-label" x="0" y="40" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10">${globalInfo.avgPct}% PRÓX.</text>
           </g>
         </g>
       `;
@@ -2688,24 +2864,26 @@
       const target = getTrunkXpTarget(trunk);
       const pct = eff.index >= 6 ? 1 : Math.min(1, trunk.xp / Math.max(1, target));
       const r = 42;
-      const perim = 6 * r;
-      const dashOffset = perim * (1 - pct);
       const ascendReady = canAscendTrunk(trunk);
       const hasSecret = eff.secretRank === 7;
       const displayRank = getDisplayRank(eff.index, eff.secretRank);
       const trunkKey = `trunk:${trunk.id}`;
+      const activeStyle = typeof getActiveTreeStyle === 'function' ? getActiveTreeStyle() : 'hex';
+      const theme = typeof getCustomTheme === 'function' ? getCustomTheme() : {};
+      const tColor = hasSecret ? '#fef08a' : (typeof getEffectiveTrunkColor === 'function' ? getEffectiveTrunkColor(trunk) : trunk.color);
+      const labelColor = theme.textColor || '#f8fafc';
+      const shell = typeof buildNodeShellMarkup === 'function'
+        ? buildNodeShellMarkup(activeStyle, r, '#0b1325', tColor, 3.6, pct, '', false)
+        : `<polygon points="${hexPoints(r)}" fill="#0b1325" stroke="${tColor}" stroke-width="3.6" />`;
 
       return `
         <g class="node-group node-hazy ${hasSecret ? 'celestial-badge' : ''}" data-node-key="${trunkKey}" data-trunk-id="${trunk.id}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})" onclick="selectTrunk('${trunk.id}')">
           <g class="node-inner">
-            <polygon points="${hexPoints(r + 8)}" fill="${hasSecret ? '#fef08a' : trunk.color}" fill-opacity="0.14" />
-            <polygon points="${hexPoints(r)}" fill="#0b1325" stroke="rgba(148,163,184,0.28)" stroke-width="2.8" stroke-linejoin="round" />
-            <path d="${hexPath(r)}" fill="none" stroke="${hasSecret ? '#fef08a' : trunk.color}" stroke-width="3.6"
-              stroke-linejoin="round" stroke-dasharray="${perim.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}" />
+            ${shell}
             <text x="0" y="-2" text-anchor="middle" font-size="22">${escapeHtml(trunk.icon || '🛡️')}</text>
-            <text class="node-label" x="0" y="14" text-anchor="middle" fill="#f8fafc" font-family="Cinzel, serif" font-size="10.5" font-weight="700">${escapeHtml(trunk.name.toUpperCase())}</text>
-            <text class="node-label" x="0" y="27" text-anchor="middle" fill="${hasSecret ? '#fef08a' : trunk.color}" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">RANK ${displayRank}</text>
-            ${ascendReady ? `<polygon points="${hexPoints(10)}" transform="translate(30,-24)" fill="#f5b041" /><text x="30" y="-20" text-anchor="middle" fill="#020617" font-size="11" font-weight="900">↑</text>` : ''}
+            <text class="node-label" x="0" y="14" text-anchor="middle" fill="${labelColor}" font-family="Cinzel, serif" font-size="10.5" font-weight="700">${escapeHtml(trunk.name.toUpperCase())}</text>
+            <text class="node-label" x="0" y="27" text-anchor="middle" fill="${tColor}" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">RANK ${displayRank}</text>
+            ${ascendReady ? `<circle cx="30" cy="-24" r="9" fill="#f5b041" /><text x="30" y="-20" text-anchor="middle" fill="#020617" font-size="11" font-weight="900">↑</text>` : ''}
           </g>
         </g>
       `;
@@ -2722,39 +2900,41 @@
       const nodeRankLetter = getDisplayRank(nodeEff.index, nodeEff.secretRank);
       const ascendReady = canAscendNode(node, trunk);
       const icon = getNodeIcon(node, trunk);
-      const baseColor = isActivity ? pCfg.color : trunk.color;
+      const tColor = typeof getEffectiveTrunkColor === 'function' ? getEffectiveTrunkColor(trunk) : trunk.color;
+      const baseColor = isActivity ? pCfg.color : tColor;
       const nodeKey = `node:${trunk.id}:${node.id}`;
+      const activeStyle = typeof getActiveTreeStyle === 'function' ? getActiveTreeStyle() : 'hex';
+      const theme = typeof getCustomTheme === 'function' ? getCustomTheme() : {};
+      const labelColor = theme.textColor || '#f8fafc';
 
       const labelText = node.name.length > 22 ? node.name.slice(0, 21) + '…' : node.name;
       const hasDebuff = !!node.debuffActive;
       const isPaused = typeof isNodePausedOnDate === 'function' && isNodePausedOnDate(node, todayISO());
-      const strokeColor = hasSecret ? '#fef08a' : (hasDebuff ? '#f43f5e' : (isPaused ? '#38bdf8' : (rusted ? '#f97316' : (unlocked || isActivity ? baseColor : 'rgba(148,163,184,0.45)'))));
+      const hasShield = !!(node.shieldUntilDate && node.shieldUntilDate >= todayISO());
+      const strokeColor = hasSecret ? '#fef08a' : (hasDebuff ? '#f43f5e' : (isPaused ? '#38bdf8' : (rusted ? '#f97316' : (unlocked || isActivity ? (theme.xpBarColor || baseColor) : 'rgba(148,163,184,0.45)'))));
       const badgeText = hasSecret ? getDisplayRank(0, 7) : (isActivity ? `${pCfg.short}·${nodeRankLetter}` : nodeRankLetter);
       const progInfo = typeof getNodeProgressInfo === 'function' ? getNodeProgressInfo(node, trunk) : { pct: 0 };
-      const hexPerim = 6 * r;
-      const progDashOffset = hexPerim * (1 - Math.max(0, Math.min(1, (progInfo.pct || 0) / 100)));
+      const pct01 = Math.max(0, Math.min(1, (progInfo.pct || 0) / 100));
+      const shell = typeof buildNodeShellMarkup === 'function'
+        ? buildNodeShellMarkup(activeStyle, r, '#0a1222', strokeColor, unlocked || hasSecret || hasDebuff ? 2.8 : 1.9, pct01, rusted || hasDebuff ? 'rust-pulse' : '', false)
+        : `<polygon points="${hexPoints(r)}" fill="#0a1222" stroke="${strokeColor}" stroke-width="2.4" />`;
 
       return `
         <g class="node-group node-hazy ${hasSecret ? 'celestial-badge' : ''}" data-node-key="${nodeKey}" data-trunk-id="${trunk.id}" data-node-id="${node.id}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})" onclick="selectNode('${trunk.id}', '${node.id}')">
           <g class="node-inner">
-            <polygon points="${hexPoints(r + 7)}" fill="${hasSecret ? '#fef08a' : (hasDebuff ? '#f43f5e' : baseColor)}" fill-opacity="${unlocked || hasSecret || hasDebuff ? 0.16 : 0.06}" />
-            <polygon points="${hexPoints(r)}" fill="#0a1222" stroke="rgba(148,163,184,0.28)"
-              stroke-width="2" stroke-linejoin="round" />
-            <path d="${hexPath(r)}" fill="none" stroke="${strokeColor}"
-              stroke-width="${unlocked || hasSecret || hasDebuff ? 2.8 : 1.9}" stroke-linejoin="round"
-              stroke-dasharray="${hexPerim.toFixed(1)}" stroke-dashoffset="${progDashOffset.toFixed(1)}"
-              class="${rusted || hasDebuff ? 'rust-pulse' : ''}" />
+            ${shell}
             ${rusted ? `<line x1="${-r * 0.55}" y1="${r * 0.55}" x2="${r * 0.55}" y2="${-r * 0.55}" stroke="#f97316" stroke-width="2.2" />` : ''}
             <text x="0" y="${isActivity ? 1 : (depth === 2 ? 2 : 1)}" text-anchor="middle" font-size="${isActivity ? 13 : (depth === 2 ? 17 : 15)}">${escapeHtml(icon)}</text>
             <text x="0" y="${isActivity ? 12 : (depth === 2 ? 16 : 13)}" text-anchor="middle" fill="${hasSecret ? '#fef08a' : (unlocked ? '#fde68a' : '#94a3b8')}" font-family="JetBrains Mono, monospace" font-size="${isActivity ? 8 : (depth === 2 ? 9.5 : 8.5)}" font-weight="700">
               ${badgeText}
             </text>
             ${isPaused ? `<circle cx="${(-r * 0.72).toFixed(1)}" cy="${(-r * 0.62).toFixed(1)}" r="8" fill="#0369a1" stroke="#7dd3fc" stroke-width="1" /><text x="${(-r * 0.72).toFixed(1)}" y="${(-r * 0.62 + 3).toFixed(1)}" text-anchor="middle" fill="#e0f2fe" font-size="9">❄</text>` : ''}
+            ${hasShield && !isPaused ? `<circle cx="${(-r * 0.72).toFixed(1)}" cy="${(-r * 0.62).toFixed(1)}" r="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1" /><text x="${(-r * 0.72).toFixed(1)}" y="${(-r * 0.62 + 3).toFixed(1)}" text-anchor="middle" fill="#e0f2fe" font-size="9">🛡</text>` : ''}
             ${hasDebuff ? `<circle cx="${(-r * 0.72).toFixed(1)}" cy="${(-r * 0.62).toFixed(1)}" r="8" fill="#9f1239" stroke="#fda4af" stroke-width="1" /><text x="${(-r * 0.72).toFixed(1)}" y="${(-r * 0.62 + 3).toFixed(1)}" text-anchor="middle" fill="#fff1f2" font-size="9" font-weight="900">!</text>` : ''}
-            ${ascendReady ? `<polygon points="${hexPoints(8)}" transform="translate(${(r * 0.72).toFixed(1)},${(-r * 0.62).toFixed(1)})" fill="#f5b041" /><text x="${(r * 0.72).toFixed(1)}" y="${(-r * 0.62 + 3.5).toFixed(1)}" text-anchor="middle" fill="#020617" font-size="9" font-weight="900">↑</text>` : ''}
+            ${ascendReady ? `<circle cx="${(r * 0.72).toFixed(1)}" cy="${(-r * 0.62).toFixed(1)}" r="8" fill="#f5b041" /><text x="${(r * 0.72).toFixed(1)}" y="${(-r * 0.62 + 3.5).toFixed(1)}" text-anchor="middle" fill="#020617" font-size="9" font-weight="900">↑</text>` : ''}
             <g class="node-label">
               <rect x="${-(Math.min(labelText.length * 3.4 + 10, 92))}" y="${r + 3}" width="${Math.min(labelText.length * 6.8 + 20, 184)}" height="14" rx="5" fill="rgba(2,6,23,0.88)" stroke="${strokeColor}" stroke-opacity="0.55" stroke-width="0.9" />
-              <text x="0" y="${r + 13}" text-anchor="middle" fill="#f8fafc" font-size="${depth === 2 ? 10 : 9.5}" font-weight="600">
+              <text x="0" y="${r + 13}" text-anchor="middle" fill="${labelColor}" font-size="${depth === 2 ? 10 : 9.5}" font-weight="600">
                 ${escapeHtml(labelText)}
               </text>
             </g>
@@ -3593,12 +3773,19 @@
             ` : ''}
 
             ${node.debuffActive ? `
-              <div class="bg-rose-500/15 border border-rose-400/55 rounded-xl p-3 space-y-1">
+              <div class="bg-rose-500/15 border border-rose-400/55 rounded-xl p-3 space-y-2">
                 <div class="text-xs font-bold text-rose-200 flex items-center justify-between">
                   <span>⚠️ Debuff de Leniência Ativo</span>
                   <button type="button" class="info-i-btn" onclick="openInfoModal('leniency')">i</button>
                 </div>
-                <p class="text-[11px] text-rose-100/85">Este nó atingiu 0 XP por inatividade e está drenando os irmãos juntos. Complete 1 sessão para interromper o debuff imediatamente!</p>
+                <p class="text-[11px] text-rose-100/85">Este nó atingiu 0 XP por inatividade e está drenando os irmãos juntos. Complete 1 sessão ou use uma <strong>🧪 Poção Purificadora</strong> para interromper imediatamente!</p>
+                ${!isSpec ? `<button onclick="usePurifyPotionOnNode('${trunk.id}', '${node.id}')" class="w-full py-1.5 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/60 text-emerald-100 text-xs font-bold">🧪 Curar Debuff com Poção (${(state.inventory?.purifyPotions || 0) > 0 ? `Inventário: ${state.inventory.purifyPotions}` : '90 pts'})</button>` : ''}
+              </div>
+            ` : ''}
+
+            ${node.shieldUntilDate && node.shieldUntilDate >= todayISO() ? `
+              <div class="bg-sky-500/15 border border-sky-400/50 rounded-xl p-2.5 text-[11px] text-sky-200 font-semibold">
+                🛡️ Escudo Anti-Leniência ativo até <span class="font-mono-num">${escapeHtml(node.shieldUntilDate)}</span> (protegido contra perda semanal!)
               </div>
             ` : ''}
 
@@ -3662,7 +3849,8 @@
                         <input id="insp-act-extra" type="number" min="0.1" step="any" value="1" class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100 font-mono-num text-center" />
                         <span class="text-[11px] text-slate-400 truncate">${escapeHtml(syncedTask.unit)}</span>
                         <button onclick="addExtraToTask('${syncedTask.id}', document.getElementById('insp-act-extra').value)" class="btn-holo px-2.5 py-1.5 rounded-lg text-xs font-semibold shrink-0">+ Somar</button>
-                        <button onclick="subtractFromTask('${syncedTask.id}', document.getElementById('insp-act-extra').value)" title="Remover quantidade somada por engano (ou zerar para desfazer)" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/45 text-rose-200 text-xs font-semibold shrink-0">− Tirar</button>
+                        <button onclick="subtractFromTask('${syncedTask.id}', document.getElementById('insp-act-extra').value)" title="Remover quantidade somada por engano" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/45 text-rose-200 text-xs font-semibold shrink-0">− Tirar</button>
+                        <button onclick="undoTaskCompletion('${syncedTask.id}')" title="Retirar cumprimento e devolver XP e pontos ganhos" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-semibold shrink-0">↩️ Retirar</button>
                       </div>
                     </div>`
                   : `<div class="flex items-center gap-2">
@@ -3684,11 +3872,16 @@
                 <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
                   <div class="h-full rounded-full transition-all ${readyToAscend ? 'bg-amber-400' : 'bg-sky-400'}" style="width:${xpPct}%"></div>
                 </div>
-                ${!isSpec && kind !== 'activity' ? `
-                  <button onclick="logNodeSession('${trunk.id}', '${node.id}')" ${practicedToday || nodePaused ? 'disabled' : ''} class="w-full btn-holo py-2 rounded-xl text-xs font-semibold">
-                    ${practicedToday ? '✅ Prática de hoje já registrada (+XP diário)' : `✅ Registrar Prática de Hoje (+${2 * trunk.weight} XP)`}
+                ${!isSpec && kind !== 'activity' ? (practicedToday ? `
+                  <div class="flex items-center gap-2">
+                    <div class="flex-1 text-center py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs font-semibold">✅ Prática de hoje registrada</div>
+                    <button onclick="undoNodeSession('${trunk.id}', '${node.id}')" title="Retirar prática de hoje e devolver XP ganho" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-semibold shrink-0">↩️ Retirar</button>
+                  </div>
+                ` : `
+                  <button onclick="logNodeSession('${trunk.id}', '${node.id}')" ${nodePaused ? 'disabled' : ''} class="w-full btn-holo py-2 rounded-xl text-xs font-semibold">
+                    ✅ Registrar Prática de Hoje (+${2 * trunk.weight} XP)
                   </button>
-                ` : ''}
+                `) : ''}
                 ${milestoneText ? `<div class="text-[11px] text-amber-200/90 bg-slate-900/70 border border-amber-400/25 rounded-lg px-2.5 py-1.5">🎯 Marco para Rank ${nextRankLetter}: <em>${escapeHtml(milestoneText)}</em></div>` : ''}
                 ${readyToAscend ? `
                   <button onclick="ascendNode('${trunk.id}', '${node.id}')" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider">
@@ -3776,8 +3969,10 @@
       if (node.lastManualDate === today) {
         return showToast('Você já registrou a prática de hoje neste nó.', 'warn');
       }
+      node.prevManualDate = node.lastManualDate || null;
       node.lastManualDate = today;
       const sessXp = 2 * trunk.weight;
+      node.lastManualXp = sessXp;
       trunk.xp += sessXp;
       if (typeof clearNodeDebuff === 'function') clearNodeDebuff(node);
       addNodeXp(node, trunk, sessXp);
@@ -3787,6 +3982,22 @@
       saveState();
       refreshAll();
       showToast(`✅ Prática registrada em ${node.name} (+${sessXp} XP).`, 'sky');
+    }
+
+    function undoNodeSession(trunkId, nodeId) {
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      if (!node) return;
+      const today = todayISO();
+      if (node.lastManualDate !== today) return;
+      const revertXp = Number(node.lastManualXp) || (2 * trunk.weight);
+      node.lastManualDate = node.prevManualDate || null;
+      delete node.lastManualXp;
+      trunk.xp = Math.max(0, (Number(trunk.xp) || 0) - revertXp);
+      node.xp = Math.max(0, (Number(node.xp) || 0) - revertXp);
+      saveState();
+      refreshAll();
+      showToast(`↩️ Prática de hoje retirada em ${node.name} (-${revertXp} XP).`, 'sky');
     }
 
     function ascendNode(trunkId, nodeId) {
@@ -3959,7 +4170,23 @@
       }
 
       const groups = ['anchor', 'focus', 'boost'];
-      container.innerHTML = groups.map(catKey => {
+      const afs = state.lastAutoFailSummary;
+      const autoFailBannerHtml = (afs && !afs.dismissed && afs.date === today && afs.count > 0) ? `
+        <div class="holo-panel rounded-2xl p-3.5 border border-rose-400/50 bg-rose-950/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="space-y-0.5">
+            <div class="font-bold text-rose-200">⏰ ${afs.count} tarefa(s) não cumprida(s) falharam automaticamente (-${afs.loss} pts)</div>
+            <div class="text-[11px] text-rose-100/80">${escapeHtml((afs.items || []).join(' • '))}</div>
+          </div>
+          <button onclick="dismissAutoFailBanner()" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-100 text-[11px] font-semibold shrink-0">Ciente</button>
+        </div>
+      ` : '';
+      const autoFailHintHtml = `
+        <div class="text-[11px] text-slate-400 px-1 flex items-center justify-between flex-wrap gap-1">
+          <span>⏰ Tarefas não cumpridas até a virada do período <strong>falham automaticamente</strong> (exceto sob ❄️ Força Maior ou Pausa).</span>
+          <span>↩️ Retirar um cumprimento devolve exatamente o XP e os pontos ganhos.</span>
+        </div>
+      `;
+      container.innerHTML = autoFailBannerHtml + autoFailHintHtml + groups.map(catKey => {
         const cat = TASK_CATEGORIES[catKey];
         const list = periodTasks.filter(t => t.category === catKey);
         if (!list.length) return '';
@@ -4009,14 +4236,14 @@
                           <input id="task-extra-${task.id}" type="number" min="0.1" step="any" value="1" title="Somar ou tirar quantidade (${escapeHtml(task.unit)})"
                             class="w-14 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-1 text-xs text-slate-100 font-mono-num text-center" />
                           <button onclick="addExtraToTask('${task.id}', document.getElementById('task-extra-${task.id}').value)" ${disabledAction ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-xs font-semibold disabled:opacity-40">+ Somar</button>
-                          <button onclick="subtractFromTask('${task.id}', document.getElementById('task-extra-${task.id}').value)" ${disabledAction ? 'disabled' : ''} title="Tirar quantidade somada por engano (ou zerar para desfazer)" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/45 text-rose-200 text-xs font-semibold disabled:opacity-40">− Tirar</button>
+                          <button onclick="subtractFromTask('${task.id}', document.getElementById('task-extra-${task.id}').value)" ${disabledAction ? 'disabled' : ''} title="Tirar quantidade somada por engano" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/45 text-rose-200 text-xs font-semibold disabled:opacity-40">− Tirar</button>
+                          <button onclick="undoTaskCompletion('${task.id}')" ${disabledAction ? 'disabled' : ''} title="Retirar cumprimento completo (devolve XP e pontos ganhos)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-semibold disabled:opacity-40">↩️ Retirar</button>
                         </div>
                       ` :
-                        failed ? `<span class="text-xs font-bold text-rose-300 px-2.5 py-1 rounded-lg bg-rose-500/15">❌ Falhada</span>` : `
+                        failed ? `<span class="text-xs font-bold text-rose-300 px-2.5 py-1 rounded-lg bg-rose-500/15">❌ ${log.autoFailed ? 'Falha automática' : 'Falhada'}</span>` : `
                         <input id="task-val-${task.id}" type="text" value="${escapeHtml(task.targetValue)}" title="Valor real executado (${escapeHtml(task.unit)})"
                           class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100 font-mono-num text-center" />
                         <button onclick="completeTask('${task.id}', document.getElementById('task-val-${task.id}').value)" ${disabledAction ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-semibold disabled:opacity-40">✅ Cumprir</button>
-                        <button onclick="failTask('${task.id}')" ${disabledAction ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-semibold disabled:opacity-40">❌ Falhar</button>
                       `))}
                       ${!paused ? `<button onclick="openPauseTaskModal('${task.id}')" title="Pausar atividade com data e motivo" class="px-2 py-1.5 rounded-lg text-sky-300 hover:bg-sky-500/20 text-xs">❄️</button>` : ''}
                       <button onclick="deleteTask('${task.id}')" title="Excluir tarefa" class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-rose-300 text-xs">🗑️</button>
@@ -4164,6 +4391,48 @@
       showToast(`➕ ${task.title}: agora totaliza ${newTotal} ${task.unit}!${rewardTxt}`, 'gold');
     }
 
+    function undoTaskCompletion(taskId) {
+      const today = todayISO();
+      if (state.frozenDays[today]) return;
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const period = task.period || 'daily';
+      const pKey = getPeriodKey(period);
+      if (!task.logs || !task.logs[pKey] || task.logs[pKey].status !== 'done') {
+        return showToast('Esta tarefa não está marcada como cumprida neste período.', 'warn');
+      }
+
+      const log = task.logs[pKey];
+      const parseNum = (v) => {
+        const m = String(v || '').replace(',', '.').match(/-?\d+(\.\d+)?/);
+        return m ? parseFloat(m[0]) : 0;
+      };
+      const prevTotal = parseNum(log.value) || parseNum(task.targetValue) || 1;
+      const decay = getTaskDecayInfo(task);
+      const baseXp = Number.isFinite(Number(log.baseXpAwarded)) ? Number(log.baseXpAwarded) : decay.xp;
+      const basePts = Number.isFinite(Number(log.basePtsAwarded)) ? Number(log.basePtsAwarded) : decay.walletPts;
+      const revertXp = Math.max(0, baseXp + (Number(log.extraXpAwarded) || 0));
+      const revertPts = Math.max(0, basePts + (Number(log.extraPtsAwarded) || 0));
+
+      state.wallet = Math.max(0, (Number(state.wallet) || 0) - revertPts);
+      const trunk = findTrunk(task.trunkId);
+      if (trunk) {
+        trunk.xp = Math.max(0, (Number(trunk.xp) || 0) - revertXp);
+        const linkedNode = task.nodeId ? findNodeInList(trunk.children, task.nodeId) : null;
+        if (linkedNode) {
+          linkedNode.xp = Math.max(0, (Number(linkedNode.xp) || 0) - revertXp);
+          linkedNode.consistencyCount = Math.max(0, (Number(linkedNode.consistencyCount) || 1) - 1);
+        }
+      }
+      delete task.logs[pKey];
+      if (typeof updateGoalsForTaskDelta === 'function') updateGoalsForTaskDelta(task.id, -prevTotal);
+      if (typeof playAegisSfx === 'function') playAegisSfx('warn');
+      triggerHaptic('tick');
+      saveState();
+      refreshAll();
+      showToast(`↩️ Cumprimento retirado em ${task.title}: -${revertPts} pts e -${revertXp} XP revertidos.`, 'sky');
+    }
+
     function subtractFromTask(taskId, rawSub = '1') {
       const today = todayISO();
       if (state.frozenDays[today]) return;
@@ -4190,28 +4459,9 @@
       const trunk = findTrunk(task.trunkId);
       const linkedNode = (trunk && task.nodeId) ? findNodeInList(trunk.children, task.nodeId) : null;
 
-      if (newTotal <= 0) {
-        // Zera / desfaz a conclusão deste período revertendo exatamente o XP e pontos ganhos
-        const baseXp = Number.isFinite(Number(log.baseXpAwarded)) ? Number(log.baseXpAwarded) : decay.xp;
-        const basePts = Number.isFinite(Number(log.basePtsAwarded)) ? Number(log.basePtsAwarded) : decay.walletPts;
-        const revertXp = Math.max(0, baseXp + (Number(log.extraXpAwarded) || 0));
-        const revertPts = Math.max(0, basePts + (Number(log.extraPtsAwarded) || 0));
-
-        state.wallet = Math.max(0, (Number(state.wallet) || 0) - revertPts);
-        if (trunk) {
-          trunk.xp = Math.max(0, (Number(trunk.xp) || 0) - revertXp);
-          if (linkedNode) {
-            linkedNode.xp = Math.max(0, (Number(linkedNode.xp) || 0) - revertXp);
-            linkedNode.consistencyCount = Math.max(0, (Number(linkedNode.consistencyCount) || 1) - 1);
-          }
-        }
-        delete task.logs[pKey];
-        if (typeof updateGoalsForTaskDelta === 'function') updateGoalsForTaskDelta(task.id, -prevTotal);
-        triggerHaptic('tick');
-        saveState();
-        refreshAll();
-        showToast(`↩️ Registro desfeito em ${task.title} (-${revertPts} pts • -${revertXp} XP).`, 'sky');
-        return;
+      if (newTotal <= 0 || newTotal < targetNum) {
+        // Zera / fica abaixo da meta => retira o cumprimento completo e devolve 100% do XP e pontos ganhos
+        return undoTaskCompletion(taskId);
       }
 
       // Reduz quantidade mantendo a tarefa concluída e recalcula o bônus extra com exatidão
@@ -4295,20 +4545,36 @@
     }
 
     function openFreezeModal() {
+      const cost = 60;
+      const canAfford = (Number(state.wallet) || 0) >= cost;
       openModal('❄️ Modo Força Maior (Congelar Dia)', `
-        <p class="text-xs text-slate-300">Doença, emergência familiar ou imprevisto real congelam o dia de hoje (0 ganhos, 0 perdas) sem gerar punições.</p>
-        <input id="freeze-reason-input" type="text" placeholder="Justificativa objetiva..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100" />
-        <button onclick="confirmFreezeToday()" class="w-full btn-holo py-2 rounded-xl text-xs font-semibold">Congelar Dia de Hoje</button>
+        <div class="space-y-3 text-xs">
+          <p class="text-slate-300">Doença, emergência familiar ou imprevisto real congelam o dia de hoje (0 ganhos, 0 perdas) sem gerar punições.</p>
+          <div class="holo-card rounded-xl p-3 flex items-center justify-between">
+            <span class="text-slate-300">Custo de ativação:</span>
+            <span class="font-mono-num font-bold ${canAfford ? 'text-amber-300' : 'text-rose-300'}">🪙 ${cost} pts (Saldo: ${state.wallet} pts)</span>
+          </div>
+          <input id="freeze-reason-input" type="text" placeholder="Justificativa objetiva..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100" />
+          <button onclick="confirmFreezeToday()" ${canAfford ? '' : 'disabled'} class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold disabled:opacity-40">❄️ Congelar Dia de Hoje (🪙 ${cost} pts)</button>
+          ${!canAfford ? `<p class="text-[11px] text-rose-300 text-center">Saldo insuficiente (precisa de ${cost} pts na Carteira).</p>` : ''}
+        </div>
       `);
     }
 
     function confirmFreezeToday() {
+      const cost = 60;
+      if ((Number(state.wallet) || 0) < cost) {
+        return showToast(`Saldo insuficiente! O Modo Força Maior custa ${cost} pts.`, 'warn');
+      }
       const reason = document.getElementById('freeze-reason-input').value.trim() || 'Força maior registrada';
+      state.wallet -= cost;
       state.frozenDays[todayISO()] = reason;
+      state.rewardHistory.unshift({ date: todayISO(), title: `❄️ Força Maior (${reason})`, cost });
+      playAegisSfx('click');
       saveState();
       closeModal();
       refreshAll();
-      showToast('❄️ Dia congelado com sucesso.', 'sky');
+      showToast(`❄️ Dia congelado (-${cost} pts).`, 'sky');
     }
 
     function unfreezeToday() {
@@ -4436,6 +4702,7 @@
       document.getElementById('punish-yellow').value = state.punishments.yellow || '';
       document.getElementById('punish-red').value = state.punishments.red || '';
       document.getElementById('punish-critical').value = state.punishments.critical || '';
+      if (typeof renderShopV51 === 'function') renderShopV51();
 
       const tiers = [
         { key: 'micro', label: 'Micro (30–40 pts)', color: 'text-sky-300' },
@@ -4855,6 +5122,7 @@
         targetValue,
         unit,
         mission,
+        createdDate: todayISO(),
         logs: {}
       });
 
@@ -5250,6 +5518,7 @@
           grade,
           targetValue,
           unit,
+          createdDate: todayISO(),
           logs: {}
         });
       }
@@ -5401,6 +5670,7 @@
         targetValue,
         unit,
         mission,
+        createdDate: todayISO(),
         logs: {}
       });
       activeCheckinPeriod = period;
@@ -5591,6 +5861,15 @@
           switchTab('ranking');
         },
         body: 'Curva de XP igual para todos! Sua conta sincroniza <strong>PC e celular</strong> automaticamente e disputa o <strong>Ranking Global</strong>. Dica: no domingo, feche a semana em <strong>⚖️ Domingo</strong>.'
+      },
+      {
+        title: '🧭 Ranking da Tarefa & Tipo (Âncora / Foco / Superação)',
+        spotlight: '#tab-checkin',
+        position: 'bottom-center',
+        onEnter: () => {
+          switchTab('checkin');
+        },
+        body: '<div class="space-y-1.5"><div><strong>Grau (F→S):</strong> escolha pela exigência real. Tarefas <strong>acima do seu tronco</strong> rendem até <strong class="text-amber-300">200% XP</strong>; fáceis demais sofrem decaimento.</div><div><strong>⚓ Âncora (+5/−10):</strong> mínimo inegociável do dia • <strong>🎯 Bloco de Foco (+10/−10):</strong> treino/estudo principal • <strong>🚀 Superação (+15/0):</strong> esforço extra sem punição.</div><button type="button" onclick="closeTutorial(true); openTaskChoiceGuideCard(false);" class="mt-1.5 btn-holo px-2.5 py-1 rounded-lg text-[11px] font-semibold">📖 Ler Guia Completo + Portais</button></div>'
       }
     ];
 
@@ -5694,7 +5973,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.0.3';
+    const APP_VERSION = '5.1.0';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
     const GITHUB_REPO = 'AngeloGCC/Aegis';
@@ -6028,18 +6307,31 @@
           city_club: String(prof.cityClub || '').slice(0, 80),
           share_slug: prof.shareSlug || uid.slice(0, 8)
         };
+        const v51Lb = {
+          ...v5Lb,
+          avatar_frame: (state.cosmetics && state.cosmetics.equippedFrame) || '',
+          player_title: (state.cosmetics && state.cosmetics.equippedTitle) || ''
+        };
         try {
           await supaFetch('/rest/v1/leaderboard_entries?on_conflict=user_id', {
             method: 'POST',
             headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-            body: JSON.stringify(v5Lb)
+            body: JSON.stringify(v51Lb)
           }, true);
-        } catch (_v5Err) {
-          await supaFetch('/rest/v1/leaderboard_entries?on_conflict=user_id', {
-            method: 'POST',
-            headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-            body: JSON.stringify(baseLb)
-          }, true);
+        } catch (_v51Err) {
+          try {
+            await supaFetch('/rest/v1/leaderboard_entries?on_conflict=user_id', {
+              method: 'POST',
+              headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+              body: JSON.stringify(v5Lb)
+            }, true);
+          } catch (_v5Err) {
+            await supaFetch('/rest/v1/leaderboard_entries?on_conflict=user_id', {
+              method: 'POST',
+              headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+              body: JSON.stringify(baseLb)
+            }, true);
+          }
         }
 
         cloudSyncStatus = 'synced';
@@ -6064,9 +6356,13 @@
         if (!state.frozenDays) state.frozenDays = {};
         if (!state.rewardHistory) state.rewardHistory = [];
         if (!state.sundayHistory) state.sundayHistory = [];
+        if (typeof ensureV5State === 'function') ensureV5State();
+        if (typeof ensureV51EconomyState === 'function') ensureV51EconomyState();
         state.lastModifiedAt = remoteUpdatedAt || new Date().toISOString();
         enforceFixedTrunks();
         applyConsistencyDecay();
+        if (typeof applyNodeBlurSetting === 'function') applyNodeBlurSetting();
+        if (typeof applyAestheticStudioTheme === 'function') applyAestheticStudioTheme();
         saveState(true);
         selectedRef = { type: 'core', trunkId: null, nodeId: null };
         refreshAll();
@@ -6754,9 +7050,13 @@
         const useAuth = !!(cloudSession && cloudSession.user);
         let rows;
         try {
-          rows = await supaFetch(`/rest/v1/leaderboard_entries?select=user_id,display_name,avatar_icon,avatar_url,bio,public_tree_enabled,public_tree_snapshot,achievements,domain_tags,city_club,share_slug,global_rank,global_xp,alma_xp,mente_xp,corpo_xp,alma_rank,mente_rank,corpo_rank,total_levels,is_invisible,is_admin,show_in_ranking,updated_at&order=${orderCol}.desc,updated_at.asc&limit=100`, { method: 'GET' }, useAuth);
-        } catch (_fallbackErr) {
-          rows = await supaFetch(`/rest/v1/leaderboard_entries?select=user_id,display_name,avatar_icon,global_rank,global_xp,alma_xp,mente_xp,corpo_xp,alma_rank,mente_rank,corpo_rank,total_levels,is_invisible,is_admin,show_in_ranking,updated_at&order=${orderCol}.desc,updated_at.asc&limit=100`, { method: 'GET' }, useAuth);
+          rows = await supaFetch(`/rest/v1/leaderboard_entries?select=user_id,display_name,avatar_icon,avatar_url,avatar_frame,player_title,bio,public_tree_enabled,public_tree_snapshot,achievements,domain_tags,city_club,share_slug,global_rank,global_xp,alma_xp,mente_xp,corpo_xp,alma_rank,mente_rank,corpo_rank,total_levels,is_invisible,is_admin,show_in_ranking,updated_at&order=${orderCol}.desc,updated_at.asc&limit=100`, { method: 'GET' }, useAuth);
+        } catch (_v51Err) {
+          try {
+            rows = await supaFetch(`/rest/v1/leaderboard_entries?select=user_id,display_name,avatar_icon,avatar_url,bio,public_tree_enabled,public_tree_snapshot,achievements,domain_tags,city_club,share_slug,global_rank,global_xp,alma_xp,mente_xp,corpo_xp,alma_rank,mente_rank,corpo_rank,total_levels,is_invisible,is_admin,show_in_ranking,updated_at&order=${orderCol}.desc,updated_at.asc&limit=100`, { method: 'GET' }, useAuth);
+          } catch (_fallbackErr) {
+            rows = await supaFetch(`/rest/v1/leaderboard_entries?select=user_id,display_name,avatar_icon,global_rank,global_xp,alma_xp,mente_xp,corpo_xp,alma_rank,mente_rank,corpo_rank,total_levels,is_invisible,is_admin,show_in_ranking,updated_at&order=${orderCol}.desc,updated_at.asc&limit=100`, { method: 'GET' }, useAuth);
+          }
         }
         leaderboardRows = Array.isArray(rows) ? rows : [];
         leaderboardLastFetch = Date.now();
@@ -6860,12 +7160,17 @@
       const borders = ['border-amber-400/60 bg-amber-500/10', 'border-slate-300/40 bg-slate-500/10', 'border-orange-400/40 bg-orange-500/10'];
       const podiumSource = publicSorted.length ? publicSorted : sorted;
       const myLocalPhoto = (state.profile && state.profile.avatarUrl) || cloudProfile.avatarUrl || '';
+      const myLocalFrame = (state.cosmetics && state.cosmetics.equippedFrame) || '';
+      const myLocalTitle = (state.cosmetics && state.cosmetics.equippedTitle) || '';
       podiumEl.innerHTML = podiumSource.slice(0, 3).map((row, idx) => {
         const isMe = myUid && row.user_id === myUid;
         const photoUrl = row.avatar_url || (isMe ? myLocalPhoto : '');
+        const frameId = (isMe && myLocalFrame) ? myLocalFrame : (row.avatar_frame || '');
+        const frameCls = frameId ? `aegis-frame-${frameId}` : 'border-2 border-amber-300/70';
+        const titleTxt = (isMe && myLocalTitle) ? myLocalTitle : (row.player_title || '');
         const avatarHtml = photoUrl
-          ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(row.display_name)}" class="w-11 h-11 rounded-full object-cover border-2 border-amber-300/70 shadow-md shrink-0" />`
-          : `<div class="w-11 h-11 rounded-full bg-slate-900/90 border border-slate-700 flex items-center justify-center text-2xl shrink-0">${escapeHtml(row.avatar_icon || '🛡️')}</div>`;
+          ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(row.display_name)}" class="w-11 h-11 rounded-full object-cover ${frameCls} shadow-md shrink-0" />`
+          : `<div class="w-11 h-11 rounded-full bg-slate-900/90 ${frameId ? frameCls : 'border border-slate-700'} flex items-center justify-center text-2xl shrink-0">${escapeHtml(row.avatar_icon || '🛡️')}</div>`;
         return `
           <div onclick="openPlayerProfileModal('${row.user_id}')" class="holo-card rounded-2xl p-4 border ${borders[idx]} space-y-2 cursor-pointer">
             <div class="flex items-center justify-between">
@@ -6876,6 +7181,7 @@
               ${avatarHtml}
               <div class="min-w-0">
                 <div class="font-bold text-sm text-slate-100 truncate">${escapeHtml(row.display_name)}${isMe ? ' <span class="text-[10px] text-sky-300">(Você)</span>' : ''}${row.is_invisible ? ' <span class="text-[10px] text-fuchsia-300">👻 Teste</span>' : ''}</div>
+                ${titleTxt ? `<div class="text-[10px] text-amber-300/90 font-semibold truncate">✦ ${escapeHtml(titleTxt)}</div>` : ''}
                 <div class="font-mono-num text-xs ${meta.color} font-bold">${Number(row[currentRankingMetric] || 0).toLocaleString('pt-BR')} ${meta.label}</div>
               </div>
             </div>
@@ -6906,9 +7212,12 @@
           ? 'bg-fuchsia-500/10 border-l-2 border-fuchsia-400/60'
           : (isMe ? 'bg-sky-500/15' : 'hover:bg-slate-800/40');
         const photoUrl = row.avatar_url || (isMe ? myLocalPhoto : '');
+        const frameId = (isMe && myLocalFrame) ? myLocalFrame : (row.avatar_frame || '');
+        const frameCls = frameId ? `aegis-frame-${frameId}` : 'border border-sky-400/60';
+        const titleTxt = (isMe && myLocalTitle) ? myLocalTitle : (row.player_title || '');
         const avatarHtml = photoUrl
-          ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(row.display_name)}" class="w-9 h-9 rounded-full object-cover border border-sky-400/60 shadow-sm shrink-0" />`
-          : `<div class="w-9 h-9 rounded-full bg-slate-900/90 border border-slate-700/80 flex items-center justify-center text-lg shrink-0">${escapeHtml(row.avatar_icon || '🛡️')}</div>`;
+          ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(row.display_name)}" class="w-9 h-9 rounded-full object-cover ${frameCls} shadow-sm shrink-0" />`
+          : `<div class="w-9 h-9 rounded-full bg-slate-900/90 ${frameId ? frameCls : 'border border-slate-700/80'} flex items-center justify-center text-lg shrink-0">${escapeHtml(row.avatar_icon || '🛡️')}</div>`;
         return `
           <div onclick="openPlayerProfileModal('${row.user_id}')" class="px-5 py-3 flex items-center justify-between gap-3 text-xs cursor-pointer ${rowCls}">
             <div class="flex items-center gap-3 min-w-0">
@@ -6917,6 +7226,7 @@
               <div class="min-w-0">
                 <div class="font-semibold text-slate-100 truncate">
                   ${escapeHtml(row.display_name)}
+                  ${titleTxt ? `<span class="ml-1 text-[10px] text-amber-300/90 font-semibold">✦ ${escapeHtml(titleTxt)}</span>` : ''}
                   ${isMe ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 text-[10px] font-bold">Você</span>' : ''}
                   ${isInv ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-fuchsia-500/25 border border-fuchsia-400/40 text-fuchsia-200 text-[10px] font-bold">👻 Invisível (Teste)</span>' : ''}
                   ${row.public_tree_enabled ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">🌳</span>' : ''}
@@ -7744,9 +8054,16 @@
       const nextWeek = new Date();
       nextWeek.setDate(nextWeek.getDate() + 7);
       const defEnd = `${nextWeek.getFullYear()}-${String(nextWeek.getMonth() + 1).padStart(2, '0')}-${String(nextWeek.getDate()).padStart(2, '0')}`;
+      const activePausedCount = (state.tasks || []).filter(t => t.id !== task.id && isTaskPausedOnDate(t, today)).length;
+      const pauseCost = activePausedCount >= 3 ? 40 : 0;
+      const canAfford = (Number(state.wallet) || 0) >= pauseCost;
       openModal(`❄️ Pausar Atividade: ${task.title}`, `
         <div class="space-y-3 text-xs">
           <p class="text-slate-300">Durante o período pausado, a tarefa não gera dano nem sofre perda de XP por leniência (ex.: férias, viagem ou recuperação).</p>
+          <div class="holo-card rounded-xl p-2.5 flex items-center justify-between text-[11px]">
+            <span class="text-slate-300">Atividades pausadas agora: <strong>${activePausedCount}</strong> (3 primeiras grátis)</span>
+            <span class="font-mono-num font-bold ${pauseCost === 0 ? 'text-emerald-300' : (canAfford ? 'text-amber-300' : 'text-rose-300')}">${pauseCost === 0 ? 'Grátis' : `🪙 ${pauseCost} pts`}</span>
+          </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-slate-400 mb-1">Início da Pausa</label>
@@ -7761,7 +8078,7 @@
             <label class="block text-slate-400 mb-1">Motivo do Congelamento (obrigatório)</label>
             <input id="pause-reason" value="${escapeHtml(task.pause?.reason || '')}" placeholder="Ex.: Férias da piscina / Viagem de trabalho" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
           </div>
-          <button onclick="confirmPauseTask('${task.id}')" class="w-full btn-holo py-2.5 rounded-xl text-xs font-bold">❄️ Confirmar Pausa</button>
+          <button onclick="confirmPauseTask('${task.id}')" ${canAfford ? '' : 'disabled'} class="w-full btn-holo py-2.5 rounded-xl text-xs font-bold disabled:opacity-40">❄️ Confirmar Pausa ${pauseCost > 0 ? `(🪙 ${pauseCost} pts)` : '(Grátis)'}</button>
         </div>
       `);
     }
@@ -7769,11 +8086,21 @@
     function confirmPauseTask(taskId) {
       const task = (state.tasks || []).find(t => t.id === taskId);
       if (!task) return;
-      const startDate = document.getElementById('pause-start')?.value || todayISO();
+      const today = todayISO();
+      const activePausedCount = (state.tasks || []).filter(t => t.id !== task.id && isTaskPausedOnDate(t, today)).length;
+      const pauseCost = activePausedCount >= 3 ? 40 : 0;
+      if (pauseCost > 0 && (Number(state.wallet) || 0) < pauseCost) {
+        return showToast(`Você já tem ${activePausedCount} atividades pausadas. Pausar mais custa ${pauseCost} pts.`, 'warn');
+      }
+      const startDate = document.getElementById('pause-start')?.value || today;
       const endDate = document.getElementById('pause-end')?.value || startDate;
       const reason = (document.getElementById('pause-reason')?.value || '').trim();
       if (!reason) return showToast('Escreva o motivo do congelamento.', 'warn');
       if (endDate < startDate) return showToast('A data final precisa ser igual ou posterior à inicial.', 'warn');
+      if (pauseCost > 0) {
+        state.wallet -= pauseCost;
+        state.rewardHistory.unshift({ date: today, title: `❄️ Pausa extra: ${task.title}`, cost: pauseCost });
+      }
       task.pause = { startDate, endDate, reason };
       const trunk = findTrunk(task.trunkId);
       const node = trunk && task.nodeId ? findNodeInList(trunk.children, task.nodeId) : null;
@@ -7781,7 +8108,7 @@
       saveState();
       closeModal();
       refreshAll();
-      showToast(`❄️ "${task.title}" pausada até ${endDate}.`, 'sky');
+      showToast(`❄️ "${task.title}" pausada até ${endDate}${pauseCost > 0 ? ` (-${pauseCost} pts)` : ''}.`, 'sky');
     }
 
     function resumeTask(taskId) {
@@ -7841,6 +8168,7 @@
 
           list.forEach(node => {
             if (isNodePausedOnDate(node, today)) return;
+            if (node.shieldUntilDate && node.shieldUntilDate >= today) return;
             const children = getNodeDirectChildren(node, trunk);
             if (children.length) {
               processChildrenList(node, children);
@@ -8220,6 +8548,11 @@
               <input id="g-deadline" type="date" value="${defDeadline}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
             </div>
           </div>
+          <div class="rounded-xl bg-amber-500/10 border border-amber-400/35 p-2.5 space-y-1.5">
+            <label class="block text-[11px] font-bold text-amber-200">🤝 Aposta de Honra (opcional — saldo: 🪙 ${state.wallet} pts)</label>
+            <input id="g-bet" type="number" min="0" max="${state.wallet}" value="0" placeholder="0" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100 font-mono-num" />
+            <p class="text-[10.5px] text-slate-300">Cumpriu até o prazo? Recebe <strong>2× a aposta</strong> de volta + selo de honra! Expirou sem concluir? Perde os pontos apostados.</p>
+          </div>
           <button onclick="saveNewGoal()" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">🌀 Abrir Portal de Ascensão</button>
         </div>
       `);
@@ -8245,7 +8578,13 @@
       const targetTotal = Math.max(1, parseFloat(document.getElementById('g-target')?.value) || 100);
       const unit = (document.getElementById('g-unit')?.value || 'un').trim();
       const deadlineDate = document.getElementById('g-deadline')?.value || todayISO();
+      const betPts = Math.max(0, Math.floor(Number(document.getElementById('g-bet')?.value) || 0));
       if (!title) return showToast('Digite o nome do Portal de Ascensão.', 'warn');
+      if (betPts > (Number(state.wallet) || 0)) return showToast('Saldo insuficiente para essa Aposta de Honra.', 'warn');
+      if (betPts > 0) {
+        state.wallet -= betPts;
+        state.rewardHistory.unshift({ date: todayISO(), title: `🤝 Aposta no Portal: ${title}`, cost: betPts });
+      }
       state.goals.push({
         id: uid('goal'),
         title,
@@ -8257,6 +8596,7 @@
         unit,
         startDate: todayISO(),
         deadlineDate,
+        betPts,
         completedAt: null,
         earlyBonus: false
       });
@@ -8300,11 +8640,14 @@
       const trunk = findTrunk(goal.trunkId);
       const node = trunk && goal.nodeId ? findNodeInList(trunk.children, goal.nodeId) : null;
       const isEarly = goal.deadlineDate && today < goal.deadlineDate;
+      const isOnTime = !goal.deadlineDate || today <= goal.deadlineDate;
       goal.earlyBonus = !!isEarly;
       const baseXp = 120 * (trunk ? trunk.weight : 1);
       const basePts = 100;
+      const betPts = Math.max(0, Number(goal.betPts) || 0);
+      const betPayout = (betPts > 0 && isOnTime) ? betPts * 2 : 0;
       const totalXp = isEarly ? Math.round(baseXp * 1.5) : baseXp;
-      const totalPts = isEarly ? Math.round(basePts * 1.5) : basePts;
+      const totalPts = (isEarly ? Math.round(basePts * 1.5) : basePts) + betPayout;
 
       state.wallet += totalPts;
       if (trunk) trunk.xp += totalXp;
@@ -8315,13 +8658,16 @@
         node.xp = (Number(node.xp) || 0) + totalXp;
         node.lastLogDate = today;
       }
+      if (betPayout > 0) {
+        recordAchievement('🤝', `Contrato de Honra Cumprido: ${goal.title}`, `Aposta dobrada: +${betPayout} pts`);
+      }
       recordAchievement('🌀', `Portal Concluído: ${goal.title}`, isEarly ? `⚡ Bônus de Antecipação (+${totalXp} XP • +${totalPts} pts)` : `+${totalXp} XP • +${totalPts} pts`);
       playAegisSfx('portal');
       setOwlReaction('celebrate', isEarly ? `⚡ Portal concluído antes do prazo!` : `🌀 Portal de Ascensão concluído!`, 5000);
       showToast(
         isEarly
-          ? `🌀⚡ PORTAL DE ASCENSÃO ANTECIPADO! "${goal.title}" ascendeu o nó e rendeu +${totalXp} XP e +${totalPts} pts (+50% bônus)!`
-          : `🌀 PORTAL DE ASCENSÃO CONCLUÍDO! "${goal.title}" ascendeu o nó (+${totalXp} XP • +${totalPts} pts)!`,
+          ? `🌀⚡ PORTAL ANTECIPADO! "${goal.title}" rendeu +${totalXp} XP e +${totalPts} pts${betPayout ? ` (incl. 2× aposta: +${betPayout} pts!)` : ' (+50% bônus)!'}`
+          : `🌀 PORTAL CONCLUÍDO! "${goal.title}" rendeu +${totalXp} XP e +${totalPts} pts${betPayout ? ` (incl. 2× aposta!)` : '!'}`,
         'gold'
       );
     }
@@ -8339,17 +8685,26 @@
           <div class="holo-panel rounded-2xl p-8 text-center space-y-3">
             <div class="text-3xl">🌀</div>
             <div class="font-rpg text-base font-bold text-amber-200">Nenhum Portal de Ascensão aberto</div>
-            <p class="text-xs text-slate-400 max-w-md mx-auto">Crie uma meta de longo prazo (ex.: 3650 páginas em 1 ano) e conecte a uma tarefa diária. Concluir antes do prazo gera <strong>+50% de bônus</strong> em XP e pontos!</p>
-            <button onclick="openNewGoalModal()" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">🌀 Abrir Primeiro Portal</button>
+            <p class="text-xs text-slate-400 max-w-md mx-auto">Crie uma meta de longo prazo (ex.: 3650 páginas em 1 ano) e conecte a uma tarefa diária. Concluir antes do prazo gera <strong>+50% de bônus</strong> em XP e pontos — e você ainda pode fazer uma <strong>🤝 Aposta de Honra (retorno 2×)</strong>!</p>
+            <div class="flex flex-wrap justify-center gap-2 pt-1">
+              <button onclick="openNewGoalModal()" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">🌀 Abrir Primeiro Portal</button>
+              <button onclick="openPortalGuideCard(false)" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">❓ Como funciona?</button>
+            </div>
           </div>
         `;
         return;
       }
-      container.innerHTML = goals.map(g => {
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+          <span class="text-xs text-slate-400">Conecte grandes metas às suas tarefas diárias e aposte moedas de honra (2× se cumprir no prazo).</span>
+          <button onclick="openPortalGuideCard(false)" class="btn-holo px-3 py-1 rounded-xl text-[11px] font-semibold shrink-0">❓ O que é o Portal?</button>
+        </div>
+      ` + goals.map(g => {
         const trunk = findTrunk(g.trunkId);
         const node = trunk && g.nodeId ? findNodeInList(trunk.children, g.nodeId) : null;
         const task = g.linkedTaskId ? (state.tasks || []).find(t => t.id === g.linkedTaskId) : null;
         const pct = Math.min(100, Math.round(((Number(g.currentProgress) || 0) / Math.max(1, Number(g.targetTotal) || 1)) * 100));
+        const betPts = Math.max(0, Number(g.betPts) || 0);
         return `
           <div class="holo-panel rounded-2xl p-4 space-y-3 ${g.completedAt ? 'border-amber-400/60 bg-amber-950/20' : ''}">
             <div class="flex flex-wrap items-start justify-between gap-2">
@@ -8357,6 +8712,7 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-rpg text-sm font-bold text-amber-200">🌀 ${escapeHtml(g.title)}</span>
                   ${g.completedAt ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">${g.earlyBonus ? '⚡ Concluído Antes do Prazo!' : '✅ Ascendido'}</span>` : ''}
+                  ${betPts > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/45">🤝 Aposta: 🪙 ${betPts} pts (${g.completedAt ? (g.betWon ? `✓ +${betPts * 2} pts` : 'Prazo excedido') : `→ 2× = ${betPts * 2} pts`})</span>` : ''}
                 </div>
                 <div class="text-[11px] text-slate-400 mt-0.5 flex flex-wrap gap-x-3">
                   ${trunk ? `<span>${trunk.icon} ${escapeHtml(trunk.name)}${node ? ` → ${escapeHtml(node.name)}` : ''}</span>` : ''}
@@ -8860,9 +9216,12 @@
       }
 
       const photoUrl = data.avatar_url || '';
+      const myFrame = (isMe && state.cosmetics && state.cosmetics.equippedFrame) ? state.cosmetics.equippedFrame : (data.avatar_frame || '');
+      const myTitle = (isMe && state.cosmetics && state.cosmetics.equippedTitle) ? state.cosmetics.equippedTitle : (data.player_title || '');
+      const frameCls = myFrame ? `aegis-frame-${myFrame}` : 'border-2 border-amber-300/80';
       const avatarLarge = photoUrl
-        ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(data.display_name)}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-2 border-amber-300/80 shadow-xl shrink-0" />`
-        : `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-900 border-2 border-sky-400/55 flex items-center justify-center text-5xl shadow-xl shrink-0">${escapeHtml(data.avatar_icon || '🛡️')}</div>`;
+        ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(data.display_name)}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover ${frameCls} shadow-xl shrink-0" />`
+        : `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-900 ${myFrame ? `aegis-frame-${myFrame}` : 'border-2 border-sky-400/55'} flex items-center justify-center text-5xl shadow-xl shrink-0">${escapeHtml(data.avatar_icon || '🛡️')}</div>`;
 
       const roleBadges = [
         data.is_admin ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 border border-amber-400/45 text-amber-200">🛡️ Admin</span>' : '',
@@ -8892,6 +9251,7 @@
           <div class="flex flex-wrap items-center gap-2">
             ${isMe ? `
               <button type="button" onclick="openCalibrationModal()" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">🎯 Calibrar Ranking Base</button>
+              <button type="button" onclick="setShopSubtab('frames'); switchTab('shop');" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">🖼️ Molduras &amp; Títulos</button>
               <button type="button" onclick="shareMyPublicTree()" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">🔗 Compartilhar Árvore</button>
               ${data.loggedIn
                 ? `<button type="button" onclick="toggleProfileInlineEdit()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-100 font-semibold">${profileEditingOpen ? '✕ Fechar Edição' : '✏️ Editar Perfil & Conta'}</button>`
@@ -8921,6 +9281,7 @@
                 <h2 class="font-rpg text-2xl sm:text-3xl font-extrabold text-sky-100">${escapeHtml(data.display_name)}</h2>
                 ${roleBadges}
               </div>
+              ${myTitle ? `<div class="text-xs font-bold text-amber-300 tracking-wide">✦ ${escapeHtml(myTitle)}</div>` : ''}
 
               <div class="text-xs text-slate-400 flex flex-wrap items-center justify-center md:justify-start gap-x-3 gap-y-1">
                 <span class="text-amber-300 font-semibold">🏆 ${escapeHtml(rankPosText)}</span>
@@ -9824,6 +10185,7 @@
                       <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${b.mode === 'rival_shadow' ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/40' : 'bg-rose-500/20 text-rose-200 border border-rose-400/40'}">${b.mode === 'rival_shadow' ? '👤 Rival Sombra' : '⚔️ Boss Mensal Solo'}</span>
                       <span class="text-[10px] font-mono-num text-slate-400">${escapeHtml(b.monthKey)} • #${escapeHtml(b.domainTag || 'geral')}</span>
                       ${defeated ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">🏆 Derrotado!</span>' : ''}
+                      ${Number(b.betPts) > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/45">🤝 Aposta: 🪙 ${Number(b.betPts)} pts (${defeated ? `✓ +${Number(b.betPts) * 2} pts` : `→ 2× = ${Number(b.betPts) * 2} pts`})</span>` : ''}
                     </div>
                     <h3 class="font-rpg text-base font-bold text-slate-100 mt-1">${escapeHtml(b.title)}</h3>
                     <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(b.description)}</p>
@@ -9908,6 +10270,14 @@
               <input id="b-tag" value="${escapeHtml(defTag)}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
             </div>
           </div>
+          <div class="holo-card rounded-xl p-3 space-y-1.5 border border-amber-400/35">
+            <div class="flex items-center justify-between text-[11px]">
+              <label class="font-bold text-amber-200">🤝 Aposta de Honra (opcional)</label>
+              <span class="font-mono-num text-slate-400">Saldo: <strong class="text-emerald-300">${state.wallet} pts</strong></span>
+            </div>
+            <input id="b-bet" type="number" min="0" max="${state.wallet}" step="10" value="0" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-amber-200 font-mono-num" />
+            <p class="text-[10.5px] text-slate-400">Derrotando este Boss dentro do mês, você recebe <strong>2× a aposta de volta</strong> + conquista <em>Contrato de Honra</em>!</p>
+          </div>
           <button onclick="saveNewBoss()" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">⚔️ Invocar Boss Mensal</button>
         </div>
       `);
@@ -9919,7 +10289,13 @@
       const targetValue = Math.max(1, parseFloat(document.getElementById('b-target')?.value) || 20);
       const unit = (document.getElementById('b-unit')?.value || 'sessões').trim();
       const domainTag = (document.getElementById('b-tag')?.value || 'geral').trim().toLowerCase();
+      const betPts = Math.max(0, Math.floor(Number(document.getElementById('b-bet')?.value) || 0));
       if (!title) return showToast('Digite o nome do Boss.', 'warn');
+      if (betPts > (Number(state.wallet) || 0)) return showToast('Saldo insuficiente para essa Aposta de Honra.', 'warn');
+      if (betPts > 0) {
+        state.wallet -= betPts;
+        state.rewardHistory.unshift({ date: todayISO(), title: `🤝 Aposta no Boss: ${title}`, cost: betPts });
+      }
       state.bosses.unshift({
         id: uid('boss'),
         monthKey: getCurrentMonthKey(),
@@ -9932,13 +10308,14 @@
         unit,
         rewardXp: 150,
         rewardWallet: 120,
+        betPts,
         status: 'active'
       });
       playAegisSfx('boss');
       saveState();
       closeModal();
-      renderBossTab();
-      showToast(`⚔️ Boss "${title}" invocado!`, 'gold');
+      refreshAll();
+      showToast(`⚔️ Boss "${title}" invocado!${betPts > 0 ? ` 🤝 Aposta de ${betPts} pts firmada (retorno 2×).` : ''}`, 'gold');
     }
 
     function createShadowRivalBoss(userId) {
@@ -9986,16 +10363,23 @@
       const b = (state.bosses || []).find(x => x.id === bossId);
       if (!b || b.status === 'victory') return;
       b.status = 'victory';
-      state.wallet += Number(b.rewardWallet) || 120;
+      const betPts = Math.max(0, Number(b.betPts) || 0);
+      const onTime = !b.monthKey || b.monthKey >= getCurrentMonthKey();
+      const betPayout = (betPts > 0 && onTime) ? betPts * 2 : 0;
+      const totalPts = (Number(b.rewardWallet) || 120) + betPayout;
+      state.wallet += totalPts;
       if (state.trunks && state.trunks[0]) {
         state.trunks[0].xp += Number(b.rewardXp) || 150;
       }
-      recordAchievement('⚔️', `Boss Derrotado: ${b.title}`, `+${b.rewardXp} XP • +${b.rewardWallet} pts`);
+      recordAchievement('⚔️', `Boss Derrotado: ${b.title}`, `+${b.rewardXp} XP • +${totalPts} pts${betPayout ? ` (🤝 2× Aposta: +${betPayout})` : ''}`);
+      if (betPayout > 0) {
+        recordAchievement('🤝', 'Contrato de Honra Cumprido', `Boss "${b.title}" vencido no prazo — retorno de +${betPayout} pts!`);
+      }
       playAegisSfx('rankup');
       setOwlReaction('celebrate', `🏆 Boss "${b.title}" derrotado!`, 4800);
       saveState();
       refreshAll();
-      showToast(`🏆 BOSS DERROTADO! "${b.title}" rendeu +${b.rewardXp} XP e +${b.rewardWallet} pts!`, 'gold');
+      showToast(`🏆 BOSS DERROTADO! "${b.title}" rendeu +${b.rewardXp} XP e +${totalPts} pts${betPayout ? ` (inclui 2× da Aposta de Honra!)` : ''}!`, 'gold');
     }
 
     /* --- 18.13 BOTÕES ⓘ EXPLICATIVOS (FUNDAMENTOS FILOSÓFICOS E CIENTÍFICOS) --- */
@@ -10125,11 +10509,11 @@
     /* --- 18.14 CARD DE NOVIDADES DA ATUALIZAÇÃO AO ENTRAR NO APP --- */
     const WHATS_NEW_SEEN_KEY = 'aegis_whats_new_seen_ver_v1';
     const WHATS_NEW_HIGHLIGHTS = [
-      { icon: '🦉', title: 'Mascote Coruja Guardiã + Sons', desc: 'A coruja branca estilizada com escudo luminoso agora acompanha seu progresso no app, notificações e widgets, junto com efeitos sonoros.' },
-      { icon: '📷', title: 'Foto no Ranking & Perfis Públicos', desc: 'Envie sua foto da galeria no Perfil para exibi-la no Ranking Global no lugar do brasão, com bio, conquistas e Árvore Pública visitável.' },
-      { icon: '📅', title: 'Missões com Calendário & Portais de Ascensão', desc: 'Agende missões para dias específicos da semana, mês ou ano no Calendário e ligue tarefas a Portais de Ascensão (com +50% de bônus se concluir antes do prazo).' },
-      { icon: '🔗', title: 'Reparentamento, Pausa & Barras de XP', desc: 'Segure botão direito 3s e arraste um nó no PC (ou edite o Nó Pai) para mover nós com filhos; pause tarefas com motivo; veja barras de XP nos ramos e sub-ramos.' },
-      { icon: '⚔️', title: 'Boss Mensal, Calibrador F→S & Botões ⓘ', desc: 'Enfrente o Boss Mensal e Rivais Sombra, calibre seu ranking base (F→S), controle o desfoque da árvore e toque em ⓘ para ver os fundamentos de cada mecânica.' }
+      { icon: '🛡️', title: 'Economia Útil da Carteira (Sem Pay-to-Win)', desc: 'Use suas moedas em Escudos Anti-Leniência (+7 dias de proteção), Poções Purificadoras contra Debuff, Modo Força Maior (60 pts) e pausas extras (4ª+ atividade por 40 pts).' },
+      { icon: '🖼️', title: 'Molduras Exclusivas & Títulos no Ranking', desc: 'Desbloqueie 5 molduras luminosas (Dourada, Esmeralda, Cósmica, Grancrest e Rubi) e títulos de prestígio exibidos na sua foto no Ranking Global e no Perfil.' },
+      { icon: '🎨', title: '5 Estilos de Árvore Circular + Estúdio Estético', desc: 'Alterne entre Hexágono Tático, Constelação Astral, Vitral/Rosácea, Árvore Orgânica e Círculo Rúnico — e personalize fundo (cor ou foto da galeria), cores dos troncos, barras de XP, letras e fontes!' },
+      { icon: '🤝', title: 'Apostas de Honra (2×) em Portais & Boss Mensal', desc: 'Aposte moedas da Carteira ao abrir um Portal de Ascensão ou Boss Mensal: conclua no prazo e receba 2× de volta + conquista Contrato de Honra!' },
+      { icon: '🧭', title: 'Falha Automática, Retirar Cumprimento & Guias', desc: 'Tarefas não cumpridas até a virada do período falham automaticamente (salvo Força Maior ou Pausa), retirar um cumprimento devolve exatamente o XP e pontos ganhos, e novos guias explicam Grau F→S, Âncora/Foco/Superação e Portais!' }
     ];
 
     function maybeShowWhatsNewOnEntry() {
@@ -10170,10 +10554,10 @@
 
           <div class="space-y-1.5">
             <button type="button" onclick="dismissWhatsNewModal(true)" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">
-              🎯 ${manual ? 'Ir para o Calibrador de Ranking Base' : 'Continuar → Calibrar meu Ranking Base'}
+              🧭 ${manual ? 'Ver Guia de Tarefas, Portais & Calibrador' : 'Continuar → Guia de Tarefas & Portais'}
             </button>
             <button type="button" onclick="dismissWhatsNewModal(false)" class="w-full py-1.5 rounded-xl text-[11px] text-slate-400 hover:text-slate-200">
-              ${manual ? 'Fechar' : 'Pular calibração por agora'}
+              ${manual ? 'Fechar' : 'Pular guias por agora'}
             </button>
           </div>
         </div>
@@ -10181,18 +10565,809 @@
       try { localStorage.setItem(WHATS_NEW_SEEN_KEY, APP_VERSION); } catch (_) {}
     }
 
-    function dismissWhatsNewModal(goToCalibrator = true) {
+    function dismissWhatsNewModal(goToGuidesAndCalibrator = true) {
       try { localStorage.setItem(WHATS_NEW_SEEN_KEY, APP_VERSION); } catch (_) {}
       playAegisSfx('checkin');
       closeModal();
-      if (goToCalibrator) {
-        setTimeout(() => openCalibrationModal(), 160);
+      if (goToGuidesAndCalibrator) {
+        setTimeout(() => openTaskChoiceGuideCard(true), 160);
       }
+    }
+
+
+
+    /* =========================================================================
+       19. ENGINE AEGIS v5.1.0 — ECONOMIA ÚTIL, MOLDURAS & TÍTULOS,
+       5 ESTILOS DE ÁRVORE CIRCULAR, ESTÚDIO ESTÉTICO & CARDS GUIAS
+       ========================================================================= */
+    const PHOTO_FRAMES_CATALOG = [
+      { id: 'gold_royal',       name: 'Moldura Dourada Real',       cost: 150, desc: 'Brilho dourado clássico ao redor da sua foto no Ranking e Perfil.', previewCls: 'aegis-frame-gold_royal' },
+      { id: 'emerald_vital',    name: 'Moldura Esmeralda Vital',    cost: 200, desc: 'Aura esmeralda vibrante destacando vigor e constância.', previewCls: 'aegis-frame-emerald_vital' },
+      { id: 'cosmic_star',      name: 'Moldura Constelação Cósmica', cost: 280, desc: 'Halo índigo e estelar para mestres da disciplina.', previewCls: 'aegis-frame-cosmic_star' },
+      { id: 'arcane_grancrest', name: 'Moldura Arcana Grancrest',   cost: 380, desc: 'Aro celeste e dourado inspirado no brasão da Coruja Guardiã.', previewCls: 'aegis-frame-arcane_grancrest' },
+      { id: 'ruby_imperial',    name: 'Moldura Rubi Imperial',      cost: 500, desc: 'Contorno carmesim e ouro de altíssimo prestígio no Ranking.', previewCls: 'aegis-frame-ruby_imperial' }
+    ];
+
+    const PLAYER_TITLES_CATALOG = [
+      { id: 'Guardião da Aurora', cost: 120 },
+      { id: 'Inabalável',         cost: 180 },
+      { id: 'Estrategista',       cost: 220 },
+      { id: 'Mestre da Constância', cost: 300 },
+      { id: 'Sentinela das Estrelas', cost: 400 }
+    ];
+
+    const TREE_STYLES_CATALOG = [
+      { id: 'hex',           icon: '⬡', name: 'Hexágono Tático',     cost: 0,   desc: 'Estilo padrão holográfico com nós hexagonais nítidos.' },
+      { id: 'constellation', icon: '✨', name: 'Constelação Astral',  cost: 180, desc: 'Nós como estrelas brilhantes ligadas por traços finos e anéis de astrolábio.' },
+      { id: 'stained_glass', icon: '🏛️', name: 'Vitral / Rosácea',   cost: 240, desc: 'Medalhões circulares ornamentados com aro duplo e raios de rosácea clássica.' },
+      { id: 'organic',       icon: '🌿', name: 'Árvore Orgânica',    cost: 280, desc: 'Galhos orgânicos curvos que afinam do tronco aos brotos com nós em gema.' },
+      { id: 'runic',         icon: '🔮', name: 'Círculo Rúnico',     cost: 350, desc: 'Selos geométricos inscritos com losangos e anéis rúnicos estilo Grancrest.' }
+    ];
+
+    const STUDIO_BG_PRESETS = [
+      { name: 'Noite Aegis (Padrão)', bgColor: '#020617', xpBarColor: '', textColor: '#f8fafc' },
+      { name: 'Floresta Esmeralda',   bgColor: '#031915', xpBarColor: '#34d399', textColor: '#ecfdf5' },
+      { name: 'Catedral Dourada',     bgColor: '#1a1207', xpBarColor: '#fbbf24', textColor: '#fef3c7' },
+      { name: 'Carmesim Imperial',    bgColor: '#1c0810', xpBarColor: '#fb7185', textColor: '#ffe4e6' },
+      { name: 'Índigo Astral',        bgColor: '#0c0a24', xpBarColor: '#818cf8', textColor: '#e0e7ff' },
+      { name: 'Obsidiana Pura',       bgColor: '#09090b', xpBarColor: '#e2e8f0', textColor: '#fafafa' }
+    ];
+
+    const STUDIO_FONT_PRESETS = [
+      { id: 'cinzel',  label: 'Cinzel (Clássica RPG)',   css: "'Cinzel', Georgia, serif" },
+      { id: 'inter',   label: 'Inter (Moderna Limpa)',   css: "'Inter', system-ui, sans-serif" },
+      { id: 'serif',   label: 'Georgia (Editorial)',     css: "Georgia, 'Times New Roman', serif" },
+      { id: 'mono',    label: 'JetBrains (Técnica)',     css: "'JetBrains Mono', monospace" },
+      { id: 'cursive', label: 'Palatino (Caligráfica)',  css: "'Palatino Linotype', 'Book Antiqua', serif" }
+    ];
+
+    let activeShopSubtab = 'tactical'; // 'tactical' | 'frames' | 'studio' | 'personal'
+
+    function ensureV51EconomyState() {
+      if (!state) return;
+      if (!state.inventory || typeof state.inventory !== 'object') {
+        state.inventory = { antiLeniencyShields: 0, purifyPotions: 0 };
+      }
+      if (!state.cosmetics || typeof state.cosmetics !== 'object') {
+        state.cosmetics = {
+          ownedFrames: [],
+          equippedFrame: '',
+          ownedTitles: [],
+          equippedTitle: '',
+          ownedTreeStyles: ['hex'],
+          activeTreeStyle: 'hex',
+          studioUnlocked: false,
+          customTheme: { bgColor: '', bgImage: '', bgDim: 0.62, trunkColors: {}, xpBarColor: '', textColor: '', fontFamily: 'cinzel' }
+        };
+      }
+      if (!Array.isArray(state.cosmetics.ownedFrames)) state.cosmetics.ownedFrames = [];
+      if (!Array.isArray(state.cosmetics.ownedTitles)) state.cosmetics.ownedTitles = [];
+      if (!Array.isArray(state.cosmetics.ownedTreeStyles)) state.cosmetics.ownedTreeStyles = ['hex'];
+      if (!state.cosmetics.ownedTreeStyles.includes('hex')) state.cosmetics.ownedTreeStyles.unshift('hex');
+      if (!state.cosmetics.activeTreeStyle) state.cosmetics.activeTreeStyle = 'hex';
+      if (!state.cosmetics.customTheme || typeof state.cosmetics.customTheme !== 'object') {
+        state.cosmetics.customTheme = { bgColor: '', bgImage: '', bgDim: 0.62, trunkColors: {}, xpBarColor: '', textColor: '', fontFamily: 'cinzel' };
+      }
+      if (!state.cosmetics.customTheme.trunkColors) state.cosmetics.customTheme.trunkColors = {};
+    }
+
+    function getActiveTreeStyle() {
+      ensureV51EconomyState();
+      return (state.cosmetics && state.cosmetics.activeTreeStyle) || 'hex';
+    }
+
+    function getCustomTheme() {
+      ensureV51EconomyState();
+      return (state.cosmetics && state.cosmetics.customTheme) || {};
+    }
+
+    function getEffectiveTrunkColor(trunk) {
+      if (!trunk) return '#38bdf8';
+      const theme = getCustomTheme();
+      const custom = theme.trunkColors && theme.trunkColors[trunk.fixedKey];
+      return custom || trunk.color;
+    }
+
+    function applyAestheticStudioTheme() {
+      ensureV51EconomyState();
+      const theme = getCustomTheme();
+      const bgEl = document.getElementById('tree-custom-bg');
+      const dimEl = document.getElementById('tree-custom-bg-dim');
+      if (bgEl) {
+        if (theme.bgImage) {
+          bgEl.style.backgroundImage = `url(${theme.bgImage})`;
+          bgEl.style.backgroundColor = theme.bgColor || '#020617';
+        } else {
+          bgEl.style.backgroundImage = 'none';
+          bgEl.style.backgroundColor = theme.bgColor || 'transparent';
+        }
+      }
+      if (dimEl) {
+        const dim = Number.isFinite(Number(theme.bgDim)) ? Number(theme.bgDim) : 0.62;
+        dimEl.style.backgroundColor = theme.bgImage ? `rgba(2, 6, 23, ${dim})` : 'transparent';
+      }
+      // Fonte customizada
+      const fontSpec = STUDIO_FONT_PRESETS.find(f => f.id === theme.fontFamily) || STUDIO_FONT_PRESETS[0];
+      let styleTag = document.getElementById('aegis-custom-studio-style');
+      if (!styleTag) {
+        styleTag = document.createElement('style');
+        styleTag.id = 'aegis-custom-studio-style';
+        document.head.appendChild(styleTag);
+      }
+      styleTag.textContent = `
+        .font-rpg { font-family: ${fontSpec.css} !important; }
+        ${theme.xpBarColor ? `#inspector-content .bg-sky-400 { background-color: ${theme.xpBarColor} !important; }` : ''}
+      `;
+    }
+
+    /* --- 19.1 GEOMETRIA DOS 5 ESTILOS DE ÁRVORE CIRCULAR --- */
+    function buildTreeRingsMarkup(style) {
+      const radii = [180, 325, 455, 585, 715];
+      if (style === 'constellation') {
+        const circles = radii.map((r, i) => `
+          <circle cx="0" cy="0" r="${r}" fill="none" stroke="rgba(186, 230, 253, ${i === 0 ? 0.22 : 0.09})"
+            stroke-width="${i === 0 ? 1.2 : 0.9}" stroke-dasharray="${i % 2 === 0 ? '2 8' : '1 12'}" />
+        `).join('');
+        // Marcas de astrolábio a cada 30°
+        let ticks = '';
+        for (let a = 0; a < 360; a += 30) {
+          const rad = (a * Math.PI) / 180;
+          ticks += `<line x1="${(Math.cos(rad) * 168).toFixed(1)}" y1="${(Math.sin(rad) * 168).toFixed(1)}" x2="${(Math.cos(rad) * 192).toFixed(1)}" y2="${(Math.sin(rad) * 192).toFixed(1)}" stroke="rgba(253,224,71,0.22)" stroke-width="1" />`;
+        }
+        return circles + ticks;
+      }
+      if (style === 'stained_glass') {
+        const circles = radii.map((r, i) => `
+          <circle cx="0" cy="0" r="${r}" fill="none" stroke="rgba(245, 176, 65, ${i === 0 ? 0.24 : 0.11})" stroke-width="${i === 0 ? 1.8 : 1.1}" />
+          <circle cx="0" cy="0" r="${r - 6}" fill="none" stroke="rgba(245, 176, 65, 0.06)" stroke-width="0.8" />
+        `).join('');
+        let spokes = '';
+        for (let a = 0; a < 360; a += 30) {
+          const rad = (a * Math.PI) / 180;
+          spokes += `<line x1="${(Math.cos(rad) * 95).toFixed(1)}" y1="${(Math.sin(rad) * 95).toFixed(1)}" x2="${(Math.cos(rad) * 715).toFixed(1)}" y2="${(Math.sin(rad) * 715).toFixed(1)}" stroke="rgba(245,176,65,0.06)" stroke-width="1" />`;
+        }
+        return spokes + circles;
+      }
+      if (style === 'organic') {
+        return radii.map((r, i) => `
+          <circle cx="0" cy="0" r="${r}" fill="none" stroke="rgba(52, 211, 153, ${i === 0 ? 0.18 : 0.08})"
+            stroke-width="1.3" stroke-dasharray="10 10" />
+        `).join('');
+      }
+      if (style === 'runic') {
+        const circles = radii.map((r, i) => `
+          <circle cx="0" cy="0" r="${r}" fill="none" stroke="rgba(56, 189, 248, ${i === 0 ? 0.25 : 0.10})" stroke-width="1.2" />
+          <circle cx="0" cy="0" r="${r + 7}" fill="none" stroke="rgba(253, 224, 71, 0.08)" stroke-width="0.8" stroke-dasharray="6 10" />
+        `).join('');
+        return circles;
+      }
+      // Padrão: hex
+      return radii.map((r, i) => `
+        <polygon points="${hexPoints(r)}" fill="none"
+          stroke="rgba(56, 189, 248, ${i === 0 ? 0.16 : 0.07})"
+          stroke-width="1" stroke-dasharray="${i === 0 ? '5 7' : '2 9'}" />
+      `).join('');
+    }
+
+    function buildNodeShellMarkup(style, r, fill, stroke, strokeW, pct01, extraClass = '', isCore = false) {
+      const circ = 2 * Math.PI * r;
+      const circOffset = circ * (1 - Math.max(0, Math.min(1, pct01)));
+
+      if (style === 'constellation') {
+        const flare = r * 1.38;
+        const starPts = `0,${-flare.toFixed(1)} ${(r * 0.26).toFixed(1)},${(-r * 0.26).toFixed(1)} ${flare.toFixed(1)},0 ${(r * 0.26).toFixed(1)},${(r * 0.26).toFixed(1)} 0,${flare.toFixed(1)} ${(-r * 0.26).toFixed(1)},${(r * 0.26).toFixed(1)} ${-flare.toFixed(1)},0 ${(-r * 0.26).toFixed(1)},${(-r * 0.26).toFixed(1)}`;
+        return `
+          <polygon points="${starPts}" fill="${stroke}" fill-opacity="0.22" />
+          <circle r="${(r + 6).toFixed(1)}" fill="${stroke}" fill-opacity="0.10" />
+          <circle r="${r}" fill="${fill}" stroke="rgba(186,230,253,0.28)" stroke-width="1.8" />
+          <circle r="${r}" fill="none" stroke="${stroke}" stroke-width="${strokeW}" transform="rotate(-90)"
+            stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${circOffset.toFixed(1)}" class="${extraClass}" />
+        `;
+      }
+
+      if (style === 'stained_glass') {
+        return `
+          <circle r="${(r + 6).toFixed(1)}" fill="${stroke}" fill-opacity="0.14" stroke="#f5b041" stroke-opacity="0.35" stroke-width="1.2" />
+          <circle r="${r}" fill="${fill}" stroke="rgba(245,176,65,0.35)" stroke-width="2.2" />
+          <circle r="${(r - 4).toFixed(1)}" fill="none" stroke="rgba(254,240,138,0.22)" stroke-width="1" stroke-dasharray="3 3" />
+          <circle r="${r}" fill="none" stroke="${stroke}" stroke-width="${strokeW}" transform="rotate(-90)"
+            stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${circOffset.toFixed(1)}" class="${extraClass}" />
+        `;
+      }
+
+      if (style === 'organic') {
+        const dPath = `M 0 ${(-r * 1.12).toFixed(1)} C ${(r * 0.95).toFixed(1)} ${(-r * 0.65).toFixed(1)} ${(r * 1.05).toFixed(1)} ${(r * 0.55).toFixed(1)} 0 ${(r * 1.05).toFixed(1)} C ${(-r * 1.05).toFixed(1)} ${(r * 0.55).toFixed(1)} ${(-r * 0.95).toFixed(1)} ${(-r * 0.65).toFixed(1)} 0 ${(-r * 1.12).toFixed(1)} Z`;
+        return `
+          <circle r="${(r + 7).toFixed(1)}" fill="${stroke}" fill-opacity="0.14" />
+          <path d="${dPath}" fill="${fill}" stroke="rgba(148,163,184,0.3)" stroke-width="2" />
+          <circle r="${r}" fill="none" stroke="${stroke}" stroke-width="${strokeW}" transform="rotate(-90)"
+            stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${circOffset.toFixed(1)}" class="${extraClass}" />
+        `;
+      }
+
+      if (style === 'runic') {
+        const d1 = r * 1.16;
+        const diamond = `0,${-d1.toFixed(1)} ${d1.toFixed(1)},0 0,${d1.toFixed(1)} ${-d1.toFixed(1)},0`;
+        const s2 = r * 0.82;
+        const sq = `${-s2.toFixed(1)},${-s2.toFixed(1)} ${s2.toFixed(1)},${-s2.toFixed(1)} ${s2.toFixed(1)},${s2.toFixed(1)} ${-s2.toFixed(1)},${s2.toFixed(1)}`;
+        return `
+          <polygon points="${diamond}" fill="${stroke}" fill-opacity="0.11" stroke="${stroke}" stroke-opacity="0.52" stroke-width="1.2" />
+          <polygon points="${sq}" fill="none" stroke="rgba(253,224,71,0.35)" stroke-width="1" />
+          <circle r="${r}" fill="${fill}" stroke="rgba(148,163,184,0.28)" stroke-width="2" />
+          <circle r="${r}" fill="none" stroke="${stroke}" stroke-width="${strokeW}" transform="rotate(-90)"
+            stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${circOffset.toFixed(1)}" class="${extraClass}" />
+        `;
+      }
+
+      // Padrão: hex
+      const hexPerim = 6 * r;
+      const hexOff = hexPerim * (1 - Math.max(0, Math.min(1, pct01)));
+      return `
+        <polygon points="${hexPoints(r + (isCore ? 10 : 7))}" fill="${stroke}" fill-opacity="${isCore ? 0.08 : 0.14}" ${isCore ? `stroke="${stroke}" stroke-opacity="0.28" stroke-width="1.2"` : ''} />
+        <polygon points="${hexPoints(r)}" fill="${fill}" stroke="rgba(148,163,184,0.28)" stroke-width="${isCore ? 3 : 2.2}" stroke-linejoin="round" />
+        <path d="${hexPath(r)}" fill="none" stroke="${stroke}" stroke-width="${strokeW}" stroke-linejoin="round"
+          stroke-dasharray="${hexPerim.toFixed(1)}" stroke-dashoffset="${hexOff.toFixed(1)}" class="${extraClass}" />
+      `;
+    }
+
+    /* --- 19.2 LOJA & ESTÚDIO AEGIS (ITENS TÁTICOS, MOLDURAS, ESTILOS & ESTÚDIO) --- */
+    function setShopSubtab(tab) {
+      activeShopSubtab = tab;
+      renderShop();
+    }
+
+    function renderShopV51() {
+      ensureV51EconomyState();
+      const invSum = document.getElementById('shop-inv-summary');
+      if (invSum) {
+        invSum.textContent = `🛡️ ${state.inventory.antiLeniencyShields || 0} escudo(s) • 🧪 ${state.inventory.purifyPotions || 0} poção(ões)`;
+      }
+      const tabsEl = document.getElementById('shop-subtabs');
+      if (tabsEl) {
+        const tabs = [
+          { id: 'tactical', label: '🛡️ Itens Táticos' },
+          { id: 'frames',   label: '🖼️ Molduras & Títulos' },
+          { id: 'studio',   label: '🎨 Estilos de Árvore & Estúdio' },
+          { id: 'personal', label: '🎁 Pessoal & Contratos' }
+        ];
+        tabsEl.innerHTML = tabs.map(t => `
+          <button type="button" onclick="setShopSubtab('${t.id}')" class="period-tab ${activeShopSubtab === t.id ? 'active' : ''}">${t.label}</button>
+        `).join('');
+      }
+
+      const dyn = document.getElementById('shop-dynamic-content');
+      const persWrap = document.getElementById('shop-personal-wrap');
+      if (!dyn || !persWrap) return;
+
+      if (activeShopSubtab === 'personal') {
+        dyn.classList.add('hidden');
+        persWrap.classList.remove('hidden');
+        return;
+      }
+      dyn.classList.remove('hidden');
+      persWrap.classList.add('hidden');
+
+      if (activeShopSubtab === 'tactical') {
+        const debuffed = getActiveDebuffNodes();
+        dyn.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="holo-panel rounded-2xl p-5 space-y-3 border border-sky-400/35">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-rpg text-base font-bold text-sky-200">🛡️ Escudo Anti-Leniência</div>
+                  <p class="text-xs text-slate-400 mt-0.5">Protege 1 nó escolhido contra a perda semanal de XP por <strong>+7 dias</strong> (máx. 1× por mês por nó).</p>
+                </div>
+                <span class="font-mono-num text-sm font-bold text-amber-300 shrink-0">🪙 120 pts</span>
+              </div>
+              <div class="text-xs text-slate-300">No inventário: <strong class="font-mono-num text-sky-300">${state.inventory.antiLeniencyShields || 0}</strong></div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="buyTacticalItem('shield', 120)" ${state.wallet < 120 ? 'disabled' : ''} class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold disabled:opacity-40">Comprar (120 pts)</button>
+                <button onclick="openApplyShieldModal()" ${(state.inventory.antiLeniencyShields || 0) <= 0 ? 'disabled' : ''} class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold disabled:opacity-40">🛡️ Aplicar em um Nó</button>
+              </div>
+            </div>
+
+            <div class="holo-panel rounded-2xl p-5 space-y-3 border border-emerald-400/35">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-rpg text-base font-bold text-emerald-200">🧪 Poção Purificadora (Curar Debuff)</div>
+                  <p class="text-xs text-slate-400 mt-0.5">Remove imediatamente um <strong>Debuff de Leniência</strong> ativo, impedindo de drenar os nós irmãos.</p>
+                </div>
+                <span class="font-mono-num text-sm font-bold text-amber-300 shrink-0">🪙 90 pts</span>
+              </div>
+              <div class="text-xs text-slate-300">No inventário: <strong class="font-mono-num text-emerald-300">${state.inventory.purifyPotions || 0}</strong> • Nós com debuff agora: <strong class="text-rose-300">${debuffed.length}</strong></div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="buyTacticalItem('potion', 90)" ${state.wallet < 90 ? 'disabled' : ''} class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold disabled:opacity-40">Comprar (90 pts)</button>
+                ${debuffed.length ? `<button onclick="usePurifyPotionOnNode('${debuffed[0].trunk.id}', '${debuffed[0].node.id}')" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">🧪 Curar ${escapeHtml(debuffed[0].node.name)}</button>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="holo-panel rounded-2xl p-5 space-y-2 text-xs text-slate-300">
+            <div class="font-rpg text-sm font-bold text-amber-200">❄️ Outros usos diretos das Moedas no Aegis</div>
+            <div>• <strong>Modo Força Maior (congelar o dia):</strong> custa <strong class="text-amber-300">🪙 60 pts</strong> (ativado pelo botão ❄️ Força Maior no Check-in).</div>
+            <div>• <strong>Pausar 4ª+ atividade simultânea:</strong> as 3 primeiras pausas são gratuitas; a partir da 4ª custa <strong class="text-amber-300">🪙 40 pts</strong>.</div>
+            <div>• <strong>🤝 Apostas de Honra:</strong> aposte moedas ao abrir um <strong>Portal de Ascensão</strong> ou <strong>Boss Mensal</strong> — cumpriu no prazo, recebe <strong>2× de volta</strong>!</div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeShopSubtab === 'frames') {
+        const myPhoto = (state.profile && state.profile.avatarUrl) || cloudProfile.avatarUrl || OWL_SPRITES.happy;
+        dyn.innerHTML = `
+          <div class="holo-panel rounded-2xl p-5 space-y-4">
+            <div>
+              <h3 class="font-rpg text-base font-bold text-amber-200">🖼️ Molduras Exclusivas (Foto no Ranking &amp; Perfil)</h3>
+              <p class="text-xs text-slate-400">Suas molduras ficam visíveis ao redor da sua foto no Ranking Global e na sua página de Perfil.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${PHOTO_FRAMES_CATALOG.map(fr => {
+                const owned = state.cosmetics.ownedFrames.includes(fr.id);
+                const equipped = state.cosmetics.equippedFrame === fr.id;
+                return `
+                  <div class="holo-card rounded-2xl p-4 space-y-3 flex flex-col justify-between ${equipped ? 'border-amber-400/70 bg-amber-950/20' : ''}">
+                    <div class="flex items-center gap-3">
+                      <img src="${escapeHtml(myPhoto)}" class="w-12 h-12 rounded-full object-cover ${fr.previewCls} shrink-0" />
+                      <div class="min-w-0">
+                        <div class="font-bold text-xs text-slate-100">${escapeHtml(fr.name)}</div>
+                        <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${escapeHtml(fr.desc)}</div>
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                      <span class="font-mono-num text-xs font-bold ${owned ? 'text-emerald-300' : 'text-amber-300'}">${owned ? '✓ Desbloqueada' : `🪙 ${fr.cost} pts`}</span>
+                      ${owned
+                        ? `<button onclick="equipPhotoFrame('${equipped ? '' : fr.id}')" class="${equipped ? 'px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200' : 'btn-holo px-3 py-1.5 rounded-xl'} text-xs font-bold">${equipped ? 'Desequipar' : 'Equipar'}</button>`
+                        : `<button onclick="buyPhotoFrame('${fr.id}')" ${state.wallet < fr.cost ? 'disabled' : ''} class="btn-gold px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-40">Comprar</button>`}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="holo-panel rounded-2xl p-5 space-y-3">
+            <h3 class="font-rpg text-base font-bold text-sky-200">✦ Títulos de Prestígio (exibidos abaixo do seu nome)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${PLAYER_TITLES_CATALOG.map(tl => {
+                const owned = state.cosmetics.ownedTitles.includes(tl.id);
+                const equipped = state.cosmetics.equippedTitle === tl.id;
+                return `
+                  <div class="holo-card rounded-xl p-3 flex items-center justify-between gap-2 ${equipped ? 'border-amber-400/60 bg-amber-950/20' : ''}">
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-amber-200 truncate">✦ ${escapeHtml(tl.id)}</div>
+                      <div class="text-[10.5px] font-mono-num text-slate-400">${owned ? '✓ Seu' : `🪙 ${tl.cost} pts`}</div>
+                    </div>
+                    ${owned
+                      ? `<button onclick="equipPlayerTitle('${equipped ? '' : escapeHtml(tl.id)}')" class="${equipped ? 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200' : 'btn-holo px-2.5 py-1 rounded-lg'} text-[11px] font-bold shrink-0">${equipped ? 'Remover' : 'Usar'}</button>`
+                      : `<button onclick="buyPlayerTitle('${escapeHtml(tl.id)}')" ${state.wallet < tl.cost ? 'disabled' : ''} class="btn-gold px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 disabled:opacity-40">Comprar</button>`}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeShopSubtab === 'studio') {
+        const theme = getCustomTheme();
+        const studioOk = !!state.cosmetics.studioUnlocked;
+        dyn.innerHTML = `
+          <!-- 5 Estilos de Árvore Circular -->
+          <div class="holo-panel rounded-2xl p-5 space-y-4">
+            <div>
+              <h3 class="font-rpg text-base font-bold text-sky-200">🌳 Estilos de Árvore Circular</h3>
+              <p class="text-xs text-slate-400">Transforme completamente o formato visual dos nós, anéis e conexões da sua árvore!</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${TREE_STYLES_CATALOG.map(st => {
+                const owned = st.cost === 0 || state.cosmetics.ownedTreeStyles.includes(st.id);
+                const active = state.cosmetics.activeTreeStyle === st.id;
+                return `
+                  <div class="holo-card rounded-2xl p-4 space-y-2.5 flex flex-col justify-between ${active ? 'border-amber-400/70 bg-amber-950/20' : ''}">
+                    <div>
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-rpg text-sm font-bold text-slate-100">${st.icon} ${escapeHtml(st.name)}</span>
+                        ${active ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Ativo</span>' : ''}
+                      </div>
+                      <p class="text-[11px] text-slate-400 mt-1">${escapeHtml(st.desc)}</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                      <span class="font-mono-num text-xs font-bold ${owned ? 'text-emerald-300' : 'text-amber-300'}">${st.cost === 0 ? 'Grátis' : (owned ? '✓ Seu' : `🪙 ${st.cost} pts`)}</span>
+                      ${owned
+                        ? `<button onclick="equipTreeStyle('${st.id}')" ${active ? 'disabled' : ''} class="btn-holo px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-45">${active ? 'Em uso' : 'Aplicar'}</button>`
+                        : `<button onclick="buyTreeStyle('${st.id}')" ${state.wallet < st.cost ? 'disabled' : ''} class="btn-gold px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-40">Desbloquear</button>`}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Estúdio Estético Livre (Fundo/Imagem, Cores dos Troncos, Barras de XP, Letras e Fontes) -->
+          <div class="holo-panel rounded-2xl p-5 space-y-4 border border-amber-400/35">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-rpg text-base font-bold text-amber-200">🖌️ Estúdio Estético da Árvore</h3>
+                <p class="text-xs text-slate-400">Personalize cor ou imagem de fundo, cores dos 3 troncos, barras de XP, cor das letras e fonte tipográfica.</p>
+              </div>
+              ${studioOk
+                ? `<button type="button" onclick="resetAestheticStudio()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">↩️ Restaurar Padrão</button>`
+                : `<button type="button" onclick="unlockAestheticStudio()" ${state.wallet < 250 ? 'disabled' : ''} class="btn-gold px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-40">🔓 Desbloquear Estúdio (🪙 250 pts)</button>`}
+            </div>
+
+            ${studioOk ? `
+              <div class="space-y-4 text-xs">
+                <div>
+                  <div class="text-slate-300 font-semibold mb-1.5">Paletas Rápidas de Fundo:</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${STUDIO_BG_PRESETS.map(p => `
+                      <button type="button" onclick="applyStudioBgPreset('${p.bgColor}','${p.xpBarColor}','${p.textColor}')"
+                        class="px-2.5 py-1.5 rounded-xl border border-slate-700 hover:border-sky-400 text-[11px] flex items-center gap-1.5 bg-slate-900/90">
+                        <span class="w-3 h-3 rounded-full border border-white/30" style="background:${p.bgColor}"></span>
+                        <span>${escapeHtml(p.name)}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div class="holo-card rounded-xl p-3 space-y-2">
+                    <label class="block text-slate-300 font-semibold">🖼️ Imagem de Fundo da Árvore</label>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <label class="btn-holo px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer">
+                        📷 Escolher da Galeria
+                        <input type="file" accept="image/*" onchange="handleTreeBgImageUpload(event)" class="hidden" />
+                      </label>
+                      ${theme.bgImage ? `<button type="button" onclick="updateStudioField('bgImage','')" class="px-2 py-1.5 rounded-lg bg-rose-500/20 text-rose-200 text-[11px]">Remover</button>` : ''}
+                    </div>
+                    <div>
+                      <label class="block text-[10.5px] text-slate-400">Escurecer imagem (${Math.round((theme.bgDim ?? 0.62) * 100)}%)</label>
+                      <input type="range" min="0.25" max="0.90" step="0.05" value="${theme.bgDim ?? 0.62}" oninput="updateStudioField('bgDim', parseFloat(this.value))" class="w-full accent-sky-400" />
+                    </div>
+                  </div>
+
+                  <div class="holo-card rounded-xl p-3 space-y-2">
+                    <label class="block text-slate-300 font-semibold">🎨 Cor de Fundo, Barras &amp; Letras</label>
+                    <div class="grid grid-cols-3 gap-2 text-center text-[10px]">
+                      <label class="space-y-1 cursor-pointer"><span class="block text-slate-400">Fundo</span><input type="color" value="${theme.bgColor || '#020617'}" onchange="updateStudioField('bgColor', this.value)" class="w-10 h-7 rounded bg-transparent border-0 cursor-pointer" /></label>
+                      <label class="space-y-1 cursor-pointer"><span class="block text-slate-400">Barras XP</span><input type="color" value="${theme.xpBarColor || '#38bdf8'}" onchange="updateStudioField('xpBarColor', this.value)" class="w-10 h-7 rounded bg-transparent border-0 cursor-pointer" /></label>
+                      <label class="space-y-1 cursor-pointer"><span class="block text-slate-400">Letras</span><input type="color" value="${theme.textColor || '#f8fafc'}" onchange="updateStudioField('textColor', this.value)" class="w-10 h-7 rounded bg-transparent border-0 cursor-pointer" /></label>
+                    </div>
+                  </div>
+
+                  <div class="holo-card rounded-xl p-3 space-y-2">
+                    <label class="block text-slate-300 font-semibold">🌳 Cores dos 3 Troncos</label>
+                    <div class="grid grid-cols-3 gap-2 text-center text-[10px]">
+                      <label class="space-y-1 cursor-pointer"><span class="block text-slate-400">✨ Alma</span><input type="color" value="${(theme.trunkColors && theme.trunkColors.alma) || '#f5b041'}" onchange="updateStudioTrunkColor('alma', this.value)" class="w-10 h-7 rounded bg-transparent border-0 cursor-pointer" /></label>
+                      <label class="space-y-1 cursor-pointer"><span class="block text-slate-400">🧠 Mente</span><input type="color" value="${(theme.trunkColors && theme.trunkColors.mente) || '#38bdf8'}" onchange="updateStudioTrunkColor('mente', this.value)" class="w-10 h-7 rounded bg-transparent border-0 cursor-pointer" /></label>
+                      <label class="space-y-1 cursor-pointer"><span class="block text-slate-400">⚔️ Corpo</span><input type="color" value="${(theme.trunkColors && theme.trunkColors.corpo) || '#34d399'}" onchange="updateStudioTrunkColor('corpo', this.value)" class="w-10 h-7 rounded bg-transparent border-0 cursor-pointer" /></label>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-slate-300 font-semibold mb-1.5">🔤 Fonte das Letras</label>
+                  <div class="flex flex-wrap gap-2">
+                    ${STUDIO_FONT_PRESETS.map(f => `
+                      <button type="button" onclick="updateStudioField('fontFamily', '${f.id}')"
+                        style="font-family:${f.css}"
+                        class="px-3 py-1.5 rounded-xl border text-xs ${theme.fontFamily === f.id ? 'bg-amber-500/25 border-amber-400 text-amber-100 font-bold' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-sky-400'}">
+                        ${escapeHtml(f.label)}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            ` : `
+              <div class="text-xs text-slate-400 bg-slate-900/60 rounded-xl p-4">
+                🔒 Desbloqueie uma única vez por <strong>🪙 250 pts</strong> para personalizar livremente cores, fontes e até colocar uma <strong>foto/imagem da galeria</strong> como fundo da sua árvore!
+              </div>
+            `}
+          </div>
+        `;
+      }
+    }
+
+    function buyTacticalItem(kind, cost) {
+      ensureV51EconomyState();
+      if (state.wallet < cost) return showToast('Saldo insuficiente na Carteira.', 'warn');
+      state.wallet -= cost;
+      if (kind === 'shield') {
+        state.inventory.antiLeniencyShields = (state.inventory.antiLeniencyShields || 0) + 1;
+        state.rewardHistory.unshift({ date: todayISO(), title: '🛡️ Escudo Anti-Leniência', cost });
+        showToast('🛡️ Escudo Anti-Leniência adicionado ao inventário!', 'gold');
+      } else {
+        state.inventory.purifyPotions = (state.inventory.purifyPotions || 0) + 1;
+        state.rewardHistory.unshift({ date: todayISO(), title: '🧪 Poção Purificadora', cost });
+        showToast('🧪 Poção Purificadora adicionada ao inventário!', 'gold');
+      }
+      playAegisSfx('checkin');
+      saveState();
+      refreshAll();
+    }
+
+    function openApplyShieldModal() {
+      ensureV51EconomyState();
+      if ((state.inventory.antiLeniencyShields || 0) <= 0) return showToast('Compre um Escudo Anti-Leniência primeiro.', 'warn');
+      const opts = [];
+      (state.trunks || []).forEach(t => {
+        getAllNodesOfTrunk(t).forEach(n => {
+          opts.push(`<option value="${t.id}::${n.id}">${t.icon} ${escapeHtml(t.name)} › ${escapeHtml(n.name)}</option>`);
+        });
+      });
+      openModal('🛡️ Aplicar Escudo Anti-Leniência (+7 dias)', `
+        <div class="space-y-3 text-xs">
+          <p class="text-slate-300">Escolha o nó que ficará protegido contra perda semanal por <strong>7 dias</strong> (máx. 1 escudo/mês por nó).</p>
+          <select id="shield-target-node" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100">${opts.join('')}</select>
+          <button onclick="confirmApplyShield()" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">🛡️ Ativar Proteção (+7 dias)</button>
+        </div>
+      `);
+    }
+
+    function confirmApplyShield() {
+      const val = document.getElementById('shield-target-node')?.value || '';
+      const [trunkId, nodeId] = val.split('::');
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      if (!node) return;
+      const curMonth = getCurrentMonthKey();
+      if (node.lastShieldMonth === curMonth) {
+        return showToast('Este nó já usou o limite de 1 Escudo Anti-Leniência neste mês.', 'warn');
+      }
+      const d = new Date();
+      d.setDate(d.getDate() + 7);
+      const untilIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      state.inventory.antiLeniencyShields = Math.max(0, (state.inventory.antiLeniencyShields || 1) - 1);
+      node.shieldUntilDate = untilIso;
+      node.lastShieldMonth = curMonth;
+      playAegisSfx('portal');
+      saveState();
+      closeModal();
+      refreshAll();
+      showToast(`🛡️ "${node.name}" protegido contra leniência até ${untilIso}!`, 'gold');
+    }
+
+    function usePurifyPotionOnNode(trunkId, nodeId) {
+      ensureV51EconomyState();
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      if (!node || !node.debuffActive) return showToast('Este nó não está com debuff ativo.', 'sky');
+      if ((state.inventory.purifyPotions || 0) > 0) {
+        state.inventory.purifyPotions -= 1;
+      } else {
+        if (state.wallet < 90) return showToast('Você precisa de 1 Poção ou 90 pts na Carteira.', 'warn');
+        state.wallet -= 90;
+        state.rewardHistory.unshift({ date: todayISO(), title: `🧪 Poção Purificadora em ${node.name}`, cost: 90 });
+      }
+      node.debuffActive = false;
+      node.lastLeniencyCheckDate = todayISO();
+      playAegisSfx('portal');
+      setOwlReaction('celebrate', `🧪 Debuff purificado em ${node.name}!`);
+      saveState();
+      refreshAll();
+      showToast(`🧪 Debuff de "${node.name}" curado com sucesso!`, 'gold');
+    }
+
+    function buyPhotoFrame(frameId) {
+      ensureV51EconomyState();
+      const fr = PHOTO_FRAMES_CATALOG.find(f => f.id === frameId);
+      if (!fr || state.wallet < fr.cost) return showToast('Saldo insuficiente.', 'warn');
+      state.wallet -= fr.cost;
+      if (!state.cosmetics.ownedFrames.includes(fr.id)) state.cosmetics.ownedFrames.push(fr.id);
+      state.cosmetics.equippedFrame = fr.id;
+      state.rewardHistory.unshift({ date: todayISO(), title: `🖼️ ${fr.name}`, cost: fr.cost });
+      playAegisSfx('rankup');
+      saveState();
+      refreshAll();
+      showToast(`🖼️ ${fr.name} equipada na sua foto do Ranking e Perfil!`, 'gold');
+    }
+
+    function equipPhotoFrame(frameId) {
+      ensureV51EconomyState();
+      state.cosmetics.equippedFrame = frameId;
+      saveState();
+      renderRanking();
+      renderProfilePage();
+      renderShop();
+      showToast(frameId ? '🖼️ Moldura equipada!' : 'Moldura removida.', 'sky');
+    }
+
+    function buyPlayerTitle(titleStr) {
+      ensureV51EconomyState();
+      const tl = PLAYER_TITLES_CATALOG.find(t => t.id === titleStr);
+      if (!tl || state.wallet < tl.cost) return showToast('Saldo insuficiente.', 'warn');
+      state.wallet -= tl.cost;
+      if (!state.cosmetics.ownedTitles.includes(tl.id)) state.cosmetics.ownedTitles.push(tl.id);
+      state.cosmetics.equippedTitle = tl.id;
+      state.rewardHistory.unshift({ date: todayISO(), title: `✦ Título: ${tl.id}`, cost: tl.cost });
+      playAegisSfx('rankup');
+      saveState();
+      refreshAll();
+      showToast(`✦ Título "${tl.id}" equipado!`, 'gold');
+    }
+
+    function equipPlayerTitle(titleStr) {
+      ensureV51EconomyState();
+      state.cosmetics.equippedTitle = titleStr;
+      saveState();
+      renderRanking();
+      renderProfilePage();
+      renderShop();
+    }
+
+    function buyTreeStyle(styleId) {
+      ensureV51EconomyState();
+      const st = TREE_STYLES_CATALOG.find(s => s.id === styleId);
+      if (!st || state.wallet < st.cost) return showToast('Saldo insuficiente.', 'warn');
+      state.wallet -= st.cost;
+      if (!state.cosmetics.ownedTreeStyles.includes(st.id)) state.cosmetics.ownedTreeStyles.push(st.id);
+      state.cosmetics.activeTreeStyle = st.id;
+      state.rewardHistory.unshift({ date: todayISO(), title: `🎨 Estilo de Árvore: ${st.name}`, cost: st.cost });
+      playAegisSfx('rankup');
+      saveState();
+      refreshAll();
+      showToast(`🎨 Estilo "${st.name}" ativado na sua Árvore!`, 'gold');
+    }
+
+    function equipTreeStyle(styleId) {
+      ensureV51EconomyState();
+      state.cosmetics.activeTreeStyle = styleId;
+      saveState();
+      renderTree();
+      renderShop();
+      showToast('🎨 Estilo da Árvore atualizado!', 'sky');
+    }
+
+    function unlockAestheticStudio() {
+      ensureV51EconomyState();
+      if (state.wallet < 250) return showToast('Você precisa de 250 pts para desbloquear o Estúdio Estético.', 'warn');
+      state.wallet -= 250;
+      state.cosmetics.studioUnlocked = true;
+      state.rewardHistory.unshift({ date: todayISO(), title: '🖌️ Estúdio Estético Desbloqueado', cost: 250 });
+      playAegisSfx('portal');
+      saveState();
+      refreshAll();
+      showToast('🖌️ Estúdio Estético desbloqueado! Personalize sua Árvore livremente.', 'gold');
+    }
+
+    function applyStudioBgPreset(bgColor, xpBarColor, textColor) {
+      ensureV51EconomyState();
+      const ct = state.cosmetics.customTheme;
+      ct.bgColor = bgColor;
+      ct.bgImage = '';
+      ct.xpBarColor = xpBarColor;
+      ct.textColor = textColor;
+      applyAestheticStudioTheme();
+      saveState();
+      renderTree();
+      renderShop();
+    }
+
+    function updateStudioField(key, val) {
+      ensureV51EconomyState();
+      state.cosmetics.customTheme[key] = val;
+      applyAestheticStudioTheme();
+      saveState();
+      renderTree();
+      if (key === 'fontFamily' || key === 'bgImage') renderShop();
+    }
+
+    function updateStudioTrunkColor(fixedKey, colorHex) {
+      ensureV51EconomyState();
+      state.cosmetics.customTheme.trunkColors[fixedKey] = colorHex;
+      saveState();
+      renderTree();
+      renderInspector();
+    }
+
+    function handleTreeBgImageUpload(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1280;
+          const scale = Math.min(1, maxW / Math.max(1, img.width));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          let url = '';
+          try { url = c.toDataURL('image/webp', 0.78); } catch (_) {}
+          if (!url || !url.startsWith('data:image/')) url = c.toDataURL('image/jpeg', 0.78);
+          updateStudioField('bgImage', url);
+          showToast('🖼️ Imagem de fundo aplicada na Árvore!', 'gold');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetAestheticStudio() {
+      ensureV51EconomyState();
+      state.cosmetics.customTheme = { bgColor: '', bgImage: '', bgDim: 0.62, trunkColors: {}, xpBarColor: '', textColor: '', fontFamily: 'cinzel' };
+      applyAestheticStudioTheme();
+      saveState();
+      renderTree();
+      renderShop();
+      showToast('↩️ Visual padrão restaurado.', 'sky');
+    }
+
+    /* --- 19.3 CARDS EXPLICATIVOS (RANKING + ÂNCORA/FOCO/SUPERAÇÃO & PORTAL DE ASCENSÃO) --- */
+    function openTaskChoiceGuideCard(chainToPortalAndCalibrator = false) {
+      openModal('🧭 Como escolher o Ranking e o Tipo da Tarefa?', `
+        <div class="space-y-3 text-xs leading-relaxed">
+          <div class="holo-card rounded-xl p-3 space-y-1.5 border border-sky-400/35">
+            <div class="font-rpg text-xs font-bold text-amber-300">1. Qual Ranking (Grau F → S) escolher?</div>
+            <p class="text-slate-300">O Grau mede a <strong>exigência real</strong> da atividade na prática:</p>
+            <div class="text-[11px] text-slate-300 space-y-1">
+              <div>• <strong>F / E:</strong> hábito simples ou iniciante <em>(ex.: 10 min leitura, 15 flexões)</em>.</div>
+              <div>• <strong>D / C:</strong> rotina disciplinada e exigente <em>(ex.: 1 terço diário meditado, 1h estudo profundo)</em>.</div>
+              <div>• <strong>B / A / S:</strong> especialista, elite ou padrão histórico.</div>
+            </div>
+            <div class="rounded-lg bg-slate-950/75 border border-sky-400/25 p-2 text-[11px] text-sky-200 mt-1">
+              ⚡ <strong>Regra de Ouro:</strong> tarefas <strong>acima do seu tronco</strong> rendem <strong>150% a 200% XP</strong> e até <strong>+50% pts</strong>; 1 grau abaixo rende 50% XP; 2+ abaixo rende 0% XP (só manutenção).
+            </div>
+          </div>
+
+          <div class="holo-card rounded-xl p-3 space-y-1.5 border border-amber-400/35">
+            <div class="font-rpg text-xs font-bold text-sky-300">2. Âncora, Bloco de Foco ou Superação?</div>
+            <div class="text-[11px] text-slate-300 space-y-1.5">
+              <div>• <strong class="text-sky-200">⚓ Âncora (+5 / −10 pts):</strong> mínimo inegociável que mantém o dia de pé mesmo nos dias ruins. Falhar dói porque quebra a base.</div>
+              <div>• <strong class="text-amber-200">🎯 Bloco de Foco (+10 / −10 pts):</strong> sua sessão principal de estudo ou treino — onde você sobe de Rank de verdade.</div>
+              <div>• <strong class="text-emerald-200">🚀 Superação (+15 / 0 pts):</strong> esforço extra nos dias bons. Alta recompensa sem punição se não puder fazer.</div>
+            </div>
+            <p class="text-[11px] text-amber-200/90 pt-1">💡 Use poucas <strong>Âncoras</strong>, 1 a 3 <strong>Blocos de Foco</strong> e <strong>Superações</strong> opcionais.</p>
+          </div>
+
+          ${chainToPortalAndCalibrator ? `
+            <div class="space-y-1.5">
+              <button type="button" onclick="closeModal(); setTimeout(() => openPortalGuideCard(true), 150);" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">Próximo → 🌀 O que é o Portal de Ascensão?</button>
+              <button type="button" onclick="closeModal()" class="w-full py-1 text-[11px] text-slate-400 hover:text-slate-200">Pular guia</button>
+            </div>
+          ` : `
+            <button type="button" onclick="closeModal()" class="w-full btn-gold py-2 rounded-xl text-xs font-bold">Entendi!</button>
+          `}
+        </div>
+      `);
+    }
+
+    function openPortalGuideCard(chainToCalibrator = false) {
+      openModal('🌀 O que é o Portal de Ascensão & Apostas de Honra?', `
+        <div class="space-y-3 text-xs leading-relaxed">
+          <div class="holo-card rounded-2xl p-3.5 border border-amber-400/40 bg-gradient-to-br from-amber-950/35 to-slate-900/90 space-y-1.5">
+            <div class="font-rpg text-sm font-bold text-amber-200">Conecte Grandes Metas às suas Tarefas Diárias</div>
+            <p class="text-slate-200 text-[11.5px]">Um <strong>Portal de Ascensão</strong> une um objetivo de longo prazo (ex.: <em>escrever 3650 páginas em 1 ano</em>) à sua tarefa diária/semanal (<em>10 páginas/dia</em>). Cada vez que você cumpre a tarefa, o Portal avança sozinho!</p>
+          </div>
+
+          <div class="space-y-1.5 text-[11.5px] text-slate-300">
+            <div class="holo-card rounded-xl p-2.5">⬆️ <strong>Ascensão Direta:</strong> ao fechar o Portal, o nó vinculado <strong>sobe de Rank automaticamente</strong> + recebe XP e pontos!</div>
+            <div class="holo-card rounded-xl p-2.5">⚡ <strong>Bônus de Antecipação (+50%):</strong> concluiu antes do prazo? Ganha <strong>+50% de XP e pontos extras</strong> + selo no Perfil.</div>
+            <div class="holo-card rounded-xl p-2.5">🤝 <strong>Aposta de Honra (Moedas):</strong> aposte pontos da Carteira ao abrir o Portal ou Boss — cumpriu até o prazo, recebe <strong>2× a aposta de volta</strong>; se falhar, perde a aposta!</div>
+          </div>
+
+          ${chainToCalibrator ? `
+            <div class="space-y-1.5">
+              <button type="button" onclick="closeModal(); setTimeout(() => openCalibrationModal(), 150);" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">🎯 Continuar → Calibrar meu Ranking Base</button>
+              <button type="button" onclick="closeModal()" class="w-full py-1 text-[11px] text-slate-400 hover:text-slate-200">Ir direto para a Árvore</button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="closeModal(); switchTab('checkin'); setCheckinPeriod('portals');" class="btn-gold py-2 rounded-xl text-xs font-bold">🌀 Abrir Portais</button>
+              <button type="button" onclick="closeModal()" class="btn-holo py-2 rounded-xl text-xs font-semibold">Entendi!</button>
+            </div>
+          `}
+        </div>
+      `);
     }
 
 
     window.onload = function () {
       loadState();
+      if (typeof ensureV51EconomyState === 'function') ensureV51EconomyState();
+      if (typeof applyAestheticStudioTheme === 'function') applyAestheticStudioTheme();
       ensureMonthlyBoss();
       setupTreeControls();
       initReparentDragAndDrop();
@@ -10202,6 +11377,13 @@
       updateOwlCompanion();
       updateMobileInspectorButton();
       initCloudAndUpdates().then(() => checkSharedTreeUrlParam());
+      // Monitora virada de meia-noite com o app aberto para aplicar falha automática
+      setInterval(() => {
+        if (state && state.lastAutoFailDate && state.lastAutoFailDate < todayISO()) {
+          applyConsistencyDecay();
+          refreshAll();
+        }
+      }, 60000);
     };
   </script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); }); }</script>
