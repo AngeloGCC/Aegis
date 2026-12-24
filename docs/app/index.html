@@ -340,6 +340,10 @@
       border: 2.5px solid #fb7185 !important;
       box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 0 18px rgba(244, 63, 94, 0.75) !important;
     }
+    .aegis-frame-admin_celestial {
+      border: 2.5px solid #fef08a !important;
+      box-shadow: 0 0 0 2.5px rgba(56, 189, 248, 0.55), 0 0 22px rgba(253, 224, 71, 0.9), 0 0 36px rgba(56, 189, 248, 0.55) !important;
+    }
 
     /* Fundo personalizado da árvore (cor ou imagem da galeria) */
     #tree-custom-bg {
@@ -518,6 +522,7 @@
         <button class="tab-btn" data-tab="sunday" onclick="switchTab('sunday')">⚖️ Domingo</button>
         <button class="tab-btn" data-tab="shop" onclick="switchTab('shop')">🛒 Loja</button>
         <button class="tab-btn" data-tab="ranking" onclick="switchTab('ranking')">🏆 Ranking</button>
+        <button id="desktop-admin-nav-btn" class="tab-btn hidden border border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25" data-tab="admin" onclick="openAdminPanel()">🛡️ Admin</button>
         <button class="tab-btn" data-tab="config" onclick="switchTab('config')">⚙️ Configurar</button>
         <button id="hud-cloud-btn" type="button" data-tab="profile" onclick="openMyProfilePage()" title="Meu Perfil completo e conta na nuvem" class="tab-btn border border-sky-400/35 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200 flex items-center gap-1.5">
           <span id="hud-cloud-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
@@ -853,9 +858,12 @@
           <span class="px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/40 font-bold text-[10px]">🛡️ Admin</span>
           <span id="ranking-admin-summary" class="text-slate-200">Visualização de administrador ativa.</span>
         </div>
-        <button id="ranking-admin-toggle-btn" type="button" onclick="toggleAdminInvisibleFilter()" class="btn-holo px-3 py-1.5 rounded-xl text-[11px] font-semibold">
-          👻 Ocultar contas invisíveis
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openAdminPanel()" class="btn-gold px-3 py-1.5 rounded-xl text-[11px] font-bold">🛡️ Painel Admin</button>
+          <button id="ranking-admin-toggle-btn" type="button" onclick="toggleAdminInvisibleFilter()" class="btn-holo px-3 py-1.5 rounded-xl text-[11px] font-semibold">
+            👻 Ocultar contas invisíveis
+          </button>
+        </div>
       </div>
 
       <!-- Aviso de Conta Invisível (Testes) -->
@@ -904,6 +912,11 @@
     <!-- 5.5. PÁGINA INTEIRA DE PERFIL DO USUÁRIO (PRÓPRIO OU PÚBLICO DE OUTRO JOGADOR) -->
     <section id="tab-profile" class="tab-section hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
       <div id="profile-page-root" class="space-y-5"></div>
+    </section>
+
+    <!-- 5.6. PAINEL EXCLUSIVO DE ADMINISTRADOR (SOMENTE ADMINS) -->
+    <section id="tab-admin" class="tab-section hidden max-w-6xl w-full mx-auto px-4 py-6 space-y-5">
+      <div id="admin-panel-root" class="space-y-5"></div>
     </section>
 
     <!-- 6. ABA CONFIGURAR -->
@@ -1035,7 +1048,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.2.5</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.3.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -1093,6 +1106,16 @@
       <span id="mobile-more-wallet" class="text-xs font-mono-num text-emerald-300 font-bold">🪙 0 pts</span>
     </div>
     <div class="space-y-2">
+      <button id="mobile-admin-nav-btn" type="button" onclick="closeMobileMoreSheet(); openAdminPanel()" class="hidden w-full holo-card rounded-2xl px-4 py-3.5 border border-amber-400/50 bg-amber-500/10 flex items-center justify-between text-left">
+        <span class="flex items-center gap-3">
+          <span class="text-xl">🛡️</span>
+          <span>
+            <span class="block text-sm font-bold text-amber-200">Painel Administrativo</span>
+            <span class="block text-[11px] text-amber-100/75">Senhas, banir, suspender, presentes e contas</span>
+          </span>
+        </span>
+        <span class="text-amber-300 text-sm">›</span>
+      </button>
       <button type="button" onclick="closeMobileMoreSheet(); switchTab('boss')" class="w-full holo-card rounded-2xl px-4 py-3.5 flex items-center justify-between text-left">
         <span class="flex items-center gap-3">
           <span class="text-xl">⚔️</span>
@@ -1145,6 +1168,9 @@
       </button>
     </div>
   </div>
+
+  <!-- OVERLAY DE BLOQUEIO PARA CONTA SUSPENSA OU BANIDA -->
+  <div id="account-moderation-gate" class="hidden fixed inset-0 z-[70] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4"></div>
 
   <!-- =====================================================================
        MODAL GENÉRICO
@@ -5773,7 +5799,7 @@
       });
       const moreBtn = document.getElementById('mobile-more-nav-btn');
       if (moreBtn) {
-        moreBtn.classList.toggle('active', tabName === 'shop' || tabName === 'config' || tabName === 'boss' || tabName === 'profile');
+        moreBtn.classList.toggle('active', tabName === 'shop' || tabName === 'config' || tabName === 'boss' || tabName === 'profile' || tabName === 'admin');
       }
       if (tabName === 'tree') {
         renderTree();
@@ -5785,6 +5811,10 @@
       } else if (tabName === 'checkin') renderCheckin();
       else if (tabName === 'boss' && typeof renderBossTab === 'function') renderBossTab();
       else if (tabName === 'profile' && typeof renderProfilePage === 'function') renderProfilePage();
+      else if (tabName === 'admin' && typeof renderAdminPanel === 'function') {
+        renderAdminPanel();
+        loadAdminPlayers(true);
+      }
       else if (tabName === 'sunday') renderSunday();
       else if (tabName === 'shop') renderShop();
       else if (tabName === 'ranking') {
@@ -6014,7 +6044,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.2.5';
+    const APP_VERSION = '5.3.0';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -6194,6 +6224,7 @@
       if (guestBanner) {
         guestBanner.classList.toggle('hidden', !!(cloudSession && cloudSession.user));
       }
+      if (typeof updateAdminNavVisibility === 'function') updateAdminNavVisibility();
     }
 
     async function supaFetch(path, options = {}, withAuth = false) {
@@ -6444,6 +6475,15 @@
       updateCloudHud();
       try {
         const uid = cloudSession.user.id;
+        // 0. Verifica se a conta está suspensa ou banida
+        if (typeof checkAccountModerationStatus === 'function') {
+          const allowed = await checkAccountModerationStatus();
+          if (!allowed) {
+            cloudSyncStatus = 'error';
+            updateCloudHud();
+            return;
+          }
+        }
         // Também carrega perfil do ranking e papéis (admin / conta invisível / foto) se existir
         try {
           let lbMine;
@@ -6508,6 +6548,9 @@
           showToast('☁️ Atualizado com o progresso mais recente da nuvem!', 'sky');
         } else {
           await cloudPushState(mode === 'auto');
+        }
+        if (typeof claimPendingAdminGifts === 'function') {
+          await claimPendingAdminGifts();
         }
       } catch (err) {
         console.warn('Cloud pull failed:', err);
@@ -10729,7 +10772,7 @@
         if (tv && !tv.classList.contains('hidden')) return;
         const seen = localStorage.getItem(WHATS_NEW_SEEN_KEY) || '';
         const minorOf = (v) => String(v || '').split('.').slice(0, 2).join('.');
-        if (seen === APP_VERSION || (seen && minorOf(seen) === minorOf(APP_VERSION))) return;
+        if (seen === APP_VERSION || seen === '5.2' || minorOf(seen) === '5.2' || minorOf(seen) === minorOf(APP_VERSION)) return;
         openWhatsNewModal(false);
       } catch (_) {}
     }
@@ -11107,7 +11150,10 @@
               <p class="text-xs text-slate-400">Suas molduras ficam visíveis ao redor da sua foto no Ranking Global e na sua página de Perfil.</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              ${PHOTO_FRAMES_CATALOG.map(fr => {
+              ${[
+                ...(state.cosmetics.ownedFrames.includes('admin_celestial') ? [{ id: 'admin_celestial', name: '✨ Moldura Celestial Exclusiva', cost: 0, desc: 'Concedida exclusivamente pela Administração do Aegis System.', previewCls: 'aegis-frame-admin_celestial' }] : []),
+                ...PHOTO_FRAMES_CATALOG
+              ].map(fr => {
                 const owned = state.cosmetics.ownedFrames.includes(fr.id);
                 const equipped = state.cosmetics.equippedFrame === fr.id;
                 return `
@@ -11134,7 +11180,12 @@
           <div class="holo-panel rounded-2xl p-5 space-y-3">
             <h3 class="font-rpg text-base font-bold text-sky-200">✦ Títulos de Prestígio (exibidos abaixo do seu nome)</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              ${PLAYER_TITLES_CATALOG.map(tl => {
+              ${[
+                ...state.cosmetics.ownedTitles
+                  .filter(t => !PLAYER_TITLES_CATALOG.some(c => c.id === t))
+                  .map(t => ({ id: t, cost: 0, exclusive: true })),
+                ...PLAYER_TITLES_CATALOG
+              ].map(tl => {
                 const owned = state.cosmetics.ownedTitles.includes(tl.id);
                 const equipped = state.cosmetics.equippedTitle === tl.id;
                 return `
@@ -11567,6 +11618,803 @@
           `}
         </div>
       `);
+    }
+
+
+
+    /* =========================================================================
+       20. PAINEL ADMINISTRATIVO EXCLUSIVO (v5.3.0) + MODERAÇÃO + PRESENTES
+       ========================================================================= */
+    let adminPlayersCache = [];
+    let adminAuditLogsCache = [];
+    let adminCalibrationCache = [];
+    let adminActiveSubtab = 'players'; // 'players' | 'calibrations' | 'audit'
+    let adminSearchQuery = '';
+    let adminStatusFilter = 'all'; // 'all' | 'active' | 'suspended' | 'banned' | 'admin' | 'invisible'
+    let adminLoading = false;
+
+    const ADMIN_EXTRA_FRAMES = [
+      { id: 'admin_celestial', name: '✨ Moldura Celestial Exclusiva (Admin)' },
+      { id: 'gold_royal',       name: 'Moldura Dourada Real' },
+      { id: 'emerald_vital',    name: 'Moldura Esmeralda Vital' },
+      { id: 'cosmic_star',      name: 'Moldura Constelação Cósmica' },
+      { id: 'arcane_grancrest', name: 'Moldura Arcana Grancrest' },
+      { id: 'ruby_imperial',    name: 'Moldura Rubi Imperial' }
+    ];
+
+    function updateAdminNavVisibility() {
+      const isAdm = !!(cloudSession && cloudSession.user && cloudProfile && cloudProfile.isAdmin);
+      const dBtn = document.getElementById('desktop-admin-nav-btn');
+      const mBtn = document.getElementById('mobile-admin-nav-btn');
+      if (dBtn) dBtn.classList.toggle('hidden', !isAdm);
+      if (mBtn) mBtn.classList.toggle('hidden', !isAdm);
+    }
+
+    function openAdminPanel() {
+      if (!cloudSession || !cloudSession.user || !cloudProfile || !cloudProfile.isAdmin) {
+        return showToast('🔒 Acesso restrito a administradores.', 'warn');
+      }
+      switchTab('admin');
+    }
+
+    function setAdminSubtab(sub) {
+      adminActiveSubtab = sub;
+      renderAdminPanel();
+      if (sub === 'audit') loadAdminAuditLogs();
+      else if (sub === 'calibrations') loadAdminCalibrations();
+    }
+
+    async function loadAdminPlayers(silent = false) {
+      if (!cloudProfile || !cloudProfile.isAdmin || !cloudSession || !cloudSession.user) return;
+      adminLoading = true;
+      renderAdminPanel();
+      try {
+        const res = await supaFetch('/rest/v1/rpc/admin_list_players', {
+          method: 'POST',
+          body: JSON.stringify({})
+        }, true);
+        adminPlayersCache = Array.isArray(res) ? res : [];
+        if (!silent) showToast(`🛡️ ${adminPlayersCache.length} conta(s) carregadas.`, 'sky');
+      } catch (err) {
+        if (!silent) {
+          showToast(`⚠️ Rode supabase/admin_panel_migration.sql no Supabase (${err.message})`, 'warn');
+        }
+      } finally {
+        adminLoading = false;
+        renderAdminPanel();
+      }
+    }
+
+    async function loadAdminAuditLogs() {
+      if (!cloudProfile || !cloudProfile.isAdmin || !cloudSession || !cloudSession.user) return;
+      try {
+        const rows = await supaFetch('/rest/v1/admin_audit_logs?select=*&order=created_at.desc&limit=60', { method: 'GET' }, true);
+        adminAuditLogsCache = Array.isArray(rows) ? rows : [];
+      } catch (_) {
+        adminAuditLogsCache = [];
+      }
+      renderAdminPanel();
+    }
+
+    async function loadAdminCalibrations() {
+      if (!cloudProfile || !cloudProfile.isAdmin || !cloudSession || !cloudSession.user) return;
+      try {
+        const rows = await supaFetch('/rest/v1/calibration_requests?status=eq.pending&order=created_at.desc&limit=50', { method: 'GET' }, true);
+        adminCalibrationCache = Array.isArray(rows) ? rows : [];
+      } catch (_) {
+        adminCalibrationCache = [];
+      }
+      renderAdminPanel();
+    }
+
+    function setAdminSearch(q) {
+      adminSearchQuery = String(q || '').trim().toLowerCase();
+      renderAdminPanel(true);
+    }
+
+    function setAdminFilter(f) {
+      adminStatusFilter = f;
+      renderAdminPanel();
+    }
+
+    function getAdminFilteredPlayers() {
+      return (adminPlayersCache || []).filter(p => {
+        if (adminStatusFilter === 'active' && p.account_status !== 'active') return false;
+        if (adminStatusFilter === 'suspended' && p.account_status !== 'suspended') return false;
+        if (adminStatusFilter === 'banned' && p.account_status !== 'banned') return false;
+        if (adminStatusFilter === 'admin' && !p.is_admin) return false;
+        if (adminStatusFilter === 'invisible' && !p.is_invisible) return false;
+        if (adminSearchQuery) {
+          const hay = `${p.display_name || ''} ${p.email || ''} ${p.user_id || ''} ${p.player_title || ''}`.toLowerCase();
+          if (!hay.includes(adminSearchQuery)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderAdminPanel(onlyList = false) {
+      const root = document.getElementById('admin-panel-root');
+      if (!root) return;
+      if (!cloudSession || !cloudSession.user || !cloudProfile || !cloudProfile.isAdmin) {
+        root.innerHTML = `
+          <div class="holo-panel rounded-2xl p-8 text-center space-y-3 border border-rose-400/40">
+            <div class="text-4xl">🔒</div>
+            <div class="font-rpg text-lg font-bold text-rose-200">Acesso Restrito</div>
+            <p class="text-xs text-slate-400">Esta área é exclusiva para contas com cargo de Administrador.</p>
+            <button type="button" onclick="switchTab('tree')" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">← Voltar à Árvore</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (onlyList) {
+        const listWrap = document.getElementById('admin-players-list-wrap');
+        if (listWrap) {
+          listWrap.innerHTML = buildAdminPlayersCardsHtml(getAdminFilteredPlayers());
+          return;
+        }
+      }
+
+      const all = adminPlayersCache || [];
+      const countActive = all.filter(p => p.account_status === 'active').length;
+      const countSusp = all.filter(p => p.account_status === 'suspended').length;
+      const countBan = all.filter(p => p.account_status === 'banned').length;
+      const countAdm = all.filter(p => p.is_admin).length;
+
+      const subtabs = [
+        { id: 'players',      label: `👥 Contas & Controle (${all.length})` },
+        { id: 'calibrations', label: `🎯 Verificações B/A/S (${adminCalibrationCache.length})` },
+        { id: 'audit',        label: `📜 Log de Auditoria` }
+      ];
+
+      let bodyHtml = '';
+      if (adminActiveSubtab === 'players') {
+        const filtered = getAdminFilteredPlayers();
+        const filters = [
+          { id: 'all',       label: `Todos (${all.length})` },
+          { id: 'active',    label: `✅ Ativos (${countActive})` },
+          { id: 'suspended', label: `⏳ Suspensos (${countSusp})` },
+          { id: 'banned',    label: `⛔ Banidos (${countBan})` },
+          { id: 'admin',     label: `🛡️ Admins (${countAdm})` },
+          { id: 'invisible', label: `👻 Invisíveis (${all.filter(p => p.is_invisible).length})` }
+        ];
+        bodyHtml = `
+          <div class="holo-panel rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" value="${escapeHtml(adminSearchQuery)}" oninput="setAdminSearch(this.value)"
+                placeholder="🔍 Buscar por nome, e-mail, título ou ID..."
+                class="flex-1 min-w-[220px] rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-slate-100" />
+              <button type="button" onclick="loadAdminPlayers(false)" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0">
+                ${adminLoading ? '⏳ Carregando...' : '🔄 Recarregar'}
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${filters.map(f => `
+                <button type="button" onclick="setAdminFilter('${f.id}')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${adminStatusFilter === f.id ? 'bg-amber-500/25 border-amber-400 text-amber-100' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'}">
+                  ${f.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div id="admin-players-list-wrap" class="space-y-3">
+            ${adminLoading && !all.length
+              ? '<div class="holo-panel rounded-2xl p-8 text-center text-xs text-slate-400">⏳ Carregando todas as contas...</div>'
+              : buildAdminPlayersCardsHtml(filtered)}
+          </div>
+        `;
+      } else if (adminActiveSubtab === 'calibrations') {
+        bodyHtml = `
+          <div class="holo-panel rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-rpg text-sm font-bold text-amber-200">🎯 Solicitações Pendentes de Verificação (Rank B, A e S)</h3>
+              <button type="button" onclick="loadAdminCalibrations()" class="btn-holo px-3 py-1.5 rounded-xl text-xs font-semibold">🔄 Atualizar</button>
+            </div>
+            ${!adminCalibrationCache.length ? `
+              <div class="text-xs text-slate-400 bg-slate-900/60 rounded-xl p-6 text-center">Nenhuma solicitação pendente de Rank B/A/S no momento.</div>
+            ` : adminCalibrationCache.map(r => `
+              <div class="holo-card rounded-xl p-4 space-y-2 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <strong class="text-sky-200">${escapeHtml(r.display_name)}</strong>
+                    <span class="text-slate-400"> pediu </span>
+                    <strong class="text-amber-300">Rank ${escapeHtml(r.requested_rank)}</strong>
+                    <span class="text-slate-400"> em </span>
+                    <strong class="text-slate-100">${escapeHtml(r.node_name)}</strong>
+                  </div>
+                  <span class="text-[10px] font-mono-num text-slate-500">${new Date(r.created_at).toLocaleString('pt-BR')}</span>
+                </div>
+                <p class="text-slate-300">${escapeHtml(r.evidence_text || 'Sem descrição.')}</p>
+                ${r.evidence_url ? `<a href="${escapeHtml(r.evidence_url)}" target="_blank" rel="noopener" class="text-sky-400 underline text-[11px]">🔗 Abrir comprovação</a>` : ''}
+                <div class="flex gap-2 pt-1">
+                  <button type="button" onclick="reviewCalibrationRequest('${r.id}', 'approved').then(() => loadAdminCalibrations())" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 font-bold">✅ Aprovar</button>
+                  <button type="button" onclick="reviewCalibrationRequest('${r.id}', 'rejected').then(() => loadAdminCalibrations())" class="px-3.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/45 text-rose-200 font-bold">❌ Recusar</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (adminActiveSubtab === 'audit') {
+        bodyHtml = `
+          <div class="holo-panel rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-rpg text-sm font-bold text-sky-200">📜 Log de Auditoria Administrativa</h3>
+              <button type="button" onclick="loadAdminAuditLogs()" class="btn-holo px-3 py-1.5 rounded-xl text-xs font-semibold">🔄 Atualizar</button>
+            </div>
+            ${!adminAuditLogsCache.length ? `
+              <div class="text-xs text-slate-400 bg-slate-900/60 rounded-xl p-6 text-center">Nenhuma ação administrativa registrada ainda.</div>
+            ` : `
+              <div class="space-y-2 max-h-[58vh] overflow-y-auto pr-1">
+                ${adminAuditLogsCache.map(l => `
+                  <div class="holo-card rounded-xl p-3 flex flex-wrap items-start justify-between gap-2 text-xs">
+                    <div class="space-y-0.5">
+                      <div>
+                        <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 font-mono-num text-[10px] font-bold uppercase">${escapeHtml(l.action)}</span>
+                        <strong class="text-sky-200 ml-1.5">${escapeHtml(l.admin_name)}</strong>
+                        <span class="text-slate-400"> → </span>
+                        <strong class="text-slate-100">${escapeHtml(l.target_name || '—')}</strong>
+                      </div>
+                      ${l.details ? `<div class="text-[11px] text-slate-300">${escapeHtml(l.details)}</div>` : ''}
+                    </div>
+                    <span class="text-[10px] font-mono-num text-slate-500 shrink-0">${new Date(l.created_at).toLocaleString('pt-BR')}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="holo-panel rounded-2xl p-5 border border-amber-400/45 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/60 text-amber-200 text-[10px] font-bold uppercase">Exclusivo Admin</span>
+                <h2 class="font-rpg text-xl font-extrabold text-amber-200">🛡️ Painel de Controle Administrativo</h2>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">Gerencie contas, redefina senhas, aplique suspensões/banimentos, envie presentes personalizados e inspecione árvores com auditoria total.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-center font-mono-num text-xs">
+              <div class="holo-card rounded-xl px-3 py-1.5"><span class="text-slate-400 block text-[10px]">Contas</span><strong class="text-sky-200">${all.length}</strong></div>
+              <div class="holo-card rounded-xl px-3 py-1.5"><span class="text-slate-400 block text-[10px]">Suspensas</span><strong class="text-amber-300">${countSusp}</strong></div>
+              <div class="holo-card rounded-xl px-3 py-1.5"><span class="text-slate-400 block text-[10px]">Banidas</span><strong class="text-rose-300">${countBan}</strong></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            ${subtabs.map(t => `
+              <button type="button" onclick="setAdminSubtab('${t.id}')" class="period-tab ${adminActiveSubtab === t.id ? 'active' : ''}">${t.label}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        ${bodyHtml}
+      `;
+    }
+
+    function buildAdminPlayersCardsHtml(players) {
+      if (!players.length) {
+        return `<div class="holo-panel rounded-2xl p-8 text-center text-xs text-slate-400">Nenhuma conta encontrada com esse filtro. Clique em <strong>🔄 Recarregar</strong> para buscar do servidor.</div>`;
+      }
+      return players.map(p => {
+        const statusBadge = p.account_status === 'banned'
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/25 border border-rose-400/60 text-rose-200">⛔ Banido</span>'
+          : (p.account_status === 'suspended'
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/25 border border-amber-400/60 text-amber-200">⏳ Suspenso${p.suspended_until ? ` até ${new Date(p.suspended_until).toLocaleDateString('pt-BR')}` : ''}</span>`
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 border border-emerald-400/45 text-emerald-200">✅ Ativo</span>');
+        const frameCls = p.avatar_frame ? `aegis-frame-${p.avatar_frame}` : 'border border-sky-400/45';
+        const avatar = p.avatar_url
+          ? `<img src="${escapeHtml(p.avatar_url)}" class="w-12 h-12 rounded-full object-cover ${frameCls} shrink-0" />`
+          : `<div class="w-12 h-12 rounded-full bg-slate-900 ${frameCls} flex items-center justify-center text-xl shrink-0">${escapeHtml(p.avatar_icon || '🛡️')}</div>`;
+        const isSelf = cloudSession?.user?.id === p.user_id;
+        return `
+          <div class="holo-panel rounded-2xl p-4 space-y-3 ${p.account_status === 'banned' ? 'border-rose-500/50 bg-rose-950/15' : (p.account_status === 'suspended' ? 'border-amber-500/45 bg-amber-950/15' : '')}">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                ${avatar}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <strong class="text-sm text-slate-100">${escapeHtml(p.display_name || 'Guardião')}</strong>
+                    ${isSelf ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 text-[10px] font-bold">Você</span>' : ''}
+                    ${statusBadge}
+                    ${p.is_admin ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40">🛡️ Admin</span>' : ''}
+                    ${p.is_invisible ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/40">👻 Invisível</span>' : ''}
+                    ${p.show_in_ranking === false ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-slate-300">🙈 Fora do Ranking</span>' : ''}
+                  </div>
+                  ${p.player_title ? `<div class="text-[11px] text-amber-300 font-semibold">✦ ${escapeHtml(p.player_title)}</div>` : ''}
+                  <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
+                    <span>✉️ ${escapeHtml(p.email || '—')}</span>
+                    <span class="font-mono-num text-amber-300 font-bold">Rank ${escapeHtml(p.global_rank || 'F')}</span>
+                    <span class="font-mono-num text-sky-300">${Number(p.global_xp || 0).toLocaleString('pt-BR')} XP</span>
+                    <span class="font-mono-num text-emerald-300">🪙 ${Number(p.wallet || 0)} pts</span>
+                    ${p.app_version ? `<span class="font-mono-num text-slate-500">v${escapeHtml(p.app_version)}</span>` : ''}
+                  </div>
+                  ${p.ban_reason ? `<div class="text-[11px] text-rose-200 mt-1">Motivo: ${escapeHtml(p.ban_reason)}</div>` : ''}
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 shrink-0">
+                <button type="button" onclick="openAdminGiftModal('${p.user_id}')" class="btn-gold px-2.5 py-1.5 rounded-xl text-[11px] font-bold">🎁 Presentear</button>
+                <button type="button" onclick="openAdminPasswordModal('${p.user_id}')" class="btn-holo px-2.5 py-1.5 rounded-xl text-[11px] font-semibold">🔑 Senha</button>
+                <button type="button" onclick="openAdminModerationModal('${p.user_id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/45 text-rose-200 text-[11px] font-semibold">⛔ Moderar</button>
+                <button type="button" onclick="openAdminAccountControlModal('${p.user_id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-[11px] font-semibold">🎛️ Conta</button>
+                <button type="button" onclick="adminInspectPlayerTree('${p.user_id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 text-[11px] font-semibold">👁️ Árvore</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function findAdminPlayer(userId) {
+      return (adminPlayersCache || []).find(p => p.user_id === userId) || null;
+    }
+
+    /* --- 20.1 TROCAR SENHA DO PLAYER --- */
+    function openAdminPasswordModal(userId) {
+      const p = findAdminPlayer(userId);
+      if (!p) return;
+      openModal(`🔑 Redefinir Senha — ${p.display_name}`, `
+        <div class="space-y-3 text-xs">
+          <div class="holo-card rounded-xl p-3 text-slate-300">
+            <div>Conta: <strong class="text-sky-200">${escapeHtml(p.display_name)}</strong> (${escapeHtml(p.email)})</div>
+            <p class="text-[11px] text-slate-400 mt-1">A nova senha passa a valer imediatamente e todas as sessões antigas deste jogador serão encerradas.</p>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Nova Senha (mínimo 6 caracteres)</label>
+            <div class="flex gap-2">
+              <input id="adm-new-pass" type="text" autocomplete="off" placeholder="Digite a nova senha..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100 font-mono-num" />
+              <button type="button" onclick="document.getElementById('adm-new-pass').value = 'Aegis' + Math.floor(1000 + Math.random()*9000)" class="btn-holo px-3 rounded-xl text-[11px] font-semibold shrink-0">🎲 Gerar</button>
+            </div>
+          </div>
+          <button type="button" onclick="submitAdminPasswordChange('${p.user_id}')" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">🔑 Salvar Nova Senha</button>
+        </div>
+      `);
+    }
+
+    async function submitAdminPasswordChange(userId) {
+      const pw = (document.getElementById('adm-new-pass')?.value || '').trim();
+      if (pw.length < 6) return showToast('A senha precisa ter pelo menos 6 caracteres.', 'warn');
+      try {
+        await supaFetch('/rest/v1/rpc/admin_set_player_password', {
+          method: 'POST',
+          body: JSON.stringify({ p_target_user_id: userId, p_new_password: pw })
+        }, true);
+        try { await navigator.clipboard.writeText(pw); } catch (_) {}
+        closeModal();
+        showToast('🔑 Senha alterada com sucesso! (Nova senha copiada para a área de transferência)', 'gold');
+      } catch (err) {
+        showToast(`Erro ao trocar senha: ${err.message}`, 'warn');
+      }
+    }
+
+    /* --- 20.2 BANIR, SUSPENDER OU REATIVAR CONTA --- */
+    function openAdminModerationModal(userId) {
+      const p = findAdminPlayer(userId);
+      if (!p) return;
+      const defDate = new Date(Date.now() + 3 * 86400000);
+      const localDt = new Date(defDate.getTime() - defDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      openModal(`⛔ Moderar Conta — ${p.display_name}`, `
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">Ação na Conta</label>
+            <select id="adm-mod-status" onchange="document.getElementById('adm-mod-until-wrap').classList.toggle('hidden', this.value !== 'suspended')" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100">
+              <option value="active" ${p.account_status === 'active' ? 'selected' : ''}>✅ Ativo (Liberar / Desbanir)</option>
+              <option value="suspended" ${p.account_status === 'suspended' ? 'selected' : ''}>⏳ Suspender Temporariamente</option>
+              <option value="banned" ${p.account_status === 'banned' ? 'selected' : ''}>⛔ Banir Permanentemente</option>
+            </select>
+          </div>
+          <div id="adm-mod-until-wrap" class="${p.account_status === 'suspended' ? '' : 'hidden'} space-y-2">
+            <label class="block text-slate-400">Suspenso até:</label>
+            <input id="adm-mod-until" type="datetime-local" value="${localDt}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100 font-mono-num" />
+            <div class="flex flex-wrap gap-1.5">
+              ${[1, 3, 7, 30].map(days => `<button type="button" onclick="(function(){const d=new Date(Date.now()+${days}*86400000); document.getElementById('adm-mod-until').value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);})()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-500/20 text-[11px] text-sky-200">+${days} dia(s)</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Motivo (exibido ao jogador)</label>
+            <textarea id="adm-mod-reason" rows="2" placeholder="Ex.: Violação das regras de fair play / Manipulação de XP..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100">${escapeHtml(p.ban_reason || '')}</textarea>
+          </div>
+          <button type="button" onclick="submitAdminModeration('${p.user_id}')" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">⚖️ Aplicar Status</button>
+        </div>
+      `);
+    }
+
+    async function submitAdminModeration(userId) {
+      const status = document.getElementById('adm-mod-status')?.value || 'active';
+      const reason = (document.getElementById('adm-mod-reason')?.value || '').trim();
+      const untilRaw = document.getElementById('adm-mod-until')?.value || '';
+      const untilIso = (status === 'suspended' && untilRaw) ? new Date(untilRaw).toISOString() : null;
+      try {
+        await supaFetch('/rest/v1/rpc/admin_set_account_status', {
+          method: 'POST',
+          body: JSON.stringify({
+            p_target_user_id: userId,
+            p_status: status,
+            p_reason: reason,
+            p_suspended_until: untilIso
+          })
+        }, true);
+        closeModal();
+        showToast(`⚖️ Status atualizado para "${status}".`, 'gold');
+        await loadAdminPlayers(true);
+      } catch (err) {
+        showToast(`Erro ao moderar conta: ${err.message}`, 'warn');
+      }
+    }
+
+    /* --- 20.3 DAR PRESENTE / COISAS PERSONALIZADAS --- */
+    function openAdminGiftModal(userId) {
+      const p = findAdminPlayer(userId);
+      if (!p) return;
+      openModal(`🎁 Enviar Presente Personalizado — ${p.display_name}`, `
+        <div class="space-y-3 text-xs max-h-[72vh] overflow-y-auto pr-1">
+          <p class="text-slate-400">O jogador receberá estes itens e a sua mensagem num card especial assim que abrir ou sincronizar o app!</p>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-slate-400 mb-1">🪙 Moedas (+/-)</label>
+              <input id="adm-gift-wallet" type="number" value="0" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-amber-200 font-mono-num" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">🛡️ Escudos</label>
+              <input id="adm-gift-shields" type="number" value="0" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-sky-200 font-mono-num" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">🧪 Poções</label>
+              <input id="adm-gift-potions" type="number" value="0" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-emerald-200 font-mono-num" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-slate-400 mb-1">✦ Título Exclusivo Personalizado (texto livre)</label>
+            <input id="adm-gift-title" maxlength="40" placeholder="Ex.: Campeão de Natal, Fundador, Mestre do Xadrez..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-slate-400 mb-1">🖼️ Dar Moldura Exclusiva</label>
+              <select id="adm-gift-frame" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                <option value="">— Nenhuma —</option>
+                ${ADMIN_EXTRA_FRAMES.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">🎨 Dar Estilo de Árvore</label>
+              <select id="adm-gift-style" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
+                <option value="">— Nenhum —</option>
+                ${(typeof TREE_STYLES_CATALOG !== 'undefined' ? TREE_STYLES_CATALOG : []).filter(s => s.cost > 0).map(s => `<option value="${s.id}">${s.icon} ${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="adm-gift-studio" type="checkbox" class="w-4 h-4 accent-amber-400 rounded" />
+            <span class="text-slate-200">🖌️ Desbloquear <strong>Estúdio Estético</strong> grátis para este jogador</span>
+          </label>
+
+          <div class="holo-card rounded-xl p-3 space-y-2 border border-amber-400/30">
+            <div class="font-bold text-amber-200 text-[11px]">🏅 Conquista / Medalha Personalizada (opcional)</div>
+            <div class="grid grid-cols-4 gap-2">
+              <input id="adm-gift-ach-icon" value="🏆" maxlength="4" class="rounded-lg bg-slate-950 border border-slate-700 p-2 text-center text-xs" />
+              <input id="adm-gift-ach-title" placeholder="Título da medalha..." class="col-span-3 rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <input id="adm-gift-ach-detail" placeholder="Descrição (ex.: Vencedor do desafio de dezembro)" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100" />
+          </div>
+
+          <div>
+            <label class="block text-slate-400 mb-1">💌 Mensagem da Administração</label>
+            <textarea id="adm-gift-msg" rows="2" placeholder="Parabéns pela constância! Aproveite seu presente especial." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100"></textarea>
+          </div>
+
+          <button type="button" onclick="submitAdminGift('${p.user_id}')" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">🎁 Enviar Presente Personalizado</button>
+        </div>
+      `);
+    }
+
+    async function submitAdminGift(userId) {
+      const payload = {
+        p_target_user_id: userId,
+        p_wallet_delta: parseInt(document.getElementById('adm-gift-wallet')?.value || '0', 10) || 0,
+        p_custom_title: (document.getElementById('adm-gift-title')?.value || '').trim(),
+        p_grant_frame: document.getElementById('adm-gift-frame')?.value || '',
+        p_grant_tree_style: document.getElementById('adm-gift-style')?.value || '',
+        p_unlock_studio: !!document.getElementById('adm-gift-studio')?.checked,
+        p_shields_delta: parseInt(document.getElementById('adm-gift-shields')?.value || '0', 10) || 0,
+        p_potions_delta: parseInt(document.getElementById('adm-gift-potions')?.value || '0', 10) || 0,
+        p_achievement_icon: (document.getElementById('adm-gift-ach-icon')?.value || '🏆').trim(),
+        p_achievement_title: (document.getElementById('adm-gift-ach-title')?.value || '').trim(),
+        p_achievement_detail: (document.getElementById('adm-gift-ach-detail')?.value || '').trim(),
+        p_message: (document.getElementById('adm-gift-msg')?.value || '').trim()
+      };
+      const hasAny = payload.p_wallet_delta !== 0 || payload.p_custom_title || payload.p_grant_frame ||
+        payload.p_grant_tree_style || payload.p_unlock_studio || payload.p_shields_delta !== 0 ||
+        payload.p_potions_delta !== 0 || payload.p_achievement_title || payload.p_message;
+      if (!hasAny) return showToast('Escolha pelo menos 1 item ou mensagem para enviar.', 'warn');
+      try {
+        await supaFetch('/rest/v1/rpc/admin_grant_custom_gift', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        }, true);
+        closeModal();
+        showToast('🎁 Presente personalizado enviado! Será entregue na próxima abertura/sync do jogador.', 'gold');
+      } catch (err) {
+        showToast(`Erro ao enviar presente: ${err.message}`, 'warn');
+      }
+    }
+
+    /* --- 20.4 CONTROLE TOTAL DA CONTA (PAPÉIS, NOME, ÁRVORE PRIVADA, EDITAR SAVE/RESET) --- */
+    function openAdminAccountControlModal(userId) {
+      const p = findAdminPlayer(userId);
+      if (!p) return;
+      openModal(`🎛️ Controlar Conta — ${p.display_name}`, `
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">Nome de Exibição</label>
+            <input id="adm-ctrl-name" value="${escapeHtml(p.display_name || '')}" maxlength="40" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100" />
+          </div>
+          <div class="space-y-2 pt-1">
+            <label class="flex items-center gap-2.5 cursor-pointer">
+              <input id="adm-ctrl-admin" type="checkbox" ${p.is_admin ? 'checked' : ''} class="w-4 h-4 accent-amber-400 rounded" />
+              <span class="text-slate-200">🛡️ Cargo de Administrador</span>
+            </label>
+            <label class="flex items-center gap-2.5 cursor-pointer">
+              <input id="adm-ctrl-inv" type="checkbox" ${p.is_invisible ? 'checked' : ''} class="w-4 h-4 accent-fuchsia-400 rounded" />
+              <span class="text-slate-200">👻 Conta Invisível (oculta no Ranking público, só para testes)</span>
+            </label>
+            <label class="flex items-center gap-2.5 cursor-pointer">
+              <input id="adm-ctrl-rank" type="checkbox" ${p.show_in_ranking !== false ? 'checked' : ''} class="w-4 h-4 accent-sky-400 rounded" />
+              <span class="text-slate-200">🏆 Aparecer no Ranking Global</span>
+            </label>
+          </div>
+          <button type="button" onclick="submitAdminAccountControl('${p.user_id}')" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">💾 Salvar Alterações da Conta</button>
+
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <div class="text-[11px] font-bold text-slate-400 uppercase">Controle Avançado de Progresso</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="adminInspectPlayerTree('${p.user_id}')" class="btn-holo py-2 rounded-xl text-xs font-semibold">👁️ Ver Árvore (mesmo privada)</button>
+              <button type="button" onclick="openAdminDirectSaveModal('${p.user_id}')" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-semibold">⚙️ Editar Carteira / XP</button>
+            </div>
+            <button type="button" onclick="adminResetPlayerProgress('${p.user_id}')" class="w-full py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/45 text-rose-200 text-xs font-semibold">🧹 Resetar Árvore do Jogador para o Padrão (Rank F)</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function submitAdminAccountControl(userId) {
+      try {
+        await supaFetch('/rest/v1/rpc/admin_update_player_account', {
+          method: 'POST',
+          body: JSON.stringify({
+            p_target_user_id: userId,
+            p_display_name: (document.getElementById('adm-ctrl-name')?.value || '').trim(),
+            p_is_admin: !!document.getElementById('adm-ctrl-admin')?.checked,
+            p_is_invisible: !!document.getElementById('adm-ctrl-inv')?.checked,
+            p_show_in_ranking: !!document.getElementById('adm-ctrl-rank')?.checked
+          })
+        }, true);
+        closeModal();
+        showToast('🎛️ Conta atualizada com sucesso!', 'gold');
+        await loadAdminPlayers(true);
+      } catch (err) {
+        showToast(`Erro ao atualizar conta: ${err.message}`, 'warn');
+      }
+    }
+
+    async function adminInspectPlayerTree(userId) {
+      try {
+        const res = await supaFetch('/rest/v1/rpc/admin_get_player_save', {
+          method: 'POST',
+          body: JSON.stringify({ p_target_user_id: userId })
+        }, true);
+        if (!res || !res.state || !Array.isArray(res.state.trunks)) {
+          return showToast('Este jogador ainda não sincronizou a árvore na nuvem.', 'warn');
+        }
+        visitPlayerTree(userId, { trunks: res.state.trunks, ownerName: res.display_name }, res.display_name);
+      } catch (err) {
+        showToast(`Erro ao inspecionar árvore: ${err.message}`, 'warn');
+      }
+    }
+
+    async function openAdminDirectSaveModal(userId) {
+      const p = findAdminPlayer(userId);
+      try {
+        const res = await supaFetch('/rest/v1/rpc/admin_get_player_save', {
+          method: 'POST',
+          body: JSON.stringify({ p_target_user_id: userId })
+        }, true);
+        if (!res || !res.state) return showToast('Save na nuvem ainda vazio para este jogador.', 'warn');
+        window._adminEditingSave = { userId, state: res.state };
+        const st = res.state;
+        const trunks = Array.isArray(st.trunks) ? st.trunks : [];
+        openModal(`⚙️ Editar Progresso — ${p ? p.display_name : res.display_name}`, `
+          <div class="space-y-3 text-xs">
+            <p class="text-slate-400">Altera diretamente o backup na nuvem deste jogador (aplicado na próxima abertura/sync).</p>
+            <div>
+              <label class="block text-slate-400 mb-1">🪙 Carteira Atual (pts)</label>
+              <input id="adm-save-wallet" type="number" min="0" value="${Number(st.wallet) || 0}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-emerald-300 font-mono-num" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${trunks.map((t, i) => `
+                <div class="holo-card rounded-xl p-2.5 space-y-1">
+                  <div class="font-bold text-slate-200">${t.icon} ${escapeHtml(t.name)}</div>
+                  <label class="block text-[10px] text-slate-400">XP Tronco</label>
+                  <input id="adm-save-txp-${i}" type="number" min="0" value="${Number(t.xp) || 0}" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-1.5 text-xs text-sky-200 font-mono-num" />
+                </div>
+              `).join('')}
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Motivo (Log de Auditoria)</label>
+              <input id="adm-save-reason" value="Ajuste administrativo de carteira/XP" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
+            </div>
+            <button type="button" onclick="submitAdminDirectSaveEdit()" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">💾 Aplicar Alterações no Save</button>
+          </div>
+        `);
+      } catch (err) {
+        showToast(`Erro ao carregar save: ${err.message}`, 'warn');
+      }
+    }
+
+    async function submitAdminDirectSaveEdit() {
+      const ctx = window._adminEditingSave;
+      if (!ctx || !ctx.state) return;
+      ctx.state.wallet = Math.max(0, parseInt(document.getElementById('adm-save-wallet')?.value || '0', 10) || 0);
+      (ctx.state.trunks || []).forEach((t, i) => {
+        const inp = document.getElementById(`adm-save-txp-${i}`);
+        if (inp) t.xp = Math.max(0, parseInt(inp.value || '0', 10) || 0);
+      });
+      ctx.state.lastModifiedAt = new Date().toISOString();
+      const reason = (document.getElementById('adm-save-reason')?.value || 'Ajuste administrativo').trim();
+      try {
+        await supaFetch('/rest/v1/rpc/admin_replace_player_save', {
+          method: 'POST',
+          body: JSON.stringify({ p_target_user_id: ctx.userId, p_new_state: ctx.state, p_reason: reason })
+        }, true);
+        window._adminEditingSave = null;
+        closeModal();
+        showToast('💾 Save do jogador atualizado na nuvem!', 'gold');
+        await loadAdminPlayers(true);
+      } catch (err) {
+        showToast(`Erro ao salvar progresso: ${err.message}`, 'warn');
+      }
+    }
+
+    async function adminResetPlayerProgress(userId) {
+      const p = findAdminPlayer(userId);
+      if (!confirm(`Tem certeza que deseja RESETAR toda a árvore de ${p ? p.display_name : 'este jogador'} para o padrão (Rank F)?`)) return;
+      const fresh = createDefaultPreset();
+      fresh.lastModifiedAt = new Date().toISOString();
+      try {
+        await supaFetch('/rest/v1/rpc/admin_replace_player_save', {
+          method: 'POST',
+          body: JSON.stringify({ p_target_user_id: userId, p_new_state: fresh, p_reason: 'Reset administrativo da conta para o padrão (Rank F)' })
+        }, true);
+        closeModal();
+        showToast('🧹 Árvore do jogador resetada na nuvem.', 'gold');
+        await loadAdminPlayers(true);
+      } catch (err) {
+        showToast(`Erro ao resetar: ${err.message}`, 'warn');
+      }
+    }
+
+    /* --- 20.5 LADO DO JOGADOR: BLOQUEIO DE BAN/SUSPENSÃO & ENTREGA DE PRESENTES --- */
+    async function checkAccountModerationStatus() {
+      if (!cloudSession || !cloudSession.user || !navigator.onLine) return true;
+      try {
+        const res = await supaFetch('/rest/v1/rpc/get_my_account_status', {
+          method: 'POST',
+          body: JSON.stringify({})
+        }, true);
+        const gate = document.getElementById('account-moderation-gate');
+        if (!res || res.account_status === 'active') {
+          if (gate) gate.classList.add('hidden');
+          return true;
+        }
+        if (gate) {
+          const isBan = res.account_status === 'banned';
+          const untilTxt = res.suspended_until ? new Date(res.suspended_until).toLocaleString('pt-BR') : '';
+          gate.innerHTML = `
+            <div class="holo-panel rounded-3xl p-7 max-w-md w-full text-center space-y-4 border ${isBan ? 'border-rose-500/60' : 'border-amber-400/60'} shadow-2xl">
+              <div class="text-5xl">${isBan ? '⛔' : '⏳'}</div>
+              <h2 class="font-rpg text-xl font-extrabold ${isBan ? 'text-rose-200' : 'text-amber-200'}">${isBan ? 'Conta Banida' : 'Conta Temporariamente Suspensa'}</h2>
+              ${res.ban_reason ? `<div class="holo-card rounded-xl p-3 text-xs text-slate-200"><strong>Motivo:</strong> ${escapeHtml(res.ban_reason)}</div>` : ''}
+              ${!isBan && untilTxt ? `<div class="text-xs text-amber-300 font-mono-num">Acesso restaurado automaticamente em:<br/><strong>${escapeHtml(untilTxt)}</strong></div>` : ''}
+              <p class="text-[11px] text-slate-400">Se acredita que houve um engano, entre em contato com a administração do Aegis System.</p>
+              <button type="button" onclick="document.getElementById('account-moderation-gate').classList.add('hidden'); handleCloudLogout();" class="w-full py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-rose-100 text-xs font-bold">🚪 Sair desta Conta</button>
+            </div>
+          `;
+          gate.classList.remove('hidden');
+        }
+        return false;
+      } catch (_) {
+        return true;
+      }
+    }
+
+    async function claimPendingAdminGifts() {
+      if (!cloudSession || !cloudSession.user || !navigator.onLine) return;
+      if (typeof isSpectatorMode === 'function' && isSpectatorMode()) return;
+      try {
+        const uid = cloudSession.user.id;
+        const gifts = await supaFetch(`/rest/v1/player_gifts?target_user_id=eq.${uid}&claimed_at=is.null&order=created_at.asc&limit=20`, { method: 'GET' }, true);
+        if (!Array.isArray(gifts) || !gifts.length) return;
+
+        ensureV51EconomyState();
+        const summaryLines = [];
+        const messages = [];
+
+        for (const g of gifts) {
+          if (Number(g.wallet_delta)) {
+            state.wallet = Math.max(0, (Number(state.wallet) || 0) + Number(g.wallet_delta));
+            summaryLines.push(`🪙 ${g.wallet_delta > 0 ? '+' : ''}${g.wallet_delta} pts na Carteira`);
+          }
+          if (g.custom_title) {
+            if (!state.cosmetics.ownedTitles.includes(g.custom_title)) state.cosmetics.ownedTitles.push(g.custom_title);
+            state.cosmetics.equippedTitle = g.custom_title;
+            summaryLines.push(`✦ Título Exclusivo: "${g.custom_title}"`);
+          }
+          if (g.grant_frame) {
+            if (!state.cosmetics.ownedFrames.includes(g.grant_frame)) state.cosmetics.ownedFrames.push(g.grant_frame);
+            state.cosmetics.equippedFrame = g.grant_frame;
+            const frObj = ADMIN_EXTRA_FRAMES.find(f => f.id === g.grant_frame);
+            summaryLines.push(`🖼️ Moldura desbloqueada: ${frObj ? frObj.name : g.grant_frame}`);
+          }
+          if (g.grant_tree_style) {
+            if (!state.cosmetics.ownedTreeStyles.includes(g.grant_tree_style)) state.cosmetics.ownedTreeStyles.push(g.grant_tree_style);
+            summaryLines.push(`🎨 Estilo de Árvore: ${g.grant_tree_style}`);
+          }
+          if (g.unlock_studio) {
+            state.cosmetics.studioUnlocked = true;
+            summaryLines.push('🖌️ Estúdio Estético desbloqueado!');
+          }
+          if (Number(g.shields_delta)) {
+            state.inventory.antiLeniencyShields = Math.max(0, (state.inventory.antiLeniencyShields || 0) + Number(g.shields_delta));
+            summaryLines.push(`🛡️ ${g.shields_delta > 0 ? '+' : ''}${g.shields_delta} Escudo(s) Anti-Leniência`);
+          }
+          if (Number(g.potions_delta)) {
+            state.inventory.purifyPotions = Math.max(0, (state.inventory.purifyPotions || 0) + Number(g.potions_delta));
+            summaryLines.push(`🧪 ${g.potions_delta > 0 ? '+' : ''}${g.potions_delta} Poção(ões) Purificadora(s)`);
+          }
+          if (g.achievement_title) {
+            recordAchievement(g.achievement_icon || '🏆', g.achievement_title, g.achievement_detail || `Concedida por ${g.granted_by_name || 'Admin'}`);
+            summaryLines.push(`${g.achievement_icon || '🏆'} Conquista: ${g.achievement_title}`);
+          }
+          if (g.message) {
+            messages.push(`"${g.message}" — ${g.granted_by_name || 'Administração'}`);
+          }
+
+          // Marca presente como resgatado no Supabase
+          try {
+            await supaFetch(`/rest/v1/player_gifts?id=eq.${g.id}`, {
+              method: 'PATCH',
+              headers: { 'Prefer': 'return=minimal' },
+              body: JSON.stringify({ claimed_at: new Date().toISOString() })
+            }, true);
+          } catch (_) {}
+        }
+
+        saveState();
+        refreshAll();
+        if (typeof playAegisSfx === 'function') playAegisSfx('rankup');
+        if (typeof setOwlReaction === 'function') setOwlReaction('celebrate', '🎁 Você recebeu um presente da Administração!', 5000);
+
+        openModal('🎁 Presente Especial da Administração!', `
+          <div class="space-y-3 text-xs">
+            <div class="holo-card rounded-2xl p-3.5 border border-amber-400/50 bg-gradient-to-br from-amber-950/35 to-slate-900/90 flex items-center gap-3">
+              <img src="${OWL_SPRITES.celebrate}" class="w-14 h-14 object-contain shrink-0" />
+              <div class="space-y-1">
+                <div class="font-rpg text-sm font-bold text-amber-200">Itens Entregues na Sua Conta!</div>
+                ${messages.length ? `<p class="text-[11.5px] text-slate-200 italic">${escapeHtml(messages.join(' | '))}</p>` : '<p class="text-[11px] text-slate-300">A administração enviou recompensas personalizadas para você:</p>'}
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              ${summaryLines.map(s => `<div class="holo-card rounded-xl px-3 py-2 text-slate-100 font-semibold">${escapeHtml(s)}</div>`).join('')}
+            </div>
+            <button type="button" onclick="closeModal()" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">✨ Receber com Gratidão!</button>
+          </div>
+        `);
+      } catch (_) {}
     }
 
 
