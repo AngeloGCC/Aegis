@@ -126,6 +126,7 @@ public class MainActivity extends AppCompatActivity {
 
         AegisReminderReceiver.ensureChannel(this);
         AegisUpdateCheckReceiver.schedule(this);
+        AegisFirebaseMessagingService.initPush(this);
         requestNotifPermissionIfNeeded();
         pendingOpenTab = getIntent() != null ? getIntent().getStringExtra("open_tab") : null;
 
@@ -287,6 +288,20 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    public static void notifyFcmTokenReady() {
+        MainActivity act = activeInstance.get();
+        if (act != null && !act.isFinishing() && act.pageLoaded) {
+            act.runOnUiThread(() -> {
+                if (act.webView != null) {
+                    act.webView.evaluateJavascript(
+                            "if (typeof window.syncFcmPushToken === 'function') window.syncFcmPushToken();",
+                            null
+                    );
+                }
+            });
+        }
+    }
+
     private void deliverPendingWidgetToggles() {
         runOnUiThread(() -> {
             if (webView == null) return;
@@ -435,6 +450,11 @@ public class MainActivity extends AppCompatActivity {
             String pending = prefs.getString(AegisCheckinWidgetProvider.KEY_PENDING_TOGGLES, "[]");
             prefs.edit().remove(AegisCheckinWidgetProvider.KEY_PENDING_TOGGLES).apply();
             return pending != null ? pending : "[]";
+        }
+
+        @JavascriptInterface
+        public String getFcmToken() {
+            return AegisFirebaseMessagingService.getSavedToken(MainActivity.this);
         }
 
         @JavascriptInterface

@@ -83,5 +83,21 @@
             </intent-filter>
         </receiver>
 
+        <!-- Firebase Cloud Messaging (Push instantâneo em tempo real) -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="aegis_updates" />
+
+        <service
+            android:name=".AegisFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
     </application>
 </manifest>

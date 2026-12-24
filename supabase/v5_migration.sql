@@ -98,6 +98,28 @@ create policy "calibration_update_admin"
 grant select, insert, update on public.boss_encounters to authenticated;
 grant select, insert, update on public.calibration_requests to authenticated;
 
+-- 4. TOKENS DE PUSH INSTANTÂNEO (FIREBASE CLOUD MESSAGING — v5.2.2)
+create table if not exists public.device_push_tokens (
+  fcm_token text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  platform text not null default 'android',
+  device_label text not null default '',
+  app_version text not null default '5.2.2',
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_device_push_tokens_user on public.device_push_tokens (user_id);
+
+alter table public.device_push_tokens enable row level security;
+
+drop policy if exists "device_push_tokens_own" on public.device_push_tokens;
+create policy "device_push_tokens_own"
+  on public.device_push_tokens for all
+  using (auth.uid() = user_id or public.is_current_user_admin())
+  with check (auth.uid() = user_id);
+
+grant select, insert, update, delete on public.device_push_tokens to authenticated;
+
 insert into public.app_releases (version, notes, is_latest)
 values (
   '5.0.0',

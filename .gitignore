@@ -4,5 +4,6 @@ android/app/build/
 android/.gradle/
 android/local.properties
 android/keystore.properties
+android/app/google-services.json
 android/*.jks
 *.log
