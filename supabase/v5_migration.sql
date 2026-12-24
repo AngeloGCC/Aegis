@@ -9,7 +9,7 @@ alter table public.leaderboard_entries
   add column if not exists avatar_url text not null default '',
   add column if not exists bio text not null default '',
   add column if not exists public_tree_enabled boolean not null default false,
-  add column if not exists public_tree_snapshot jsonb not null default 'null'::jsonb,
+  add column if not exists public_tree_snapshot jsonb default null,
   add column if not exists achievements jsonb not null default '[]'::jsonb,
   add column if not exists domain_tags text[] not null default '{}'::text[],
   add column if not exists city_club text not null default '',

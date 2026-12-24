@@ -1035,7 +1035,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.2.3</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.2.4</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -5990,7 +5990,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.2.3';
+    const APP_VERSION = '5.2.4';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -9378,10 +9378,19 @@
         ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(data.display_name)}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover ${frameCls} shadow-xl shrink-0" />`
         : `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-900 ${myFrame ? `aegis-frame-${myFrame}` : 'border-2 border-sky-400/55'} flex items-center justify-center text-5xl shadow-xl shrink-0">${escapeHtml(data.avatar_icon || '🛡️')}</div>`;
 
+      const snapTrunks = (data.public_tree_snapshot && Array.isArray(data.public_tree_snapshot.trunks)) ? data.public_tree_snapshot.trunks : null;
+      const canVisit = !isMe && !!(data.public_tree_enabled && snapTrunks);
+
       const roleBadges = [
         data.is_admin ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 border border-amber-400/45 text-amber-200">🛡️ Admin</span>' : '',
         data.is_invisible ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-fuchsia-500/20 border border-fuchsia-400/45 text-fuchsia-200">👻 Invisível (Teste)</span>' : '',
-        data.public_tree_enabled ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 border border-emerald-400/45 text-emerald-200">🌳 Árvore Pública</span>' : ''
+        data.public_tree_enabled
+          ? (canVisit
+            ? `<button type="button" onclick="visitPlayerTree('${data.user_id}')" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/60 text-emerald-100 cursor-pointer">🌳 Ver Árvore</button>`
+            : (isMe
+              ? `<button type="button" onclick="switchTab('tree')" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/45 text-emerald-200 cursor-pointer">🌳 Árvore Pública</button>`
+              : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 border border-emerald-400/45 text-emerald-200">🌳 Árvore Pública</span>'))
+          : ''
       ].filter(Boolean).join(' ');
 
       const publicSorted = (leaderboardRows || []).filter(r => !r.is_invisible && r.show_in_ranking !== false)
@@ -9389,8 +9398,6 @@
       const rankPos = publicSorted.findIndex(r => r.user_id === data.user_id);
       const rankPosText = rankPos >= 0 ? `#${rankPos + 1} no Ranking Global` : (isMe && !data.loggedIn ? 'Modo Local (Offline)' : 'Participante Aegis');
 
-      const snapTrunks = (data.public_tree_snapshot && Array.isArray(data.public_tree_snapshot.trunks)) ? data.public_tree_snapshot.trunks : null;
-      const canVisit = !isMe && !!(data.public_tree_enabled && snapTrunks);
       const pillarCards = [
         { key: 'alma',  name: 'Alma',  icon: '✨', weight: '4×', color: '#f5b041', rank: data.alma_rank || 'F',  xp: Number(data.alma_xp) || 0 },
         { key: 'mente', name: 'Mente', icon: '🧠', weight: '2×', color: '#38bdf8', rank: data.mente_rank || 'F', xp: Number(data.mente_xp) || 0 },
@@ -9412,7 +9419,7 @@
                 ? `<button type="button" onclick="toggleProfileInlineEdit()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-100 font-semibold">${profileEditingOpen ? '✕ Fechar Edição' : '✏️ Editar Perfil & Conta'}</button>`
                 : `<button type="button" onclick="openAccountModal('login')" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">☁️ Entrar / Criar Conta</button>`}
             ` : `
-              ${canVisit ? `<button type="button" onclick="visitPlayerTree('${data.user_id}')" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">🌳 Visitar Árvore Pública</button>` : ''}
+              ${canVisit ? `<button type="button" onclick="visitPlayerTree('${data.user_id}')" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">🌳 Ver Árvore</button>` : ''}
               <button type="button" onclick="createShadowRivalBoss('${data.user_id}'); switchTab('boss');" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">⚔️ Desafiar Rival Sombra</button>
             `}
           </div>
@@ -9451,6 +9458,12 @@
               ${data.domain_tags.length ? `
                 <div class="flex flex-wrap justify-center md:justify-start gap-1.5 pt-1">
                   ${data.domain_tags.map(tg => `<span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 text-[11px] font-semibold">#${escapeHtml(tg)}</span>`).join('')}
+                </div>
+              ` : ''}
+
+              ${canVisit ? `
+                <div class="pt-2 flex flex-wrap justify-center md:justify-start gap-2">
+                  <button type="button" onclick="visitPlayerTree('${data.user_id}')" class="btn-gold px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-lg">🌳 Ver Árvore</button>
                 </div>
               ` : ''}
             </div>
@@ -9581,9 +9594,12 @@
                   <div class="font-mono-num text-xl font-extrabold text-rose-300">${data.bossesDefeated || 0}</div>
                 </div>
               ` : `
-                <div class="col-span-2 holo-card rounded-xl p-3 text-left">
-                  <div class="text-[10px] text-slate-400">Árvore Pública</div>
-                  <div class="text-xs font-semibold ${canVisit ? 'text-emerald-300' : 'text-slate-500'} mt-0.5">${canVisit ? '🌳 Disponível para visitação' : '🔒 Privada'}</div>
+                <div ${canVisit ? `onclick="visitPlayerTree('${data.user_id}')"` : ''} class="col-span-2 holo-card rounded-xl p-3 flex items-center justify-between gap-2 text-left ${canVisit ? 'cursor-pointer border-emerald-400/45 hover:border-amber-400/70' : ''}">
+                  <div>
+                    <div class="text-[10px] text-slate-400">Árvore Pública</div>
+                    <div class="text-xs font-semibold ${canVisit ? 'text-emerald-300' : 'text-slate-500'} mt-0.5">${canVisit ? '🌳 Disponível para visualização' : '🔒 Privada'}</div>
+                  </div>
+                  ${canVisit ? `<button type="button" onclick="event.stopPropagation(); visitPlayerTree('${data.user_id}')" class="btn-gold px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">🌳 Ver Árvore</button>` : ''}
                 </div>
               `}
             </div>
@@ -10682,8 +10698,9 @@
         if (wg && !wg.classList.contains('hidden')) return;
         const tv = document.getElementById('tutorial-overlay');
         if (tv && !tv.classList.contains('hidden')) return;
-        const seen = localStorage.getItem(WHATS_NEW_SEEN_KEY);
-        if (seen === APP_VERSION) return;
+        const seen = localStorage.getItem(WHATS_NEW_SEEN_KEY) || '';
+        const minorOf = (v) => String(v || '').split('.').slice(0, 2).join('.');
+        if (seen === APP_VERSION || (seen && minorOf(seen) === minorOf(APP_VERSION))) return;
         openWhatsNewModal(false);
       } catch (_) {}
     }
