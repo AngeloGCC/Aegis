@@ -1027,7 +1027,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.2.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.2.1</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -5982,7 +5982,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.2.0';
+    const APP_VERSION = '5.2.1';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.0';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -10631,11 +10631,16 @@
     /* --- 18.14 CARD DE NOVIDADES DA ATUALIZAÇÃO AO ENTRAR NO APP --- */
     const WHATS_NEW_SEEN_KEY = 'aegis_whats_new_seen_ver_v1';
     const WHATS_NEW_HIGHLIGHTS = [
-      { icon: '🎄', title: 'FELIZ NATAL! Papai Noel chegou adiantado!', desc: 'Preparamos uma super atualização especial de Natal com widget interativo, suporte completo Apple, economia útil na Carteira e muito mais!' },
-      { icon: '📱', title: 'Widget To-Do com Scroll & Marcação Direta (Android)', desc: 'Agora o widget de checklist tem rolagem para ver todas as tarefas do dia e permite marcar ou desmarcar direto na tela inicial — sincronizando XP, pontos e Portais automaticamente!' },
-      { icon: '🍎', title: 'Pronto para Dispositivos Apple (iPhone, iPad & Mac)', desc: 'Safe-areas nativas (Notch / Dynamic Island), áudio otimizado no Safari, guia de instalação em 1 toque e atualizações automáticas direto no app PWA.' },
-      { icon: '🛡️', title: 'Economia Útil, Molduras, 5 Estilos & Estúdio Estético', desc: 'Use moedas em Escudos Anti-Leniência, Poções contra Debuff, Apostas de Honra (2×), Molduras/Títulos no Ranking e 5 Estilos de Árvore Circular + fundo/cores/fontes livres.' },
-      { icon: '⏰', title: 'Falha Automática & Retirar Cumprimento', desc: 'Tarefas não marcadas até a virada do período falham automaticamente (salvo Força Maior ou Pausa), e retirar um cumprimento devolve exatamente o XP e os pontos ganhos.' }
+      { icon: '🎄', title: 'FELIZ NATAL! Papai Noel chegou adiantado!', desc: 'Preparamos um super pacote de Natal reunindo todas as novidades que acabaram de chegar ao Aegis System!' },
+      { icon: '🦉', title: 'Mascote Coruja Guardiã + Efeitos Sonoros', desc: 'A coruja branca estilizada com escudo luminoso agora acompanha seu humor e progresso no app, notificações e widgets — junto com efeitos sonoros.' },
+      { icon: '📱', title: 'Widget To-Do com Scroll & Marcação Direta (Android)', desc: 'Role todas as tarefas do dia direto na tela inicial e marque ou desmarque sem precisar abrir o app (sincronizando XP, pontos e Portais).' },
+      { icon: '🍎', title: 'Pronto para Dispositivos Apple (iPhone, iPad & Mac)', desc: 'Safe-areas nativas (Notch / Dynamic Island), ícone Apple, áudio otimizado no Safari, guia de instalação e atualização em 1 toque.' },
+      { icon: '🛡️', title: 'Economia Útil da Carteira & Apostas de Honra (2×)', desc: 'Use moedas em Escudos Anti-Leniência (+7 dias), Poções Purificadoras contra Debuff, Força Maior (60 pts), 4ª+ pausa (40 pts) e Apostas de Honra (retorno 2×) em Portais e Bosses.' },
+      { icon: '🖼️', title: 'Foto no Ranking, Molduras, Títulos & Perfil Completo', desc: 'Exiba sua foto da galeria no Ranking Global com 5 molduras exclusivas e títulos de prestígio, além da nova página completa de Perfil com bio, conquistas e Árvore Pública visitável.' },
+      { icon: '🎨', title: '5 Estilos de Árvore Circular + Estúdio Estético', desc: 'Alterne entre Hexágono, Constelação Astral, Vitral/Rosácea, Árvore Orgânica e Círculo Rúnico — e personalize cor ou foto de fundo, cores dos troncos, barras de XP, letras e fontes!' },
+      { icon: '📅', title: 'Missões com Calendário, Portais de Ascensão & Boss Mensal', desc: 'Agende missões para dias específicos da semana/mês/ano, ligue grandes metas a tarefas diárias (+50% bônus se concluir antes do prazo) e enfrente o Boss Mensal ou Rivais Sombra.' },
+      { icon: '⏰', title: 'Falha Automática, Retirar Cumprimento & Pausa/Leniência', desc: 'Tarefas não cumpridas até a virada do período falham automaticamente (salvo Força Maior ou Pausa); retirar um cumprimento devolve exatamente o XP e os pontos ganhos; leniência semanal com debuff em cascata.' },
+      { icon: '🎯', title: 'Calibrador Multi-Nós (F→S), Reparentamento, Barras de XP & Guias', desc: 'Calibre vários nós seguidos com critérios específicos (F→S), mova nós com filhos (botão direito 3s ou Editor), veja barras de XP nos ramos/sub-ramos, controle o desfoque e use os guias + botões ⓘ.' }
     ];
 
     function maybeShowWhatsNewOnEntry() {
