@@ -546,13 +546,13 @@
   </div>
 
   <!-- BANNER MODO VISITANTE (ÁRVORE PÚBLICA DE OUTRO JOGADOR) -->
-  <div id="spectator-banner" class="hidden sticky top-[62px] z-30 border-b border-sky-400/50 bg-gradient-to-r from-sky-950/95 via-slate-900/95 to-indigo-950/95 backdrop-blur-md">
-    <div class="max-w-[1600px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+  <div id="spectator-banner" class="hidden fixed top-[58px] left-0 right-0 z-40 border-b border-amber-400/60 bg-gradient-to-r from-sky-950 via-slate-950 to-indigo-950 shadow-2xl">
+    <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2 text-xs text-sky-100">
         <span>👁️</span>
-        <span>Visitando a árvore pública de <strong id="spectator-player-name" class="text-amber-300">—</strong> <span class="text-slate-400">(modo somente leitura)</span></span>
+        <span>Visitando a árvore de <strong id="spectator-player-name" class="text-amber-300">—</strong> <span class="text-slate-400">(somente leitura)</span></span>
       </div>
-      <button type="button" onclick="exitSpectatorMode()" class="btn-gold px-3 py-1 rounded-xl text-xs font-bold">✖ Voltar à minha árvore</button>
+      <button type="button" onclick="exitSpectatorMode()" class="btn-gold px-3.5 py-1.5 rounded-xl text-xs font-bold">← Voltar à minha árvore</button>
     </div>
   </div>
 
@@ -1027,7 +1027,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.2.4</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.2.5</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -1876,6 +1876,7 @@
     }
 
     function saveState(skipCloudSync = false) {
+      if (typeof isSpectatorMode === 'function' && isSpectatorMode()) return;
       try {
         if (!skipCloudSync) {
           state.lastModifiedAt = new Date().toISOString();
@@ -3608,7 +3609,9 @@
               <button onclick="openCalibrationModal()" class="btn-gold py-2 rounded-xl text-xs font-bold">🎯 Calibrar Rank</button>
               <button onclick="openInfoModal('system')" class="btn-holo py-2 rounded-xl text-xs font-semibold">📚 Fundamentos</button>
             </div>
-          ` : ''}
+          ` : `
+            <button type="button" onclick="exitSpectatorMode()" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">← Voltar à minha árvore</button>
+          `}
           <div class="space-y-2">
             <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center justify-between">
               <span>Pilares Fixos (${state.trunks.length})</span>
@@ -3642,6 +3645,7 @@
       if (selectedRef.type === 'trunk') {
         const trunk = findTrunk(selectedRef.trunkId);
         if (!trunk) return selectCore();
+        const isSpec = typeof isSpectatorMode === 'function' && isSpectatorMode();
         const eff = getTrunkEffectiveRank(trunk);
         const dispRank = getDisplayRank(eff.index, eff.secretRank);
         const daysIdle = trunk.lastActivityDate ? daysBetweenISO(trunk.lastActivityDate, todayISO()) : null;
@@ -3671,9 +3675,13 @@
             </div>
           </div>
 
+          ${!isSpec ? `
           <div class="flex gap-2">
             <button onclick="openNodeModal('${trunk.id}', null, 'branch')" class="flex-1 btn-holo py-2 rounded-xl text-xs font-semibold">+ Novo Ramo</button>
           </div>
+          ` : `
+          <button type="button" onclick="exitSpectatorMode()" class="w-full btn-gold py-2 rounded-xl text-xs font-bold">← Voltar à minha árvore</button>
+          `}
 
           <div class="space-y-1.5">
             <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ramos Diretos (${directBranches.length})</div>
@@ -3920,7 +3928,9 @@
             ${syncedTask ? `<button onclick="openPauseTaskModal('${syncedTask.id}')" class="py-1.5 rounded-xl bg-sky-950/80 hover:bg-sky-900/80 border border-sky-400/35 text-xs text-sky-200 font-semibold">❄️ Pausar</button>` : (kind === 'subbranch' ? `<button onclick="openReclassifyModal('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/25 border border-sky-400/35 text-xs text-sky-200 font-semibold">🔄 Reclassificar</button>` : `<button onclick="openNewGoalModal('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/25 border border-amber-400/35 text-xs text-amber-200 font-semibold">🌀 Portal Meta</button>`)}
             <button onclick="confirmDeleteNode('${trunk.id}', '${node.id}')" class="py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] text-rose-300">🗑️ Excluir</button>
           </div>
-          ` : ''}
+          ` : `
+          <button type="button" onclick="exitSpectatorMode()" class="w-full btn-gold py-2 rounded-xl text-xs font-bold">← Voltar à minha árvore</button>
+          `}
 
           ${directChildren.length ? `
             <div class="space-y-1.5">
@@ -4943,6 +4953,7 @@
     }
 
     function openNodeModal(trunkId, parentNodeId, kind = 'branch') {
+      if (typeof isSpectatorMode === 'function' && isSpectatorMode()) return showToast('👀 Modo somente leitura — volte à sua árvore para editar.', 'sky');
       const trunk = findTrunk(trunkId);
       const defaultIcon = (trunk && trunk.icon) ? trunk.icon : '✨';
       const title = kind === 'subbranch' ? 'Novo Sub-ramo' : 'Novo Ramo';
@@ -5021,6 +5032,7 @@
     }
 
     function openActivityModal(trunkId, subbranchId, preselectedParentActivityId = null) {
+      if (typeof isSpectatorMode === 'function' && isSpectatorMode()) return showToast('👀 Modo somente leitura — volte à sua árvore para editar.', 'sky');
       const trunk = findTrunk(trunkId);
       const sub = trunk && findNodeInList(trunk.children, subbranchId);
       if (!trunk || !sub) return;
@@ -5143,6 +5155,7 @@
     }
 
     function openEditActivityModal(trunkId, activityId) {
+      if (typeof isSpectatorMode === 'function' && isSpectatorMode()) return showToast('👀 Modo somente leitura — volte à sua árvore para editar.', 'sky');
       const trunk = findTrunk(trunkId);
       const info = trunk && findSubbranchOfActivity(trunk, activityId);
       const act = info && info.subbranch.children.find(a => a.id === activityId);
@@ -5260,6 +5273,7 @@
     }
 
     function openEditNodeModal(trunkId, nodeId) {
+      if (typeof isSpectatorMode === 'function' && isSpectatorMode()) return showToast('👀 Modo somente leitura — volte à sua árvore para editar.', 'sky');
       const trunk = findTrunk(trunkId);
       const node = trunk && findNodeInList(trunk.children, nodeId);
       if (!node) return;
@@ -5328,6 +5342,7 @@
     }
 
     function openReclassifyModal(trunkId, nodeId) {
+      if (typeof isSpectatorMode === 'function' && isSpectatorMode()) return showToast('👀 Modo somente leitura — volte à sua árvore para editar.', 'sky');
       const trunk = findTrunk(trunkId);
       const node = trunk && findNodeInList(trunk.children, nodeId);
       if (!trunk || !node) return;
@@ -5545,6 +5560,7 @@
     }
 
     function confirmDeleteNode(trunkId, nodeId) {
+      if (typeof isSpectatorMode === 'function' && isSpectatorMode()) return showToast('👀 Modo somente leitura — volte à sua árvore para editar.', 'sky');
       confirmAction('Excluir este nó?', 'Todos os filhos e tarefas de Check-in vinculadas a este nó também serão removidos.', () => {
         const trunk = findTrunk(trunkId);
         const found = trunk && findNodeAndParent(trunk, nodeId);
@@ -5728,6 +5744,14 @@
        14. NAVEGAÇÃO, HUD E INICIALIZAÇÃO
        ========================================================================= */
     function switchTab(tabName) {
+      if (typeof isSpectatorMode === 'function' && isSpectatorMode()) {
+        if (tabName !== 'tree') {
+          exitSpectatorMode(true);
+        } else if (!window._enteringSpectatorTree) {
+          // Clicou novamente no botão "Árvore" enquanto visitava outro jogador -> volta para a própria árvore!
+          exitSpectatorMode(false);
+        }
+      }
       closeInspectorMobile();
       closeMobileMoreSheet();
       document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
@@ -5982,7 +6006,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.2.4';
+    const APP_VERSION = '5.2.5';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -9648,14 +9672,19 @@
       if (b) b.classList.remove('hidden');
       if (bn) bn.textContent = spectatorPlayerName;
       selectedRef = { type: 'core', trunkId: null, nodeId: null };
-      switchTab('tree');
+      window._enteringSpectatorTree = true;
+      try {
+        switchTab('tree');
+      } finally {
+        window._enteringSpectatorTree = false;
+      }
       renderTree();
       renderInspector();
       resetCamera();
       showToast(`👁️ Visitando a árvore pública de ${spectatorPlayerName} (somente leitura).`, 'sky');
     }
 
-    function exitSpectatorMode() {
+    function exitSpectatorMode(silent = false) {
       if (!spectatorBackupState) return;
       state = spectatorBackupState;
       spectatorBackupState = null;
@@ -9665,7 +9694,7 @@
       selectedRef = { type: 'core', trunkId: null, nodeId: null };
       refreshAll();
       resetCamera();
-      showToast('🌳 De volta à sua árvore!', 'sky');
+      if (!silent) showToast('🌳 De volta à sua árvore!', 'sky');
     }
 
     async function checkSharedTreeUrlParam() {
