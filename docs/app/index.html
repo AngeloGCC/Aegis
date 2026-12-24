@@ -963,7 +963,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.0.2</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.0.3</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -5694,7 +5694,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.0.2';
+    const APP_VERSION = '5.0.3';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
     const GITHUB_REPO = 'AngeloGCC/Aegis';
@@ -9156,43 +9156,372 @@
     }
 
     /* --- 18.11 CALIBRADOR DE RANKING BASE (F → S) + VERIFICAÇÃO ADMIN (B/A/S) --- */
-    const CALIBRATION_GUIDES = {
-      alma: [
-        'F: Zero / não pratica regularmente.',
-        'E: Iniciado — 1 terço ou 10–15 min (3–4×/sem); começa exame de consciência.',
-        'D: Disciplinado — prática diária firme há 1+ mês (1 terço ou 15–20 min/dia).',
-        'C: Avançado — 6+ meses diários + meditação/virtudes sólidas.',
-        'B (Admin): Especialista — Rosário completo + Ofício Divino / 1h+ diária por anos.',
-        'A (Admin): Elite — 2–3h+ diárias + vida contemplativa firme e constante.',
-        'S (Admin): Padrão histórico dos maiores exemplos da história.'
-      ],
-      mente: [
-        'F: Base escolar / sem prática deliberada.',
-        'E: Iniciado (~50h) — lê 3–5 livros/ano, scripts simples, 2º idioma A1–A2 ou Xadrez 800–1200.',
-        'D: Disciplinado (~300h) — 12+ livros/ano, projetos próprios, idioma B1–B2 ou Xadrez 1200–1600.',
-        'C: Avançado (~1.500h) — obras densas/técnicas, engenharia/música/fluência C1 ou Xadrez 1600–2000.',
-        'B (Admin): Especialista (~4.000h) — pesquisa/obra publicada, 3+ idiomas, conservatório ou 2000–2300.',
-        'A (Admin): Elite (~10.000h) — referência nacional, medalhista internacional ou IM/GM.',
-        'S (Admin): Marco histórico excepcional.'
-      ],
-      corpo: [
-        'F: Sedentário / sem rotina corporal.',
-        'E: Iniciado — 5 km (<35m), 15 flexões + 3 barras, faixa branca ou 2L água + sono regular 3–4×/sem.',
-        'D: Disciplinado — 10 km (<55m), 30 flexões + 8 barras, faixa azul ou 7–8h sono + jejum semanal.',
-        'C: Avançado — 21 km (<1h45), 15 barras/muscle-up, faixa roxa ou disciplina física 6+ meses.',
-        'B (Admin): Especialista — Maratona <3h15, 1,4× supino/2,2× terra, faixa marrom ou Ironman 70.3.',
-        'A (Admin): Elite — atleta estadual/nacional, faixa preta 10+ anos ou maratona <2h40.',
-        'S (Admin): Recordista mundial / olímpico / grão-mestre.'
+    const NODE_CALIBRATION_GUIDES = [
+      {
+        keys: ['rosario', 'terco'],
+        title: '📿 Rosário',
+        levels: [
+          'F: Não reza / raro.',
+          'E: 1 terço ocasional (3–4×/sem).',
+          'D: 1 terço diário há 1+ mês.',
+          'C: 1 terço diário meditado há 6+ meses.',
+          'B (Admin): Rosário completo (3–4 terços/dia).',
+          'A (Admin): Múltiplos rosários diários constantes há anos.',
+          'S (Admin): Padrão heroico (ex.: Pe. Pio — 34 rosários/dia).'
+        ]
+      },
+      {
+        keys: ['oracoes varias', 'oracao'],
+        title: '🕯️ Orações várias',
+        levels: [
+          'F: Não tem rotina de oração.',
+          'E: 10–15 min/dia (3–4×/sem).',
+          'D: 15–20 min diários (Lectio Divina / oração mental).',
+          'C: 30–45 min diários + Liturgia das Horas parcial.',
+          'B (Admin): 1h+ diária + Ofício Divino constante.',
+          'A (Admin): 2–3h+ diárias + vida contemplativa firme.',
+          'S (Admin): Oração incessante (7ª Morada / grandes místicos).'
+        ]
+      },
+      {
+        keys: ['prudencia'],
+        title: '🧭 Prudência',
+        levels: [
+          'F: Impulsivo / sem exame de consciência.',
+          'E: Começa exame de consciência e reflexão básica.',
+          'D: Planeja e revê decisões semanalmente com método.',
+          'C: Exame diário + busca conselho antes de agir há meses.',
+          'B (Admin): Discernimento estável sob forte pressão.',
+          'A (Admin): Referência de conselho prudente para terceiros.',
+          'S (Admin): Sabedoria prática heroica (Salomão / Sto. Tomás).'
+        ]
+      },
+      {
+        keys: ['justica'],
+        title: '⚖️ Justiça',
+        levels: [
+          'F: Descumpre deveres básicos.',
+          'E: Cumpre obrigações mínimas do dia a dia.',
+          'D: Pontual e fiel a compromissos diários.',
+          'C: Restitui, serve e age com retidão constante.',
+          'B (Admin): Sacrifica interesse próprio pelo dever há anos.',
+          'A (Admin): Retidão irrepreensível mesmo sob custo alto.',
+          'S (Admin): Justiça heroica (São Luís IX / São Tomás More).'
+        ]
+      },
+      {
+        keys: ['fortaleza'],
+        title: '🛡️ Fortaleza',
+        levels: [
+          'F: Cede ao menor desconforto.',
+          'E: Suporta pequenos incômodos sem desistir.',
+          'D: Mantém deveres mesmo cansado ou desanimado.',
+          'C: Enfrenta medos e constância difícil há 6+ meses.',
+          'B (Admin): Persevera firme em provações severas.',
+          'A (Admin): Coragem constante em adversidades graves.',
+          'S (Admin): Fortaleza heroica / martírio moral ou físico.'
+        ]
+      },
+      {
+        keys: ['temperanca'],
+        title: '⏳ Temperança',
+        levels: [
+          'F: Sem domínio de impulsos.',
+          'E: Controla 1 vício ou excesso leve.',
+          'D: Sobriedade regular (telas, comida, fala).',
+          'C: Domínio consistente dos apetites há 6+ meses.',
+          'B (Admin): Mortificação voluntária e equilíbrio estável.',
+          'A (Admin): Liberdade interior plena frente a prazeres.',
+          'S (Admin): Temperança heroica dos grandes ascetas.'
+        ]
+      },
+      {
+        keys: ['raciocinio logico', 'logica', 'inteligencia'],
+        title: '🔮 Raciocínio Lógico (Trilhas Equivalentes)',
+        levels: [
+          'F: Base escolar / sem prática analítica.',
+          'E: Scripts simples / média nacional / Xadrez 800–1200.',
+          'D: Programa ou resolve problemas técnicos (~300h) / QI 110–120 / Xadrez 1200–1600.',
+          'C: Projeta sistemas e algoritmos (~1.500h) / ITA-IME-OBM / QI 120–130 / Xadrez 1600–2000.',
+          'B (Admin): Arquiteto sênior ou pesquisa (~4.000h) / Mensa QI 130–140 / FM 2000–2300.',
+          'A (Admin): Referência nacional (~10.000h) / medalhista int. / QI 140–155 / IM-GM 2300–2750.',
+          'S (Admin): Gênio analítico histórico (Gauss, Von Neumann, Carlsen 2800+, QI 160+).'
+        ]
+      },
+      {
+        keys: ['criatividade'],
+        title: '✨ Criatividade (Arte, Escrita, Design, Negócios)',
+        levels: [
+          'F: Apenas copia ou segue roteiro pronto.',
+          'E: Faz variações simples de ideias existentes.',
+          'D: Cria projetos autorais regulares (textos, desenhos, soluções, negócios).',
+          'C: Produção autoral original consistente há 1+ ano com identidade própria.',
+          'B (Admin): Obra publicada/lançada com impacto real e reconhecimento de pares.',
+          'A (Admin): Criador ou inventor de referência nacional na área.',
+          'S (Admin): Gênio criador histórico (Da Vinci, Tolkien, Michelangelo).'
+        ]
+      },
+      {
+        keys: ['gramatica', 'idiomas', 'leitura'],
+        title: '📜 Gramática (Idiomas, Leitura & Compreensão)',
+        levels: [
+          'F: Escolar básico.',
+          'E: Lê 3–5 livros/ano ou 2º idioma A1–A2.',
+          'D: Lê 12+ livros/ano com notas ou 2º idioma B1–B2.',
+          'C: Lê obras densas/clássicas com autonomia ou fluência C1 (2 idiomas).',
+          'B (Admin): Domínio C2 / 3+ idiomas (ou Latim/Grego) / leitura técnica avançada.',
+          'A (Admin): Filólogo, tradutor ou 4+ idiomas com domínio literário.',
+          'S (Admin): Poliglota/erudito histórico (São Jerônimo).'
+        ]
+      },
+      {
+        keys: ['retorica', 'oratoria', 'escrita'],
+        title: '🗣️ Retórica (Fala, Escrita, Ensino & Liderança)',
+        levels: [
+          'F: Travado ao explicar ideias.',
+          'E: Comunica-se com clareza no dia a dia.',
+          'D: Escreve ou apresenta com começo, meio e fim claros.',
+          'C: Dá aulas, palestras, vídeos ou escreve artigos persuasivos com constância.',
+          'B (Admin): Autor publicado / grande comunicador / mentor reconhecido.',
+          'A (Admin): Orador ou escritor de grande alcance e influência nacional.',
+          'S (Admin): Mestre histórico (Cícero, Pe. Vieira).'
+        ]
+      },
+      {
+        keys: ['dialetica', 'filosofia', 'teologia'],
+        title: '⚔️ Dialética (Pensamento Crítico, Filosofia & Teologia)',
+        levels: [
+          'F: Aceita argumentos sem exame.',
+          'E: Identifica falácias e contradições básicas.',
+          'D: Analisa livros de filosofia, teologia, história ou casos complexos.',
+          'C: Debate estruturado com rigor + domínio de várias escolas.',
+          'B (Admin): Domínio profundo (~4.000h) + síntese própria / ensino avançado.',
+          'A (Admin): Pensador/filósofo/jurista com obra original respeitada.',
+          'S (Admin): Mestre histórico (Aristóteles, Sto. Tomás).'
+        ]
+      },
+      {
+        keys: ['aritmetica', 'matematica', 'financas'],
+        title: '💎 Aritmética (Matemática, Finanças & Dados)',
+        levels: [
+          'F: Contas básicas.',
+          'E: Ensino médio + finanças pessoais organizadas.',
+          'D: Estatística, planilhas avançadas, programação ou finanças sólidas.',
+          'C: Cálculo, álgebra, ciência de dados, engenharia ou finanças quantitativas.',
+          'B (Admin): Pós/mestrado, olimpíada nacional ou sistemas quantitativos complexos.',
+          'A (Admin): Pesquisador / medalhista internacional / referência matemática.',
+          'S (Admin): Matemático histórico (Euler, Ramanujan).'
+        ]
+      },
+      {
+        keys: ['geometria', 'arquitetura', 'design'],
+        title: '📐 Geometria (Espaço, Design, Arquitetura & Ofícios)',
+        levels: [
+          'F: Noções básicas.',
+          'E: Desenho técnico/espacial básico ou marcenaria/ofício iniciante.',
+          'D: Projeta plantas, 3D, CAD, mecânica ou peças artesanais com precisão.',
+          'C: Domínio superior em engenharia, arquitetura, design ou ofício complexo.',
+          'B (Admin): Projetos complexos autorais executados com maestria.',
+          'A (Admin): Referência técnica / inovações estruturais ou artísticas.',
+          'S (Admin): Mestre histórico (Euclides, Arquimedes).'
+        ]
+      },
+      {
+        keys: ['musica', 'canto', 'violao', 'piano'],
+        title: '🎵 Música (Instrumento, Canto ou Produção)',
+        levels: [
+          'F: Sem prática musical.',
+          'E: Toca ou canta peças simples (cifras/melodias básicas).',
+          'D: Repertório intermediário + ritmo/afinação firme + leitura básica.',
+          'C: Execução limpa + teoria, harmonia, improviso ou produção sólida.',
+          'B (Admin): Nível conservatório / compõe, arranja e se apresenta profissionalmente.',
+          'A (Admin): Concertista, maestro ou compositor de destaque nacional.',
+          'S (Admin): Gênio histórico (Bach, Mozart).'
+        ]
+      },
+      {
+        keys: ['astrologia', 'astronomia', 'fisica', 'ciencias'],
+        title: '🌟 Astrologia / Astronomia & Ciências da Natureza',
+        levels: [
+          'F: Curiosidade geral.',
+          'E: Conhece céus, estações e física/ciências básicas.',
+          'D: Estuda astronomia, física, biologia ou ciências naturais com método.',
+          'C: Domínio universitário / observação técnica / experimentos rigorosos.',
+          'B (Admin): Pesquisa científica / pós-graduação / produção técnica avançada.',
+          'A (Admin): Cientista com publicações e impacto reconhecido.',
+          'S (Admin): Histórico (Kepler, Galileu, Newton).'
+        ]
+      },
+      {
+        keys: ['forca', 'musculacao', 'calistenia'],
+        title: '🏋️ Força (Academia, Calistenia ou Escalada)',
+        levels: [
+          'F: Sedentário / menos de 5 flexões.',
+          'E: Supino 0,6× PC / agach. 0,8× PC — OU 15 flexões + 3 barras fixas.',
+          'D: Supino 0,9× / agach. 1,2× — OU 30 flexões + 8 barras + 10 paralelas.',
+          'C: Supino 1,15× / agach. 1,5× / terra 1,75× — OU 15 barras + muscle-up / V4–V5.',
+          'B (Admin): Supino 1,4× / agach. 1,85× / terra 2,2× — OU barra 1 braço / front lever / V7–V9.',
+          'A (Admin): Atleta de força/powerlifting/calistenia/escalada (V10+) regional-nacional.',
+          'S (Admin): Recordista mundial / olímpico.'
+        ]
+      },
+      {
+        keys: ['resistencia', 'corrida', 'natacao', 'ciclismo'],
+        title: '🏃 Resistência (Corrida, Natação, Bike ou Esporte)',
+        levels: [
+          'F: Cansa em esforço leve (<10 min).',
+          'E: Corrida 5 km (<35m) / Natação 500m / Bike 20 km / 30 min ativos.',
+          'D: Corrida 5 km <25m ou 10 km <55m / Natação 1,5 km / Bike 50 km / 1h 3×/sem.',
+          'C: Corrida 10 km <45m ou 21 km <1h45 / Natação 3 km / Bike 100 km.',
+          'B (Admin): Maratona <3h15 / 10 km <38m / Natação 5–10 km / Ironman 70.3.',
+          'A (Admin): Atleta endurance elite (Maratona <2h40 / Ironman / campeonato nacional).',
+          'S (Admin): Recordista mundial / olímpico.'
+        ]
+      },
+      {
+        keys: ['velocidade', 'agilidade'],
+        title: '⚡ Velocidade & Agilidade',
+        levels: [
+          'F: Pesado / baixa coordenação.',
+          'E: Começa treinos de coordenação e tiros curtos.',
+          'D: Bom arranque e troca de direção em esportes amadores.',
+          'C: Explosão acima da média (100m <13s, salto vertical >55cm, destaque local).',
+          'B (Admin): Competidor regional de velocidade ou esporte de alta agilidade.',
+          'A (Admin): Atleta estadual/nacional (100m <11s / nível profissional).',
+          'S (Admin): Velocista / atleta olímpico.'
+        ]
+      },
+      {
+        keys: ['mobilidade', 'equilibrio', 'flexibilidade'],
+        title: '🌿 Mobilidade & Equilíbrio',
+        levels: [
+          'F: Rígido / dores frequentes.',
+          'E: Toca os pés + agachamento básico sem cair.',
+          'D: Agachamento profundo confortável + 2 min prancha + boa amplitude articular.',
+          'C: Mobilidade completa (espacate parcial, ponte, equilíbrio 1 perna olhos fechados).',
+          'B (Admin): Pistol squat, ponte limpa, handstand livre (10s+), zero rigidez.',
+          'A (Admin): Nível ginasta / acrobata / praticante avançado de anos.',
+          'S (Admin): Maestria olímpica de ginástica.'
+        ]
+      },
+      {
+        keys: ['combate', 'karate', 'jiu', 'boxe', 'muay', 'mma', 'luta', 'esgrima'],
+        title: '⚔️ Combate (Com ou Sem Faixa)',
+        levels: [
+          'F: Nunca treinou.',
+          'E: 3–12 meses de treino regular (Faixa Branca / fundamentos + guarda básica).',
+          'D: 1–3 anos + sparring regular (Azul / Amarela-Verde / combinações fluidas).',
+          'C: 3–6 anos + sparring duro ou lutas amadoras (Faixa Roxa / competitivo local).',
+          'B (Admin): 6–9 anos + competições ou instrutor (Faixa Marrom / destaque estadual).',
+          'A (Admin): 10+ anos (Faixa Preta / lutador profissional ou campeão nacional).',
+          'S (Admin): Campeão mundial / olímpico / grão-mestre.'
+        ]
+      },
+      {
+        keys: ['sono', 'repouso', 'dormir'],
+        title: '💤 Sono & Repouso',
+        levels: [
+          'F: Caótico (<5h ou vira noites frequentemente).',
+          'E: Tenta dormir no horário 3–4×/sem.',
+          'D: 7–8h regulares 5+ dias/sem.',
+          'C: Horário fixo de dormir e acordar há 3+ meses (sem telas antes).',
+          'B (Admin): Higiene do sono impecável + energia estável há 1+ ano.',
+          'A (Admin): Consistência anual ~95%+ com recuperação excelente.',
+          'S (Admin): Domínio vitalício de ritmo circadiano e repouso.'
+        ]
+      },
+      {
+        keys: ['nutricao', 'hidratacao', 'alimentacao', 'dieta'],
+        title: '💧 Nutrição & Hidratação',
+        levels: [
+          'F: Ultraprocessados / pouca água.',
+          'E: 2L+ água/dia + corta exageros.',
+          'D: Comida de verdade 75–80% da semana.',
+          'C: Alimentação limpa estruturada + hidratação ótima há 6+ meses.',
+          'B (Admin): Nutrição precisa sustentada há 1+ ano (zero vícios alimentares).',
+          'A (Admin): Disciplina nutricional exemplar de atleta/monge há anos.',
+          'S (Admin): Sobriedade alimentar exemplar de vida inteira.'
+        ]
+      },
+      {
+        keys: ['respiracao', 'postura'],
+        title: '☀️ Respiração & Postura',
+        levels: [
+          'F: Curvado / respiração curta.',
+          'E: Lembra de corrigir postura ao longo do dia.',
+          'D: 10 min/dia de respiração nasal/postura + boa ergonomia.',
+          'C: Coluna alinhada naturalmente + respiração calma sob estresse.',
+          'B (Admin): Técnicas avançadas (apneia/CO₂, diafragma/voz, postura inabalável).',
+          'A (Admin): Maestria respiratória e controle autonômico comprovado.',
+          'S (Admin): Nível extraordinário (recordistas de apneia / grandes ascetas).'
+        ]
+      },
+      {
+        keys: ['ascese', 'jejum', 'frio'],
+        title: '🔥 Ascese Corporal (Jejum, Frio, Domínio Físico)',
+        levels: [
+          'F: Cede a qualquer conforto.',
+          'E: Pequenas renúncias ocasionais (doce, celular, conforto).',
+          'D: 1 jejum/abstinência semanal ou banho frio regular.',
+          'C: Jejum semanal firme + controle físico constante há 6+ meses.',
+          'B (Admin): Ascese rigorosa sustentada há anos (jejuns longos, sobriedade total).',
+          'A (Admin): Vida ascética intensa com saúde, vigor e alegria.',
+          'S (Admin): Padrão heroico (Padres do Deserto / grandes ascetas).'
+        ]
+      }
+    ];
+
+    const UNIVERSAL_CALIBRATION_GUIDE = {
+      title: '🧩 Régua Universal (Nó Customizado)',
+      levels: [
+        'F: Zero / menos de 20h de prática — iniciante absoluto.',
+        'E: Iniciado (~50h) — segue guias e pratica há semanas.',
+        'D: Disciplinado (~300h) — pratica com autonomia e constância há 3+ meses.',
+        'C: Avançado (~1.500h) — domina o assunto há 1+ ano, já orienta outros.',
+        'B (Admin): Especialista (~4.000h) — 3+ anos, cria método/obra ou compete bem.',
+        'A (Admin): Elite (~10.000h) — década+ de maestria, referência nacional.',
+        'S (Admin): Marco histórico / referência mundial de uma vida inteira.'
       ]
     };
 
+    function resolveCalibrationGuideForNode(trunk, node) {
+      if (!node) return UNIVERSAL_CALIBRATION_GUIDE;
+      const namesToCheck = [node.name || ''];
+      // Se for uma Atividade dentro de um Sub-ramo (ex.: "1 terço" dentro de "Rosário"), herda também o nome do pai!
+      if (trunk) {
+        const info = findSubbranchOfActivity(trunk, node.id);
+        if (info && info.subbranch) namesToCheck.push(info.subbranch.name || '');
+        if (info && info.branch) namesToCheck.push(info.branch.name || '');
+        const pRef = findCurrentParentRef(trunk.id, node.id);
+        if (pRef && pRef.includes('::')) {
+          const pid = pRef.split('::')[1];
+          const pNode = pid ? findNodeInList(trunk.children, pid) : null;
+          if (pNode) namesToCheck.push(pNode.name || '');
+        }
+      }
+      for (const rawName of namesToCheck) {
+        const norm = normalizeSearchText(rawName);
+        if (!norm) continue;
+        const match = NODE_CALIBRATION_GUIDES.find(g => g.keys.some(k => norm.includes(k)));
+        if (match) return match;
+      }
+      return UNIVERSAL_CALIBRATION_GUIDE;
+    }
+
+    let calibrationSessionList = [];
+
     function openCalibrationModal(preTrunkId = null, preNodeId = null) {
+      calibrationSessionList = [];
       const defTrunk = preTrunkId || (state.trunks[0] && state.trunks[0].id);
       openModal('🎯 Calibrador de Ranking Base (F → S)', `
         <div class="space-y-3 text-xs">
           <div class="flex items-start justify-between gap-2 bg-sky-500/10 border border-sky-400/35 rounded-xl p-2.5 text-[11px] text-sky-100">
-            <span><strong>Auto-calibração até Rank C (📋 Calibrado):</strong> aplica na hora. <strong>Rank B, A ou S:</strong> envia comprovação para um <strong>🛡️ Admin</strong> aprovar (<strong>✓ Verificado</strong>).</span>
+            <span>Calibre quantos nós quiser antes de sair! <strong>F até C (📋 Calibrado):</strong> aplica na hora. <strong>B, A ou S:</strong> envia comprovação para um <strong>🛡️ Admin</strong> aprovar (<strong>✓ Verificado</strong>).</span>
             <button type="button" class="info-i-btn" onclick="openInfoModal('calibration')">i</button>
+          </div>
+          <div id="cal-session-summary" class="hidden rounded-xl bg-emerald-500/10 border border-emerald-400/40 p-2.5 space-y-1.5">
+            <div class="text-[11px] font-bold text-emerald-300">✅ Calibrados nesta sessão (pode continuar calibrando outros nós):</div>
+            <div id="cal-session-chips" class="flex flex-wrap gap-1.5"></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -9203,39 +9532,77 @@
             </div>
             <div>
               <label class="block text-slate-400 mb-1">Nó a Calibrar</label>
-              <select id="cal-node" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100"></select>
+              <select id="cal-node" onchange="updateCalibrationNodeGuide()" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100"></select>
             </div>
           </div>
           <div>
-            <label class="block text-slate-400 mb-1">Rank Inicial Desejado</label>
+            <label class="block text-slate-400 mb-1">Rank Inicial Desejado (ou clique em um nível abaixo)</label>
             <select id="cal-rank" onchange="updateCalibrationRankMode()" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100 font-bold">
               ${RANKS.map((r, i) => `<option value="${i}">Rank ${r}${i >= 4 ? ' (Exige verificação Admin ✓)' : ' (Auto-calibração imediata 📋)'}</option>`).join('')}
             </select>
           </div>
-          <div id="cal-guide-box" class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5 space-y-1 text-[11px] text-slate-300 max-h-36 overflow-y-auto"></div>
+          <div class="space-y-1">
+            <div id="cal-guide-title" class="text-[11px] font-bold text-amber-300">Critérios do nó selecionado:</div>
+            <div id="cal-guide-box" class="rounded-xl bg-slate-900/80 border border-slate-800 p-2 space-y-1 text-[11px] text-slate-300 max-h-44 overflow-y-auto"></div>
+          </div>
           <div id="cal-evidence-wrap" class="hidden space-y-2 rounded-xl bg-amber-500/10 border border-amber-400/35 p-2.5">
             <div class="text-[11px] font-bold text-amber-200">🛡️ Comprovação para Rank B / A / S</div>
             <textarea id="cal-evidence-text" rows="2" placeholder="Descreva sua trajetória, rating FIDE/Chess.com, faixa, tempos ou certificação..." class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100"></textarea>
             <input id="cal-evidence-url" type="url" placeholder="Link de comprovação (opcional — perfil, certificado, vídeo)" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100" />
           </div>
-          <button id="cal-submit-btn" onclick="submitCalibration()" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">📋 Aplicar Calibração</button>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <button id="cal-submit-btn" onclick="submitCalibration()" class="btn-gold py-2.5 rounded-xl text-xs font-bold">📋 Aplicar neste Nó</button>
+            <button type="button" onclick="finishCalibrationSession()" class="btn-holo py-2.5 rounded-xl text-xs font-semibold">✅ Concluir Calibração</button>
+          </div>
         </div>
       `);
       updateCalibrationGuideUI(preNodeId);
+    }
+
+    function selectCalibrationRankFromGuide(idx) {
+      const sel = document.getElementById('cal-rank');
+      if (sel) sel.value = String(idx);
+      updateCalibrationRankMode();
     }
 
     function updateCalibrationGuideUI(preNodeId = null) {
       const trunkId = document.getElementById('cal-trunk')?.value;
       const trunk = findTrunk(trunkId);
       const nodeSel = document.getElementById('cal-node');
-      const guideBox = document.getElementById('cal-guide-box');
       if (!trunk || !nodeSel) return;
       const leaves = getAllNodesOfTrunk(trunk).filter(n => getNodeDirectChildren(n, trunk).length === 0);
       const list = leaves.length ? leaves : getAllNodesOfTrunk(trunk);
       nodeSel.innerHTML = list.map(n => `<option value="${n.id}" ${n.id === preNodeId ? 'selected' : ''}>${escapeHtml(getNodeIcon(n, trunk))} ${escapeHtml(n.name)} (Atual: ${RANKS[n.rankIndex || 0]})</option>`).join('');
-      const guide = CALIBRATION_GUIDES[trunk.fixedKey] || CALIBRATION_GUIDES.mente;
-      if (guideBox) guideBox.innerHTML = guide.map(line => `<div>• ${escapeHtml(line)}</div>`).join('');
+      updateCalibrationNodeGuide();
+    }
+
+    function updateCalibrationNodeGuide() {
+      const trunkId = document.getElementById('cal-trunk')?.value;
+      const nodeId = document.getElementById('cal-node')?.value;
+      const trunk = findTrunk(trunkId);
+      const node = trunk && findNodeInList(trunk.children, nodeId);
+      const rankSel = document.getElementById('cal-rank');
+      if (node && rankSel) {
+        rankSel.value = String(Math.max(0, Math.min(6, Number(node.rankIndex) || 0)));
+      }
+      renderCalibrationGuideRows(trunk, node);
       updateCalibrationRankMode();
+    }
+
+    function renderCalibrationGuideRows(trunk, node) {
+      const guideTitle = document.getElementById('cal-guide-title');
+      const guideBox = document.getElementById('cal-guide-box');
+      const curRank = parseInt(document.getElementById('cal-rank')?.value, 10) || 0;
+      const guide = resolveCalibrationGuideForNode(trunk, node);
+      if (guideTitle) guideTitle.textContent = `Critérios — ${guide.title}:`;
+      if (guideBox) {
+        guideBox.innerHTML = guide.levels.map((line, i) => `
+          <div onclick="selectCalibrationRankFromGuide(${i})"
+            class="px-2 py-1.5 rounded-lg cursor-pointer transition-colors ${i === curRank ? 'bg-amber-500/20 border border-amber-400/60 text-amber-100 font-semibold' : 'hover:bg-slate-800/80 text-slate-300 border border-transparent'}">
+            ${escapeHtml(line)}
+          </div>
+        `).join('');
+      }
     }
 
     function updateCalibrationRankMode() {
@@ -9243,7 +9610,43 @@
       const evWrap = document.getElementById('cal-evidence-wrap');
       const btn = document.getElementById('cal-submit-btn');
       if (evWrap) evWrap.classList.toggle('hidden', idx < 4);
-      if (btn) btn.textContent = idx >= 4 ? '🛡️ Enviar Pedido de Verificação (Admin)' : `📋 Aplicar Rank ${RANKS[idx]} (Calibrado)`;
+      if (btn) btn.textContent = idx >= 4 ? `🛡️ Enviar Rank ${RANKS[idx]} (Admin)` : `📋 Aplicar Rank ${RANKS[idx]} neste Nó`;
+      const trunk = findTrunk(document.getElementById('cal-trunk')?.value);
+      const node = trunk && findNodeInList(trunk.children, document.getElementById('cal-node')?.value);
+      renderCalibrationGuideRows(trunk, node);
+    }
+
+    function renderCalibrationSessionChips() {
+      const box = document.getElementById('cal-session-summary');
+      const chips = document.getElementById('cal-session-chips');
+      if (!box || !chips) return;
+      if (!calibrationSessionList.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      chips.innerHTML = calibrationSessionList.map(item => `
+        <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-emerald-100 text-[10.5px] font-semibold">
+          ${escapeHtml(item.icon)} ${escapeHtml(item.name)} → <strong>${escapeHtml(item.rank)}</strong>${item.pending ? ' ⏳' : ''}
+        </span>
+      `).join('');
+    }
+
+    function advanceToNextCalibrationNode(trunkId, justCalibratedNodeId) {
+      const nodeSel = document.getElementById('cal-node');
+      if (!nodeSel) return;
+      const opts = Array.from(nodeSel.options);
+      const curIdx = opts.findIndex(o => o.value === justCalibratedNodeId);
+      const nextOpt = opts[curIdx + 1] || opts[0];
+      updateCalibrationGuideUI(nextOpt ? nextOpt.value : null);
+    }
+
+    function finishCalibrationSession() {
+      closeModal();
+      refreshAll();
+      if (calibrationSessionList.length > 0) {
+        showToast(`✅ Calibração concluída (${calibrationSessionList.length} nó(s) atualizado(s))!`, 'gold');
+      }
     }
 
     async function submitCalibration() {
@@ -9260,12 +9663,15 @@
         node.lastLogDate = todayISO();
         node.calibrationStatus = cloudProfile.isAdmin && rankIdx >= 4 ? 'verified' : 'calibrated';
         recordAchievement('🎯', `Calibrado para Rank ${RANKS[rankIdx]} em ${node.name}`, node.calibrationStatus === 'verified' ? '✓ Verificado' : '📋 Calibrado');
+        calibrationSessionList = calibrationSessionList.filter(x => x.nodeId !== node.id);
+        calibrationSessionList.push({ nodeId: node.id, icon: getNodeIcon(node, trunk), name: node.name, rank: RANKS[rankIdx], pending: false });
         playAegisSfx('rankup');
         setOwlReaction('celebrate', `${node.name} calibrado para Rank ${RANKS[rankIdx]}!`);
         saveState();
-        closeModal();
         refreshAll();
-        showToast(`🎯 ${node.name} calibrado para Rank ${RANKS[rankIdx]}!`, 'gold');
+        renderCalibrationSessionChips();
+        advanceToNextCalibrationNode(trunkId, node.id);
+        showToast(`🎯 ${node.name} → Rank ${RANKS[rankIdx]}! Continue calibrando outros nós ou clique em "Concluir".`, 'gold');
         return;
       }
 
@@ -9290,8 +9696,15 @@
             status: 'pending'
           })
         }, true);
-        closeModal();
-        showToast(`🛡️ Pedido de Rank ${RANKS[rankIdx]} em "${node.name}" enviado para aprovação de um Admin!`, 'gold');
+        calibrationSessionList = calibrationSessionList.filter(x => x.nodeId !== node.id);
+        calibrationSessionList.push({ nodeId: node.id, icon: getNodeIcon(node, trunk), name: node.name, rank: RANKS[rankIdx], pending: true });
+        const tEl = document.getElementById('cal-evidence-text');
+        const uEl = document.getElementById('cal-evidence-url');
+        if (tEl) tEl.value = '';
+        if (uEl) uEl.value = '';
+        renderCalibrationSessionChips();
+        advanceToNextCalibrationNode(trunkId, node.id);
+        showToast(`🛡️ Pedido de Rank ${RANKS[rankIdx]} em "${node.name}" enviado! Pode continuar calibrando outros nós.`, 'gold');
       } catch (err) {
         showToast(`Não foi possível enviar agora (verifique se a migração v5 SQL foi aplicada): ${err.message}`, 'warn');
       }
