@@ -150,12 +150,12 @@
     /* Cards Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 18px;
       margin-top: 26px;
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 780px) {
       .grid { grid-template-columns: 1fr; }
     }
 
@@ -378,7 +378,7 @@
 
       <div class="badge-row">
         <span class="badge-dot"></span>
-        <span>Versão mais recente: <span id="hero-version">v4.0.0</span></span>
+        <span>Versão mais recente: <span id="hero-version">v5.0.0</span></span>
       </div>
 
       <h1>AEGIS SYSTEM</h1>
@@ -480,6 +480,31 @@
           <strong>Instalador Universal:</strong> extraia o <code>.tar.gz</code> e rode <code>bash instalar.sh</code> dentro da pasta (não precisa de <code>sudo</code>).
         </div>
       </article>
+
+      <!-- APPLE (iPhone / iPad / Mac — PWA Instalável) -->
+      <article id="card-apple" class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <div class="plat-icon">🍎</div>
+            <div>
+              <h2>Apple (iPhone / iPad / Mac)</h2>
+              <div class="card-sub">Web App Instalável (PWA) — 100% Gratuito</div>
+            </div>
+          </div>
+          <span class="rec-pill">Seu Sistema</span>
+        </div>
+
+        <div class="btn-stack">
+          <a id="dl-apple-pwa" href="./app/" class="dl-btn">
+            <span>🚀 Abrir Aegis no Safari / Navegador</span>
+            <span class="size-tag">PWA</span>
+          </a>
+        </div>
+
+        <div class="steps">
+          <strong>Como instalar no iPhone/iPad:</strong> abra pelo <strong>Safari</strong>, toque em <strong>Compartilhar (⬆️)</strong> → <strong>Adicionar à Tela de Início</strong>. Funciona offline e sincroniza com sua conta!
+        </div>
+      </article>
     </section>
 
     <!-- Novidades da Versão -->
@@ -531,7 +556,7 @@
     const GITHUB_REPO = 'AngeloGCC/Aegis';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
-    const FALLBACK_VERSION = '4.0.0';
+    const FALLBACK_VERSION = '5.0.0';
 
     // Fundo estrelado sutil em canvas (renderizado uma única vez)
     function drawBackgroundStars() {
@@ -564,6 +589,7 @@
 
     function detectOS() {
       const ua = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod|Macintosh/i.test(ua)) return 'apple';
       if (/Android/i.test(ua)) return 'android';
       if (/Windows/i.test(ua)) return 'windows';
       if (/Linux|X11/i.test(ua)) return 'linux';
@@ -684,7 +710,8 @@
       const osConfig = {
         windows: { label: `🪟 Baixar Aegis System v${ver} para Windows`, asset: info?.winExe, hint: 'Instalador oficial .exe • Windows 10/11' },
         android: { label: `📱 Baixar Aegis System v${ver} para Android`, asset: info?.apk, hint: 'Aplicativo oficial .apk • Android 7.0+' },
-        linux:   { label: `🐧 Baixar Aegis System v${ver} para Linux`, asset: info?.tar || info?.pac || info?.deb, hint: 'Instalador universal .tar.gz • Qualquer distribuição Linux' }
+        linux:   { label: `🐧 Baixar Aegis System v${ver} para Linux`, asset: info?.tar || info?.pac || info?.deb, hint: 'Instalador universal .tar.gz • Qualquer distribuição Linux' },
+        apple:   { label: `🍎 Abrir Aegis System v${ver} (iPhone / iPad / Mac)`, asset: { url: './app/' }, hint: 'Instale via Safari → Compartilhar → Adicionar à Tela de Início' }
       }[os];
 
       primaryLabel.textContent = osConfig.label;

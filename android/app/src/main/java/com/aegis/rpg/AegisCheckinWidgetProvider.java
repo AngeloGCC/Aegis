@@ -40,22 +40,38 @@ public class AegisCheckinWidgetProvider extends AppWidgetProvider {
                 JSONObject data = new JSONObject(raw);
                 int done = data.optInt("checkinDone", 0);
                 int total = data.optInt("checkinTotal", 0);
-                views.setTextViewText(R.id.wc_header, "✅ Check-in Hoje (" + done + "/" + total + ")");
+                String owlMood = data.optString("owlMood", "happy");
+                views.setImageViewResource(R.id.wc_owl_icon, AegisReminderReceiver.resolveOwlDrawable(owlMood));
+                views.setTextViewText(R.id.wc_header, "✅ To-Do Hoje (" + done + "/" + total + ")");
                 views.setTextViewText(R.id.wc_rank, "RANK " + data.optString("globalRank", "F"));
 
+                JSONArray todoArr = data.optJSONArray("todoTasks");
                 JSONArray pending = data.optJSONArray("pendingTasks");
                 if (total == 0) {
-                    views.setTextViewText(R.id.wc_tasks_body, "Nenhuma tarefa diária cadastrada.\nToque para abrir o AEGIS.");
+                    views.setTextViewText(R.id.wc_tasks_body, "☐ Nenhuma tarefa agendada para hoje.\nToque para abrir o AEGIS.");
+                } else if (todoArr != null && todoArr.length() > 0) {
+                    StringBuilder sb = new StringBuilder();
+                    int limit = Math.min(6, todoArr.length());
+                    for (int i = 0; i < limit; i++) {
+                        JSONObject t = todoArr.optJSONObject(i);
+                        if (t == null) continue;
+                        if (i > 0) sb.append("\n");
+                        boolean isDone = t.optBoolean("done", false);
+                        sb.append(isDone ? "☑ " : "☐ ")
+                          .append(t.optString("title", "Tarefa"))
+                          .append(" (").append(t.optString("target", "")).append(")");
+                    }
+                    views.setTextViewText(R.id.wc_tasks_body, sb.toString());
                 } else if (pending == null || pending.length() == 0) {
-                    views.setTextViewText(R.id.wc_tasks_body, "🎉 Todas as tarefas diárias de hoje cumpridas!");
+                    views.setTextViewText(R.id.wc_tasks_body, "🎉 Todas as tarefas de hoje concluídas!");
                 } else {
                     StringBuilder sb = new StringBuilder();
-                    int limit = Math.min(4, pending.length());
+                    int limit = Math.min(5, pending.length());
                     for (int i = 0; i < limit; i++) {
                         JSONObject t = pending.optJSONObject(i);
                         if (t == null) continue;
                         if (i > 0) sb.append("\n");
-                        sb.append("• ").append(t.optString("title", "Tarefa"))
+                        sb.append("☐ ").append(t.optString("title", "Tarefa"))
                           .append(" (").append(t.optString("target", "")).append(")");
                     }
                     views.setTextViewText(R.id.wc_tasks_body, sb.toString());

@@ -1,0 +1,19 @@
+{
+  "name": "Aegis System — Árvore de Habilidades",
+  "short_name": "Aegis System",
+  "description": "Sistema de evolução pessoal em árvore circular de habilidades com Alma, Mente e Corpo.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "../icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

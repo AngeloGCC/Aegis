@@ -201,8 +201,21 @@ public class MainActivity extends AppCompatActivity {
                 filePathCallback = callback;
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
-                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain"});
+                boolean wantsImage = false;
+                if (fileChooserParams != null && fileChooserParams.getAcceptTypes() != null) {
+                    for (String t : fileChooserParams.getAcceptTypes()) {
+                        if (t != null && t.toLowerCase().startsWith("image/")) {
+                            wantsImage = true;
+                            break;
+                        }
+                    }
+                }
+                if (wantsImage) {
+                    intent.setType("image/*");
+                } else {
+                    intent.setType("*/*");
+                    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "image/*"});
+                }
                 try {
                     fileChooserLauncher.launch(intent);
                 } catch (Exception e) {
@@ -425,7 +438,13 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void scheduleNotifications(boolean enabled, int hour, int minute) {
             if (enabled) requestNotifPermissionIfNeeded();
-            AegisReminderReceiver.scheduleDailyAlarm(MainActivity.this, enabled, hour, minute);
+            AegisReminderReceiver.scheduleMorningAndNight(MainActivity.this, enabled, 8, 0, hour, minute);
+        }
+
+        @JavascriptInterface
+        public void scheduleMorningAndNight(boolean enabled, int morningHour, int morningMinute, int nightHour, int nightMinute) {
+            if (enabled) requestNotifPermissionIfNeeded();
+            AegisReminderReceiver.scheduleMorningAndNight(MainActivity.this, enabled, morningHour, morningMinute, nightHour, nightMinute);
         }
 
         @JavascriptInterface

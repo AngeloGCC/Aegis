@@ -13,15 +13,38 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
-        <TextView
-            android:id="@+id/wc_header"
+        <ImageView
+            android:id="@+id/wc_owl_icon"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
+            android:src="@drawable/owl_happy"
+            android:contentDescription="Coruja Aegis"
+            android:scaleType="fitCenter" />
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="✅ Check-in Hoje (0/0)"
-            android:textColor="#7DD3FC"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wc_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="✅ To-Do Hoje (0/0)"
+                android:textColor="#7DD3FC"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/wc_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Aegis System — Lista do Dia"
+                android:textColor="#94A3B8"
+                android:textSize="10sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/wc_rank"
@@ -38,12 +61,12 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="6dp"
-        android:text="Abra o AEGIS para adicionar tarefas diárias."
+        android:layout_marginTop="7dp"
+        android:text="☐ Abra o AEGIS para adicionar tarefas diárias."
         android:textColor="#E2E8F0"
         android:textSize="12sp"
-        android:lineSpacingExtra="2dp"
-        android:maxLines="4"
+        android:lineSpacingExtra="3dp"
+        android:maxLines="6"
         android:ellipsize="end" />
 
     <TextView
@@ -51,7 +74,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:padding="7dp"
+        android:padding="6dp"
         android:background="@drawable/widget_rust_bg"
         android:text="✨ Nenhum nó enferrujando"
         android:textColor="#FDBA74"

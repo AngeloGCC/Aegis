@@ -62,6 +62,8 @@ public class AegisStatusWidgetProvider extends AppWidgetProvider {
         if (raw != null) {
             try {
                 JSONObject data = new JSONObject(raw);
+                String owlMood = data.optString("owlMood", "happy");
+                views.setImageViewResource(R.id.ws_owl_icon, AegisReminderReceiver.resolveOwlDrawable(owlMood));
                 views.setTextViewText(R.id.ws_global_rank, "RANK " + data.optString("globalRank", "F"));
                 views.setTextViewText(R.id.ws_wallet, "🪙 " + data.optInt("wallet", 0));
                 views.setTextViewText(R.id.ws_alma, "✨ Alma " + data.optString("almaRank", "F"));
