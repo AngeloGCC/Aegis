@@ -64,5 +64,18 @@ for f in "aegis-index.html:text/html" "aegis-ota.json:application/json"; do
     | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('state')=='uploaded', d; print('OK:', d['name'])"
 done
 
+# Anexa também o APK mais recente (~3.5 MB) para que players em versões Major antigas (ex.: v4.x)
+# consigam atualizar no Android em 1 clique dentro do próprio app sem abrir o GitHub!
+APK_LOCAL="/home/angelo/AEGIS-RPG/Android/AEGIS-App-Android.apk"
+if [ -f "$APK_LOCAL" ]; then
+  curl -sS -X POST \
+    -H "Authorization: Bearer $TOKEN" \
+    -H "Accept: application/vnd.github+json" \
+    -H "Content-Type: application/vnd.android.package-archive" \
+    --data-binary "@$APK_LOCAL" \
+    "https://uploads.github.com/repos/$REPO/releases/$REL_ID/assets?name=AEGIS-App-Android.apk" \
+    | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('state')=='uploaded', d; print('OK:', d['name'])"
+fi
+
 rm -rf "$TMP_DIR"
 echo "🚀 OTA v$VER publicado com sucesso!"
