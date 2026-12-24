@@ -1027,7 +1027,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.2.2</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.2.3</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -5982,7 +5982,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.2.2';
+    const APP_VERSION = '5.2.3';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -6345,6 +6345,7 @@
             body: JSON.stringify(v51Lb)
           }, true);
         } catch (_v51Err) {
+          console.warn('Leaderboard v5.1 upsert fallback:', _v51Err);
           try {
             await supaFetch('/rest/v1/leaderboard_entries?on_conflict=user_id', {
               method: 'POST',
@@ -6352,6 +6353,7 @@
               body: JSON.stringify(v5Lb)
             }, true);
           } catch (_v5Err) {
+            console.warn('Leaderboard v5.0 upsert fallback:', _v5Err);
             await supaFetch('/rest/v1/leaderboard_entries?on_conflict=user_id', {
               method: 'POST',
               headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
@@ -6360,6 +6362,7 @@
           }
         }
 
+        leaderboardLastFetch = 0;
         cloudSyncStatus = 'synced';
         cloudLastSyncAt = new Date().toISOString();
         updateCloudHud();
@@ -6468,6 +6471,8 @@
           cloudSyncStatus = 'synced';
           cloudLastSyncAt = new Date().toISOString();
           updateCloudHud();
+          // Garante que foto/bio/moldura/título baixados do user_saves também reflitam no Ranking público
+          await cloudPushState(true);
           showToast('☁️ Atualizado com o progresso mais recente da nuvem!', 'sky');
         } else {
           await cloudPushState(mode === 'auto');
