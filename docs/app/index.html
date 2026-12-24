@@ -448,10 +448,10 @@
           <span id="hud-weekly-losses" class="font-mono-num text-sm font-bold text-rose-300">0</span>
           <span class="text-[10px] text-slate-400">pts</span>
         </div>
-        <!-- Botão compacto de Conta no topo mobile -->
-        <button id="mobile-cloud-btn" type="button" onclick="openAccountModal()" title="Conta na nuvem" class="lg:hidden holo-card rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs text-sky-200 border border-sky-400/35 shrink-0">
+        <!-- Botão compacto de Perfil/Conta no topo mobile -->
+        <button id="mobile-cloud-btn" type="button" onclick="openMyProfilePage()" title="Meu Perfil e Conta" class="lg:hidden holo-card rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs text-sky-200 border border-sky-400/35 shrink-0">
           <span id="mobile-cloud-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-          <span>☁️</span>
+          <span>👤</span>
         </button>
       </div>
 
@@ -464,9 +464,9 @@
         <button class="tab-btn" data-tab="shop" onclick="switchTab('shop')">🛒 Loja</button>
         <button class="tab-btn" data-tab="ranking" onclick="switchTab('ranking')">🏆 Ranking</button>
         <button class="tab-btn" data-tab="config" onclick="switchTab('config')">⚙️ Configurar</button>
-        <button id="hud-cloud-btn" type="button" onclick="openAccountModal()" title="Conta na nuvem e sincronização" class="tab-btn border border-sky-400/35 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200 flex items-center gap-1.5">
+        <button id="hud-cloud-btn" type="button" data-tab="profile" onclick="openMyProfilePage()" title="Meu Perfil completo e conta na nuvem" class="tab-btn border border-sky-400/35 bg-sky-500/10 hover:bg-sky-500/20 text-sky-200 flex items-center gap-1.5">
           <span id="hud-cloud-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-          <span id="hud-cloud-label">☁️ Entrar</span>
+          <span id="hud-cloud-label">👤 Perfil</span>
         </button>
         <button type="button" onclick="openTutorial(0)" title="Abrir Tutorial Guiado do AEGIS" class="tab-btn text-amber-300 border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20">📖</button>
       </nav>
@@ -829,6 +829,11 @@
       </div>
     </section>
 
+    <!-- 5.5. PÁGINA INTEIRA DE PERFIL DO USUÁRIO (PRÓPRIO OU PÚBLICO DE OUTRO JOGADOR) -->
+    <section id="tab-profile" class="tab-section hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
+      <div id="profile-page-root" class="space-y-5"></div>
+    </section>
+
     <!-- 6. ABA CONFIGURAR -->
     <section id="tab-config" class="tab-section hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
       <!-- Conta na Nuvem & Sincronização -->
@@ -958,7 +963,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.0.1</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.0.2</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -1036,12 +1041,12 @@
         </span>
         <span class="text-slate-500 text-sm">›</span>
       </button>
-      <button type="button" onclick="closeMobileMoreSheet(); openAccountModal()" class="w-full holo-card rounded-2xl px-4 py-3.5 flex items-center justify-between text-left">
+      <button type="button" onclick="closeMobileMoreSheet(); openMyProfilePage()" class="w-full holo-card rounded-2xl px-4 py-3.5 flex items-center justify-between text-left">
         <span class="flex items-center gap-3">
-          <span class="text-xl">☁️</span>
+          <span class="text-xl">👤</span>
           <span>
-            <span class="block text-sm font-bold text-sky-200">Conta &amp; Sincronização</span>
-            <span id="mobile-more-account-sub" class="block text-[11px] text-slate-400">Entrar ou criar conta na nuvem</span>
+            <span class="block text-sm font-bold text-sky-200">Meu Perfil &amp; Conta</span>
+            <span id="mobile-more-account-sub" class="block text-[11px] text-slate-400">Foto, bio, conquistas e sincronização</span>
           </span>
         </span>
         <span class="text-slate-500 text-sm">›</span>
@@ -5457,7 +5462,7 @@
       });
       const moreBtn = document.getElementById('mobile-more-nav-btn');
       if (moreBtn) {
-        moreBtn.classList.toggle('active', tabName === 'shop' || tabName === 'config' || tabName === 'boss');
+        moreBtn.classList.toggle('active', tabName === 'shop' || tabName === 'config' || tabName === 'boss' || tabName === 'profile');
       }
       if (tabName === 'tree') {
         renderTree();
@@ -5468,6 +5473,7 @@
         });
       } else if (tabName === 'checkin') renderCheckin();
       else if (tabName === 'boss' && typeof renderBossTab === 'function') renderBossTab();
+      else if (tabName === 'profile' && typeof renderProfilePage === 'function') renderProfilePage();
       else if (tabName === 'sunday') renderSunday();
       else if (tabName === 'shop') renderShop();
       else if (tabName === 'ranking') {
@@ -5688,7 +5694,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.0.1';
+    const APP_VERSION = '5.0.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
     const GITHUB_REPO = 'AngeloGCC/Aegis';
@@ -6712,7 +6718,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="cloudPullAndSync('manual')" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">🔄 Sincronizar Agora</button>
-              <button onclick="openAccountModal()" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✏️ Perfil da Conta</button>
+              <button onclick="openMyProfilePage()" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">👤 Abrir Meu Perfil</button>
               <button onclick="handleCloudLogout()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-semibold">Sair</button>
             </div>
           </div>
@@ -8663,7 +8669,11 @@
           saveState();
           renderRanking();
           renderConfigCloudPanel();
-          openAccountModal();
+          if (document.getElementById('tab-profile') && !document.getElementById('tab-profile').classList.contains('hidden') && typeof renderProfilePage === 'function') {
+            renderProfilePage();
+          } else {
+            openAccountModal();
+          }
           cloudPushState(true);
           showToast('📷 Foto atualizada! Ela já aparece no Ranking no lugar do brasão.', 'gold');
         };
@@ -8682,7 +8692,11 @@
       saveState();
       renderRanking();
       renderConfigCloudPanel();
-      openAccountModal();
+      if (document.getElementById('tab-profile') && !document.getElementById('tab-profile').classList.contains('hidden') && typeof renderProfilePage === 'function') {
+        renderProfilePage();
+      } else {
+        openAccountModal();
+      }
       cloudPushState(true);
     }
 
@@ -8720,60 +8734,361 @@
       cloudPushState(true);
     }
 
+    let activeProfileUserId = null; // null = meu próprio perfil; string = user_id de outro jogador
+    let profileEditingOpen = false;
+
+    function openMyProfilePage() {
+      activeProfileUserId = null;
+      profileEditingOpen = false;
+      switchTab('profile');
+    }
+
     function openPlayerProfileModal(userId) {
-      const row = (leaderboardRows || []).find(r => r.user_id === userId);
-      if (!row) return;
-      const isMe = cloudSession?.user?.id && row.user_id === cloudSession.user.id;
-      const photoUrl = row.avatar_url || (isMe ? ((state.profile && state.profile.avatarUrl) || cloudProfile.avatarUrl || '') : '');
-      const avatarHtml = photoUrl
-        ? `<img src="${escapeHtml(photoUrl)}" class="w-16 h-16 rounded-full object-cover border-2 border-sky-400/70 shrink-0" />`
-        : `<div class="w-16 h-16 rounded-full bg-slate-900 border-2 border-sky-400/50 flex items-center justify-center text-3xl shrink-0">${escapeHtml(row.avatar_icon || '🛡️')}</div>`;
-      const achs = Array.isArray(row.achievements) ? row.achievements : [];
-      const tags = Array.isArray(row.domain_tags) ? row.domain_tags : [];
-      const canVisit = !!(row.public_tree_enabled && row.public_tree_snapshot && Array.isArray(row.public_tree_snapshot.trunks));
+      openPlayerProfilePage(userId);
+    }
 
-      openModal(`🛡️ Perfil de ${row.display_name}`, `
-        <div class="space-y-3 text-xs">
-          <div class="flex items-center gap-3">
-            ${avatarHtml}
-            <div class="min-w-0 flex-1">
-              <div class="font-rpg text-base font-extrabold text-sky-100 truncate">${escapeHtml(row.display_name)}</div>
-              <div class="text-amber-300 font-rpg font-bold">Rank Global ${escapeHtml(row.global_rank || 'F')} • ${Number(row.global_xp || 0).toLocaleString('pt-BR')} XP</div>
-              ${row.city_club ? `<div class="text-[11px] text-slate-400">📍 ${escapeHtml(row.city_club)}</div>` : ''}
+    function openPlayerProfilePage(userId) {
+      const myUid = cloudSession?.user?.id || null;
+      activeProfileUserId = (myUid && userId === myUid) ? null : userId;
+      profileEditingOpen = false;
+      switchTab('profile');
+    }
+
+    function toggleProfileInlineEdit() {
+      profileEditingOpen = !profileEditingOpen;
+      renderProfilePage();
+    }
+
+    async function saveProfilePageForm() {
+      const name = (document.getElementById('prof-display-name')?.value || '').trim();
+      const icon = (document.getElementById('prof-avatar-icon')?.value || '').trim() || '🛡️';
+      const bio = (document.getElementById('prof-bio')?.value || '').trim().slice(0, 220);
+      const rawTags = (document.getElementById('prof-domain-tags')?.value || '').trim();
+      const domainTags = rawTags ? rawTags.split(',').map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 10) : [];
+      const cityClub = (document.getElementById('prof-city-club')?.value || '').trim().slice(0, 80);
+      const publicTreeEnabled = !!document.getElementById('prof-public-tree')?.checked;
+      const showRank = cloudProfile.isInvisible ? false : !!document.getElementById('prof-show-ranking')?.checked;
+      if (!name) return showToast('Digite um nome para exibir no Perfil e Ranking.', 'warn');
+      if (!state.profile) state.profile = {};
+      state.profile = { ...state.profile, bio, domainTags, cityClub, publicTreeEnabled };
+      cloudProfile = { ...cloudProfile, displayName: name.slice(0, 40), avatarIcon: icon, showInRanking: showRank, bio, avatarUrl: state.profile.avatarUrl || '' };
+      persistCloudProfile();
+      saveState(true);
+      if (cloudSession?.user?.id) {
+        leaderboardRows = leaderboardRows.map(r => r.user_id === cloudSession.user.id ? {
+          ...r, display_name: cloudProfile.displayName, avatar_icon: cloudProfile.avatarIcon,
+          avatar_url: state.profile.avatarUrl || '', bio, domain_tags: domainTags,
+          city_club: cityClub, public_tree_enabled: publicTreeEnabled, show_in_ranking: showRank
+        } : r);
+      }
+      profileEditingOpen = false;
+      updateCloudHud();
+      renderRanking();
+      renderProfilePage();
+      await cloudPushState(false);
+      await fetchLeaderboard(currentRankingMetric, true);
+    }
+
+    async function submitProfileSpecialCode() {
+      const inp = document.getElementById('prof-special-code');
+      const code = (inp?.value || '').trim();
+      if (!code) return showToast('Digite um código especial.', 'warn');
+      const res = await redeemAegisCode(code, false);
+      if (res.ok && inp) inp.value = '';
+      renderProfilePage();
+    }
+
+    function renderProfilePage() {
+      const root = document.getElementById('profile-page-root');
+      if (!root) return;
+
+      const myUid = cloudSession?.user?.id || null;
+      const isMe = !activeProfileUserId || (myUid && activeProfileUserId === myUid);
+
+      let data = null;
+      if (isMe) {
+        const stats = computeLeaderboardStats();
+        const prof = state.profile || {};
+        data = {
+          user_id: myUid || 'local',
+          display_name: getCloudDisplayName(),
+          email: cloudSession?.user?.email || '',
+          avatar_icon: cloudProfile.avatarIcon || '🛡️',
+          avatar_url: prof.avatarUrl || cloudProfile.avatarUrl || '',
+          bio: prof.bio || cloudProfile.bio || '',
+          domain_tags: Array.isArray(prof.domainTags) ? prof.domainTags : [],
+          city_club: prof.cityClub || '',
+          public_tree_enabled: !!prof.publicTreeEnabled,
+          public_tree_snapshot: { trunks: state.trunks || [] },
+          achievements: state.achievements || [],
+          ...stats,
+          is_admin: !!cloudProfile.isAdmin,
+          is_invisible: !!cloudProfile.isInvisible,
+          show_in_ranking: cloudProfile.showInRanking !== false,
+          loggedIn: !!(cloudSession && cloudSession.user),
+          goalsCompleted: (state.goals || []).filter(g => !!g.completedAt).length,
+          bossesDefeated: (state.bosses || []).filter(b => b.status === 'victory').length,
+          activeTasks: (state.tasks || []).length
+        };
+      } else {
+        const row = (leaderboardRows || []).find(r => r.user_id === activeProfileUserId);
+        if (!row) {
+          root.innerHTML = `
+            <div class="holo-panel rounded-2xl p-8 text-center space-y-3">
+              <div class="text-3xl">🛡️</div>
+              <div class="text-sm text-slate-300">Perfil não encontrado no Ranking.</div>
+              <button onclick="switchTab('ranking')" class="btn-holo px-4 py-2 rounded-xl text-xs font-semibold">← Voltar ao Ranking</button>
             </div>
+          `;
+          return;
+        }
+        data = {
+          ...row,
+          achievements: Array.isArray(row.achievements) ? row.achievements : [],
+          domain_tags: Array.isArray(row.domain_tags) ? row.domain_tags : [],
+          loggedIn: true
+        };
+      }
+
+      const photoUrl = data.avatar_url || '';
+      const avatarLarge = photoUrl
+        ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(data.display_name)}" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-2 border-amber-300/80 shadow-xl shrink-0" />`
+        : `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-900 border-2 border-sky-400/55 flex items-center justify-center text-5xl shadow-xl shrink-0">${escapeHtml(data.avatar_icon || '🛡️')}</div>`;
+
+      const roleBadges = [
+        data.is_admin ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 border border-amber-400/45 text-amber-200">🛡️ Admin</span>' : '',
+        data.is_invisible ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-fuchsia-500/20 border border-fuchsia-400/45 text-fuchsia-200">👻 Invisível (Teste)</span>' : '',
+        data.public_tree_enabled ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 border border-emerald-400/45 text-emerald-200">🌳 Árvore Pública</span>' : ''
+      ].filter(Boolean).join(' ');
+
+      const publicSorted = (leaderboardRows || []).filter(r => !r.is_invisible && r.show_in_ranking !== false)
+        .sort((a, b) => (Number(b.global_xp) || 0) - (Number(a.global_xp) || 0));
+      const rankPos = publicSorted.findIndex(r => r.user_id === data.user_id);
+      const rankPosText = rankPos >= 0 ? `#${rankPos + 1} no Ranking Global` : (isMe && !data.loggedIn ? 'Modo Local (Offline)' : 'Participante Aegis');
+
+      const snapTrunks = (data.public_tree_snapshot && Array.isArray(data.public_tree_snapshot.trunks)) ? data.public_tree_snapshot.trunks : null;
+      const canVisit = !isMe && !!(data.public_tree_enabled && snapTrunks);
+      const pillarCards = [
+        { key: 'alma',  name: 'Alma',  icon: '✨', weight: '4×', color: '#f5b041', rank: data.alma_rank || 'F',  xp: Number(data.alma_xp) || 0 },
+        { key: 'mente', name: 'Mente', icon: '🧠', weight: '2×', color: '#38bdf8', rank: data.mente_rank || 'F', xp: Number(data.mente_xp) || 0 },
+        { key: 'corpo', name: 'Corpo', icon: '⚔️', weight: '1×', color: '#34d399', rank: data.corpo_rank || 'F', xp: Number(data.corpo_xp) || 0 }
+      ];
+
+      root.innerHTML = `
+        <!-- Barra Superior da Página de Perfil -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="switchTab('${isMe ? 'tree' : 'ranking'}')" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">
+            ← ${isMe ? 'Voltar à Árvore' : 'Voltar ao Ranking'}
+          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            ${isMe ? `
+              <button type="button" onclick="openCalibrationModal()" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">🎯 Calibrar Ranking Base</button>
+              <button type="button" onclick="shareMyPublicTree()" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">🔗 Compartilhar Árvore</button>
+              ${data.loggedIn
+                ? `<button type="button" onclick="toggleProfileInlineEdit()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-100 font-semibold">${profileEditingOpen ? '✕ Fechar Edição' : '✏️ Editar Perfil & Conta'}</button>`
+                : `<button type="button" onclick="openAccountModal('login')" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">☁️ Entrar / Criar Conta</button>`}
+            ` : `
+              ${canVisit ? `<button type="button" onclick="visitPlayerTree('${data.user_id}')" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">🌳 Visitar Árvore Pública</button>` : ''}
+              <button type="button" onclick="createShadowRivalBoss('${data.user_id}'); switchTab('boss');" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">⚔️ Desafiar Rival Sombra</button>
+            `}
           </div>
-
-          ${row.bio ? `<div class="holo-card rounded-xl p-3 text-slate-200 italic">"${escapeHtml(row.bio)}"</div>` : ''}
-
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="holo-card rounded-xl p-2"><div class="text-[10px] text-slate-400">✨ Alma</div><div class="font-rpg font-bold text-amber-300 text-sm">Rank ${escapeHtml(row.alma_rank || 'F')}</div></div>
-            <div class="holo-card rounded-xl p-2"><div class="text-[10px] text-slate-400">🧠 Mente</div><div class="font-rpg font-bold text-sky-300 text-sm">Rank ${escapeHtml(row.mente_rank || 'F')}</div></div>
-            <div class="holo-card rounded-xl p-2"><div class="text-[10px] text-slate-400">⚔️ Corpo</div><div class="font-rpg font-bold text-emerald-300 text-sm">Rank ${escapeHtml(row.corpo_rank || 'F')}</div></div>
-          </div>
-
-          ${tags.length ? `
-            <div class="flex flex-wrap gap-1.5">
-              ${tags.map(tg => `<span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 text-[10px] font-semibold">#${escapeHtml(tg)}</span>`).join('')}
-            </div>
-          ` : ''}
-
-          <div class="holo-card rounded-xl p-3 space-y-1.5">
-            <div class="text-[11px] font-bold text-amber-300">🏅 Histórico de Conquistas</div>
-            ${achs.length ? achs.slice(0, 8).map(a => `
-              <div class="flex justify-between gap-2 text-[11px] text-slate-300">
-                <span class="truncate">${escapeHtml(a.icon || '🏅')} ${escapeHtml(a.title)}</span>
-                <span class="font-mono-num text-slate-500 shrink-0">${escapeHtml(a.date || '')}</span>
-              </div>
-            `).join('') : '<div class="text-[11px] text-slate-500">Nenhuma conquista pública registrada ainda.</div>'}
-          </div>
-
-          ${canVisit ? `
-            <button onclick="visitPlayerTree('${row.user_id}')" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">🌳 Visitar Árvore Pública</button>
-          ` : `
-            <div class="text-center text-[11px] text-slate-500 py-1">🔒 Este jogador ainda não tornou sua árvore pública.</div>
-          `}
         </div>
-      `);
+
+        <!-- Hero Card do Perfil Completo -->
+        <div class="holo-panel rounded-3xl p-6 sm:p-7 border border-sky-400/35 relative overflow-hidden">
+          <div class="flex flex-col md:flex-row items-center md:items-start gap-6">
+            <div class="flex flex-col items-center gap-2.5 shrink-0">
+              ${avatarLarge}
+              ${isMe ? `
+                <label class="px-3 py-1 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-[11px] font-semibold cursor-pointer">
+                  📷 ${photoUrl ? 'Trocar Foto' : 'Enviar Foto'}
+                  <input type="file" accept="image/*" onchange="handleAvatarPhotoUpload(event)" class="hidden" />
+                </label>
+              ` : ''}
+            </div>
+
+            <div class="flex-1 min-w-0 text-center md:text-left space-y-2.5">
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                <h2 class="font-rpg text-2xl sm:text-3xl font-extrabold text-sky-100">${escapeHtml(data.display_name)}</h2>
+                ${roleBadges}
+              </div>
+
+              <div class="text-xs text-slate-400 flex flex-wrap items-center justify-center md:justify-start gap-x-3 gap-y-1">
+                <span class="text-amber-300 font-semibold">🏆 ${escapeHtml(rankPosText)}</span>
+                ${data.city_club ? `<span>📍 ${escapeHtml(data.city_club)}</span>` : ''}
+                ${isMe && data.email ? `<span class="text-slate-500">✉️ ${escapeHtml(data.email)}</span>` : ''}
+              </div>
+
+              ${data.bio
+                ? `<p class="text-sm text-slate-200 italic bg-slate-900/60 border border-slate-800 rounded-2xl px-4 py-3">"${escapeHtml(data.bio)}"</p>`
+                : `<p class="text-xs text-slate-500">${isMe ? 'Adicione uma bio ou lema pessoal em "Editar Perfil & Conta".' : 'Sem biografia cadastrada.'}</p>`}
+
+              ${data.domain_tags.length ? `
+                <div class="flex flex-wrap justify-center md:justify-start gap-1.5 pt-1">
+                  ${data.domain_tags.map(tg => `<span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 text-[11px] font-semibold">#${escapeHtml(tg)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Emblema Rank Global + XP Total -->
+            <div class="holo-card rounded-2xl p-4 text-center min-w-[155px] border border-amber-400/40 shrink-0 space-y-1">
+              <div class="text-[10px] uppercase tracking-widest text-sky-400 font-bold">Rank Global</div>
+              <div class="font-rpg text-5xl font-extrabold text-amber-300 leading-none py-1">${escapeHtml(data.global_rank || 'F')}</div>
+              <div class="font-mono-num text-xs text-sky-200 font-bold">${Number(data.global_xp || 0).toLocaleString('pt-BR')} XP</div>
+              <div class="text-[10px] text-slate-400">${Number(data.total_levels || 0)} patentes somadas</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Painel Inline de Edição de Perfil & Conta (somente próprio perfil quando aberto) -->
+        ${isMe && profileEditingOpen ? `
+          <div class="holo-panel rounded-2xl p-5 border border-amber-400/40 space-y-4 text-xs">
+            <div class="flex items-center justify-between">
+              <h3 class="font-rpg text-base font-bold text-amber-200">✏️ Editar Perfil &amp; Configurações da Conta</h3>
+              ${photoUrl ? `<button type="button" onclick="removeAvatarPhoto()" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-200 text-[11px]">Remover foto</button>` : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div class="sm:col-span-3">
+                <label class="block text-slate-400 mb-1">Nome de Exibição (Perfil &amp; Ranking)</label>
+                <input id="prof-display-name" value="${escapeHtml(data.display_name)}" maxlength="40" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-1">Brasão (sem foto)</label>
+                <input id="prof-avatar-icon" value="${escapeHtml(data.avatar_icon || '🛡️')}" maxlength="4" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100 text-center" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Bio / Lema Pessoal</label>
+              <textarea id="prof-bio" rows="2" maxlength="220" placeholder="Conte sua jornada, foco ou lema..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100">${escapeHtml(data.bio || '')}</textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-slate-400 mb-1">Áreas / Tags (separadas por vírgula — Boss &amp; Rival)</label>
+                <input id="prof-domain-tags" value="${escapeHtml(data.domain_tags.join(', '))}" placeholder="karate, xadrez, corrida, latim" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100" />
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-1">Cidade / Clube / Dojo (opcional)</label>
+                <input id="prof-city-club" value="${escapeHtml(data.city_club || '')}" placeholder="Ex.: Dojo Central" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100" />
+              </div>
+            </div>
+            <div class="space-y-2 pt-1">
+              <label class="flex items-center gap-2.5 cursor-pointer">
+                <input id="prof-public-tree" type="checkbox" ${data.public_tree_enabled ? 'checked' : ''} class="w-4 h-4 accent-sky-400 rounded" />
+                <span class="text-slate-200">🌳 Tornar minha Árvore Pública (outros jogadores podem visitá-la em modo somente leitura)</span>
+              </label>
+              ${!data.is_invisible ? `
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input id="prof-show-ranking" type="checkbox" ${data.show_in_ranking !== false ? 'checked' : ''} class="w-4 h-4 accent-sky-400 rounded" />
+                  <span class="text-slate-200">🏆 Aparecer no Ranking Global de contas</span>
+                </label>
+              ` : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-3 flex items-center gap-2">
+                <input id="prof-special-code" type="text" autocomplete="off" spellcheck="false" placeholder="🔑 Código especial..." class="flex-1 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-100 font-mono-num uppercase" />
+                <button type="button" onclick="submitProfileSpecialCode()" class="btn-holo px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">Ativar</button>
+              </div>
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <button type="button" onclick="saveProfilePageForm()" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold">💾 Salvar &amp; Sincronizar</button>
+                <button type="button" onclick="cloudPullAndSync('manual')" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">🔄 Sincronizar</button>
+                <button type="button" onclick="handleCloudLogout()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-semibold">🚪 Sair</button>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Os 3 Pilares em Destaque -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${pillarCards.map(p => {
+            const idx = Math.max(0, RANKS.indexOf(p.rank));
+            const pct = Math.min(100, Math.round((idx / 6) * 100));
+            const trObj = snapTrunks ? snapTrunks.find(t => t.fixedKey === p.key) : null;
+            const branchNames = trObj ? (trObj.children || []).filter(c => c.kind !== 'activity').map(c => `${c.icon || ''} ${c.name}`).slice(0, 4) : [];
+            return `
+              <div class="holo-panel rounded-2xl p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xl">${p.icon}</span>
+                    <div>
+                      <div class="font-rpg text-base font-bold text-slate-100">${p.name}</div>
+                      <div class="text-[10px] text-slate-400">Peso Fixo ${p.weight}</div>
+                    </div>
+                  </div>
+                  <div class="font-rpg text-2xl font-extrabold" style="color:${p.color}">Rank ${escapeHtml(p.rank)}</div>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${Math.max(6, pct)}%; background:${p.color}"></div>
+                </div>
+                <div class="flex items-center justify-between text-xs font-mono-num text-slate-300">
+                  <span>${p.xp.toLocaleString('pt-BR')} XP</span>
+                  <span class="text-slate-400">${branchNames.length ? `${branchNames.length} ramo(s)` : ''}</span>
+                </div>
+                ${branchNames.length ? `
+                  <div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-800/70">
+                    ${branchNames.map(bn => `<span class="text-[10.5px] px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 text-slate-300">${escapeHtml(bn)}</span>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Estatísticas + Histórico de Conquistas -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="holo-panel rounded-2xl p-5 space-y-3">
+            <h3 class="font-rpg text-sm font-bold text-sky-200">📊 Resumo de Jornada</h3>
+            <div class="grid grid-cols-2 gap-2.5 text-center">
+              <div class="holo-card rounded-xl p-3">
+                <div class="text-[10px] text-slate-400">Patentes</div>
+                <div class="font-mono-num text-xl font-extrabold text-amber-300">${Number(data.total_levels || 0)}</div>
+              </div>
+              <div class="holo-card rounded-xl p-3">
+                <div class="text-[10px] text-slate-400">Conquistas</div>
+                <div class="font-mono-num text-xl font-extrabold text-sky-300">${data.achievements.length}</div>
+              </div>
+              ${isMe ? `
+                <div class="holo-card rounded-xl p-3">
+                  <div class="text-[10px] text-slate-400">Portais</div>
+                  <div class="font-mono-num text-xl font-extrabold text-emerald-300">${data.goalsCompleted || 0}</div>
+                </div>
+                <div class="holo-card rounded-xl p-3">
+                  <div class="text-[10px] text-slate-400">Bosses</div>
+                  <div class="font-mono-num text-xl font-extrabold text-rose-300">${data.bossesDefeated || 0}</div>
+                </div>
+              ` : `
+                <div class="col-span-2 holo-card rounded-xl p-3 text-left">
+                  <div class="text-[10px] text-slate-400">Árvore Pública</div>
+                  <div class="text-xs font-semibold ${canVisit ? 'text-emerald-300' : 'text-slate-500'} mt-0.5">${canVisit ? '🌳 Disponível para visitação' : '🔒 Privada'}</div>
+                </div>
+              `}
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 holo-panel rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-rpg text-sm font-bold text-amber-200">🏅 Histórico de Conquistas (${data.achievements.length})</h3>
+            </div>
+            ${data.achievements.length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
+                ${data.achievements.slice(0, 20).map(a => `
+                  <div class="holo-card rounded-xl p-3 flex items-start gap-2.5">
+                    <span class="text-xl leading-none shrink-0">${escapeHtml(a.icon || '🏅')}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-bold text-slate-100 truncate">${escapeHtml(a.title)}</div>
+                      ${a.detail ? `<div class="text-[11px] text-slate-400 truncate">${escapeHtml(a.detail)}</div>` : ''}
+                      <div class="text-[10px] font-mono-num text-slate-500 mt-0.5">${escapeHtml(a.date || '')}</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="text-xs text-slate-400 bg-slate-900/50 rounded-xl p-6 text-center">
+                Nenhuma conquista registrada ainda. Ascenda de Rank, conclua Portais de Ascensão ou derrote o Boss Mensal para preencher seu mural!
+              </div>
+            `}
+          </div>
+        </div>
+      `;
     }
 
     function visitPlayerTree(userId, externalSnapshot = null, externalName = null) {
@@ -9431,18 +9746,26 @@
             `).join('')}
           </div>
 
-          <button type="button" onclick="dismissWhatsNewModal()" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">
-            ${manual ? 'Fechar' : '✨ Entendi, vamos evoluir!'}
-          </button>
+          <div class="space-y-1.5">
+            <button type="button" onclick="dismissWhatsNewModal(true)" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">
+              🎯 ${manual ? 'Ir para o Calibrador de Ranking Base' : 'Continuar → Calibrar meu Ranking Base'}
+            </button>
+            <button type="button" onclick="dismissWhatsNewModal(false)" class="w-full py-1.5 rounded-xl text-[11px] text-slate-400 hover:text-slate-200">
+              ${manual ? 'Fechar' : 'Pular calibração por agora'}
+            </button>
+          </div>
         </div>
       `);
       try { localStorage.setItem(WHATS_NEW_SEEN_KEY, APP_VERSION); } catch (_) {}
     }
 
-    function dismissWhatsNewModal() {
+    function dismissWhatsNewModal(goToCalibrator = true) {
       try { localStorage.setItem(WHATS_NEW_SEEN_KEY, APP_VERSION); } catch (_) {}
       playAegisSfx('checkin');
       closeModal();
+      if (goToCalibrator) {
+        setTimeout(() => openCalibrationModal(), 160);
+      }
     }
 
 
