@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aegis System — Download Oficial (Windows, Linux e Android)</title>
-  <meta name="description" content="Baixe o Aegis System — Árvore de Habilidades Circular para Windows, Linux e Android. Contas na nuvem, sincronização entre aparelhos e Ranking Global." />
+  <title>Aegis System — Download Oficial (Windows, Linux, Android e Apple)</title>
+  <meta name="description" content="Baixe o Aegis System — Árvore de Habilidades Circular para Windows, Linux, Android e Apple (iPhone, iPad e Mac). Contas na nuvem, sincronização entre aparelhos e Ranking Global." />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.png" />
   <style>
@@ -496,13 +496,14 @@
 
         <div class="btn-stack">
           <a id="dl-apple-pwa" href="./app/" class="dl-btn">
-            <span>🚀 Abrir Aegis no Safari / Navegador</span>
-            <span class="size-tag">PWA</span>
+            <span>🚀 Abrir e Instalar Aegis (iPhone / iPad / Mac)</span>
+            <span class="size-tag">App Apple</span>
           </a>
         </div>
 
         <div class="steps">
-          <strong>Como instalar no iPhone/iPad:</strong> abra pelo <strong>Safari</strong>, toque em <strong>Compartilhar (⬆️)</strong> → <strong>Adicionar à Tela de Início</strong>. Funciona offline e sincroniza com sua conta!
+          <strong>iPhone / iPad:</strong> abra pelo <strong>Safari</strong>, toque em <strong>Compartilhar (⬆️)</strong> → <strong>Adicionar à Tela de Início</strong>.<br/>
+          <strong>Mac:</strong> no Safari clique em <strong>Arquivo → Adicionar ao Dock</strong> (ou no Chrome/Edge em <em>Instalar App</em>). Funciona em tela cheia, offline e sincroniza com sua conta!
         </div>
       </article>
     </section>
@@ -556,7 +557,7 @@
     const GITHUB_REPO = 'AngeloGCC/Aegis';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
-    const FALLBACK_VERSION = '5.0.0';
+    const FALLBACK_VERSION = '5.2.0';
 
     // Fundo estrelado sutil em canvas (renderizado uma única vez)
     function drawBackgroundStars() {
@@ -684,7 +685,7 @@
 
       const ver = info ? info.version : FALLBACK_VERSION;
       document.getElementById('hero-version').textContent = `v${ver}`;
-      document.title = `Aegis System v${ver} — Download Oficial (Windows, Linux e Android)`;
+      document.title = `Aegis System v${ver} — Download Oficial (Windows, Linux, Android e Apple)`;
 
       if (info && info.publishedAt) {
         const dt = new Date(info.publishedAt);

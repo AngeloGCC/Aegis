@@ -40,12 +40,14 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends AppCompatActivity {
 
+    private static WeakReference<MainActivity> activeInstance = new WeakReference<>(null);
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private String pendingBackupContent;
@@ -110,6 +112,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        activeInstance = new WeakReference<>(this);
 
         // Barra de status e navegação nativas combinando com o tema escuro do AEGIS
         Window win = getWindow();
@@ -171,6 +174,7 @@ public class MainActivity extends AppCompatActivity {
                 super.onPageFinished(view, url);
                 pageLoaded = true;
                 deliverPendingTab();
+                deliverPendingWidgetToggles();
             }
 
             @Override
@@ -265,6 +269,32 @@ public class MainActivity extends AppCompatActivity {
         } else {
             webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        activeInstance = new WeakReference<>(this);
+        if (pageLoaded) {
+            deliverPendingWidgetToggles();
+        }
+    }
+
+    public static void notifyLiveWidgetToggle() {
+        MainActivity act = activeInstance.get();
+        if (act != null && !act.isFinishing() && act.pageLoaded) {
+            act.deliverPendingWidgetToggles();
+        }
+    }
+
+    private void deliverPendingWidgetToggles() {
+        runOnUiThread(() -> {
+            if (webView == null) return;
+            webView.evaluateJavascript(
+                    "if (typeof window.flushWidgetTogglesFromAndroid === 'function') window.flushWidgetTogglesFromAndroid();",
+                    null
+            );
+        });
     }
 
     @Override
@@ -397,6 +427,14 @@ public class MainActivity extends AppCompatActivity {
             prefs.edit().putString(AegisStatusWidgetProvider.KEY_SNAPSHOT, jsonSnapshot).apply();
             AegisStatusWidgetProvider.updateAll(MainActivity.this);
             AegisCheckinWidgetProvider.updateAll(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String consumePendingWidgetToggles() {
+            SharedPreferences prefs = getSharedPreferences(AegisStatusWidgetProvider.PREFS_NAME, MODE_PRIVATE);
+            String pending = prefs.getString(AegisCheckinWidgetProvider.KEY_PENDING_TOGGLES, "[]");
+            prefs.edit().remove(AegisCheckinWidgetProvider.KEY_PENDING_TOGGLES).apply();
+            return pending != null ? pending : "[]";
         }
 
         @JavascriptInterface

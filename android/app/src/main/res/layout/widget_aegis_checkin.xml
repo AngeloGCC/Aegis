@@ -8,6 +8,7 @@
     android:background="@drawable/widget_bg">
 
     <LinearLayout
+        android:id="@+id/wc_header_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
@@ -41,9 +42,11 @@
                 android:id="@+id/wc_sub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Aegis System — Lista do Dia"
+                android:text="Toque na tarefa para marcar • Role para ver todas"
                 android:textColor="#94A3B8"
-                android:textSize="10sp" />
+                android:textSize="9.5sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
         </LinearLayout>
 
         <TextView
@@ -56,18 +59,31 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/wc_tasks_body"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="7dp"
-        android:text="☐ Abra o AEGIS para adicionar tarefas diárias."
-        android:textColor="#E2E8F0"
-        android:textSize="12sp"
-        android:lineSpacingExtra="3dp"
-        android:maxLines="6"
-        android:ellipsize="end" />
+        android:layout_marginTop="6dp">
+
+        <ListView
+            android:id="@+id/wc_tasks_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="#1E293B"
+            android:dividerHeight="1dp"
+            android:scrollbars="vertical"
+            android:fadingEdge="vertical" />
+
+        <TextView
+            android:id="@+id/wc_empty_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:text="☐ Nenhuma tarefa agendada para hoje.\nToque no cabeçalho para abrir o AEGIS."
+            android:textColor="#94A3B8"
+            android:textSize="11.5sp"
+            android:lineSpacingExtra="3dp" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/wc_rust_alert"
@@ -77,7 +93,7 @@
         android:padding="6dp"
         android:background="@drawable/widget_rust_bg"
         android:text="✨ Nenhum nó enferrujando"
-        android:textColor="#FDBA74"
+        android:textColor="#6EE7B7"
         android:textSize="11sp"
         android:maxLines="2"
         android:ellipsize="end" />

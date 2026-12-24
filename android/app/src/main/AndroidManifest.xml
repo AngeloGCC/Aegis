@@ -50,18 +50,24 @@
                 android:resource="@xml/widget_aegis_status_info" />
         </receiver>
 
-        <!-- Widget 2: Check-in Hoje & Nós Enferrujando -->
+        <!-- Widget 2: Check-in Hoje (Lista rolável interativa) & Nós Enferrujando -->
         <receiver
             android:name=".AegisCheckinWidgetProvider"
             android:exported="true"
             android:label="Aegis System • Check-in &amp; Ferrugem">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.aegis.rpg.ACTION_TOGGLE_TASK" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_aegis_checkin_info" />
         </receiver>
+
+        <service
+            android:name=".AegisCheckinWidgetService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
 
         <!-- Lembretes Diários / Ferrugem / Domingo mesmo com o app fechado -->
         <receiver

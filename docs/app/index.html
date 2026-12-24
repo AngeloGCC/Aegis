@@ -2,12 +2,13 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Aegis System" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180.png" />
   <link rel="apple-touch-icon" href="../icon.png" />
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <title>Aegis System — Árvore de Habilidades Circular</title>
@@ -39,7 +40,23 @@
         linear-gradient(180deg, #020617 0%, #060d1f 100%);
       color: #e2e8f0;
       min-height: 100vh;
+      min-height: 100dvh;
       overflow-x: hidden;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+
+    /* Suporte nativo a Safe Areas Apple (Dynamic Island / Notch / Home Indicator) */
+    header {
+      padding-top: max(0.5rem, env(safe-area-inset-top));
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    #mobile-bottom-nav {
+      padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
     }
 
     .font-rpg {
@@ -1018,7 +1035,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.1.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.2.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -5973,7 +5990,8 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.1.0';
+    const APP_VERSION = '5.2.0';
+    const REQUIRED_ANDROID_BINARY_VERSION = '5.2.0';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
     const GITHUB_REPO = 'AngeloGCC/Aegis';
@@ -6014,6 +6032,22 @@
           appVersion: APP_VERSION,
           binaryVersion: binVer,
           deviceLabel: window.AndroidBridge.getDeviceLabel ? window.AndroidBridge.getDeviceLabel() : 'Android'
+        };
+      }
+      const ua = navigator.userAgent || '';
+      const isIPadOS = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+      const isIOS = /iPhone|iPad|iPod/i.test(ua) || isIPadOS;
+      const isMac = /Macintosh|Mac OS X/i.test(ua) && !isIPadOS;
+      if (isIOS || isMac) {
+        const isStandalone = !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+        const dev = /iPhone/i.test(ua) ? 'iPhone' : (isIPadOS || /iPad/i.test(ua) ? 'iPad' : 'Mac');
+        return {
+          platform: 'apple',
+          appVersion: APP_VERSION,
+          binaryVersion: APP_VERSION,
+          deviceLabel: isStandalone ? `${dev} (App)` : `${dev} (Safari/Web)`,
+          isAppleTouch: isIOS,
+          isStandalone
         };
       }
       return { platform: 'web', appVersion: APP_VERSION, binaryVersion: APP_VERSION, deviceLabel: 'Navegador' };
@@ -7389,6 +7423,17 @@
       } else {
         if (cfgStatus) cfgStatus.textContent = `✅ Você já está na versão mais recente (v${APP_VERSION}). Atualizações automáticas ativas!`;
         if (manual) showToast(`✅ Você já está usando a versão mais recente (v${APP_VERSION})!`, 'sky');
+        // No Android, se o APK instalado for anterior ao REQUIRED_ANDROID_BINARY_VERSION (ex.: 5.0.0 com OTA 5.2.0),
+        // oferece atualização em 1 clique do APK para habilitar o novo Widget To-Do com Scroll e Marcação Direta!
+        const binVerNow = nativePlatformInfo.binaryVersion || APP_VERSION;
+        if (window.AndroidBridge && typeof window.AndroidBridge.downloadAndInstallApk === 'function' && compareSemver(REQUIRED_ANDROID_BINARY_VERSION, binVerNow) > 0 && best && best.android_url) {
+          pendingUpdateInfo = {
+            ...best,
+            version: REQUIRED_ANDROID_BINARY_VERSION,
+            notes: '🎄 FELIZ NATAL! Atualize o app Android em 1 clique para ativar o novo Widget To-Do com Scroll e Marcação Direta na tela inicial!'
+          };
+          showUpdateBanner(pendingUpdateInfo);
+        }
       }
     }
 
@@ -7470,6 +7515,22 @@
         }
       }
 
+      if (nativePlatformInfo.platform === 'apple' || ('serviceWorker' in navigator && !window.aegisNative && !window.AndroidBridge)) {
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.update().catch(() => {})));
+          }
+          showToast('🍎 Atualizando Aegis System para a versão mais recente...', 'gold');
+          setTimeout(() => window.location.reload(), 650);
+          return;
+        } catch (_) {}
+      }
+
       window.open(url, '_blank', 'noopener');
       if (btn) { btn.disabled = false; btn.textContent = '⬆️ Atualizar Agora'; }
     }
@@ -7520,16 +7581,17 @@
         const k = getPeriodKey(t.period || 'daily');
         return t.logs && t.logs[k] && t.logs[k].status === 'done';
       }).length;
-      const todoTasks = activeTodayTasks.slice(0, 6).map(t => {
+      const todoTasks = activeTodayTasks.map(t => {
         const k = getPeriodKey(t.period || 'daily');
         const isDone = !!(t.logs && t.logs[k] && t.logs[k].status === 'done');
         return {
+          id: t.id,
           title: t.title,
           target: `${t.targetValue} ${t.unit}`,
           grade: RANKS[t.grade || 0] || 'F',
           done: isDone
         };
-      });
+      }).sort((a, b) => Number(a.done) - Number(b.done));
       const pendingTasks = todoTasks.filter(t => !t.done).slice(0, 5);
       const rustingNodes = getRustingNodesList().slice(0, 4).map(r => ({
         name: r.name,
@@ -7560,6 +7622,74 @@
           window.AndroidBridge.updateWidgets(JSON.stringify(buildWidgetSnapshot()));
         }
       } catch (_) {}
+    }
+
+    window.flushWidgetTogglesFromAndroid = function () {
+      try {
+        if (!window.AndroidBridge || typeof window.AndroidBridge.consumePendingWidgetToggles !== 'function') return;
+        const raw = window.AndroidBridge.consumePendingWidgetToggles();
+        if (!raw) return;
+        const list = JSON.parse(raw);
+        if (!Array.isArray(list) || !list.length) return;
+        const today = todayISO();
+        let applied = 0;
+        list.forEach(item => {
+          if (!item || !item.id) return;
+          if (item.date && item.date !== today) return;
+          const task = (state.tasks || []).find(t => t.id === item.id);
+          if (!task) return;
+          const pKey = getPeriodKey(task.period || 'daily');
+          const curDone = !!(task.logs && task.logs[pKey] && task.logs[pKey].status === 'done');
+          if (item.desiredDone && !curDone) {
+            completeTask(task.id, task.targetValue);
+            applied++;
+          } else if (!item.desiredDone && curDone) {
+            undoTaskCompletion(task.id);
+            applied++;
+          }
+        });
+        if (applied > 0) {
+          syncAndroidWidgets();
+        }
+      } catch (e) {
+        console.warn('flushWidgetTogglesFromAndroid error:', e);
+      }
+    };
+
+    function setupAppleDeviceSupport() {
+      // Desbloqueio suave do WebAudio no primeiro toque em iPhone / iPad Safari
+      const unlockAudio = () => {
+        try {
+          if (typeof aegisAudioCtx !== 'undefined' && aegisAudioCtx && aegisAudioCtx.state === 'suspended') {
+            aegisAudioCtx.resume().catch(() => {});
+          }
+        } catch (_) {}
+      };
+      window.addEventListener('touchstart', unlockAudio, { passive: true, once: true });
+
+      // Banner gentil de instalação para iPhone / iPad quando aberto no Safari (fora do modo App instalado)
+      const info = detectNativePlatformSync();
+      if (info.platform === 'apple' && info.isAppleTouch && !info.isStandalone) {
+        try {
+          if (localStorage.getItem('aegis_ios_install_dismissed_v1') === '1') return;
+        } catch (_) {}
+        if (document.getElementById('apple-install-banner')) return;
+        const bar = document.createElement('div');
+        bar.id = 'apple-install-banner';
+        bar.className = 'fixed left-3 right-3 z-40 holo-panel rounded-2xl p-3 border border-sky-400/55 shadow-2xl flex items-center justify-between gap-3 text-xs';
+        bar.style.bottom = 'calc(4.6rem + env(safe-area-inset-bottom))';
+        bar.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-xl shrink-0">🍎</span>
+            <div class="min-w-0">
+              <div class="font-bold text-sky-200">Instale o Aegis no seu ${escapeHtml(info.deviceLabel.split(' ')[0])}</div>
+              <div class="text-[11px] text-slate-300 leading-snug">Toque em <strong>Compartilhar (⬆️)</strong> → <strong>Adicionar à Tela de Início</strong> para usar em tela cheia e offline!</div>
+            </div>
+          </div>
+          <button type="button" onclick="try{localStorage.setItem('aegis_ios_install_dismissed_v1','1');}catch(_){} document.getElementById('apple-install-banner')?.remove();" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-bold shrink-0">✕</button>
+        `;
+        document.body.appendChild(bar);
+      }
     }
 
     function showNativeNotification(title, body, targetTab = 'tree') {
@@ -10509,11 +10639,11 @@
     /* --- 18.14 CARD DE NOVIDADES DA ATUALIZAÇÃO AO ENTRAR NO APP --- */
     const WHATS_NEW_SEEN_KEY = 'aegis_whats_new_seen_ver_v1';
     const WHATS_NEW_HIGHLIGHTS = [
-      { icon: '🛡️', title: 'Economia Útil da Carteira (Sem Pay-to-Win)', desc: 'Use suas moedas em Escudos Anti-Leniência (+7 dias de proteção), Poções Purificadoras contra Debuff, Modo Força Maior (60 pts) e pausas extras (4ª+ atividade por 40 pts).' },
-      { icon: '🖼️', title: 'Molduras Exclusivas & Títulos no Ranking', desc: 'Desbloqueie 5 molduras luminosas (Dourada, Esmeralda, Cósmica, Grancrest e Rubi) e títulos de prestígio exibidos na sua foto no Ranking Global e no Perfil.' },
-      { icon: '🎨', title: '5 Estilos de Árvore Circular + Estúdio Estético', desc: 'Alterne entre Hexágono Tático, Constelação Astral, Vitral/Rosácea, Árvore Orgânica e Círculo Rúnico — e personalize fundo (cor ou foto da galeria), cores dos troncos, barras de XP, letras e fontes!' },
-      { icon: '🤝', title: 'Apostas de Honra (2×) em Portais & Boss Mensal', desc: 'Aposte moedas da Carteira ao abrir um Portal de Ascensão ou Boss Mensal: conclua no prazo e receba 2× de volta + conquista Contrato de Honra!' },
-      { icon: '🧭', title: 'Falha Automática, Retirar Cumprimento & Guias', desc: 'Tarefas não cumpridas até a virada do período falham automaticamente (salvo Força Maior ou Pausa), retirar um cumprimento devolve exatamente o XP e pontos ganhos, e novos guias explicam Grau F→S, Âncora/Foco/Superação e Portais!' }
+      { icon: '🎄', title: 'FELIZ NATAL! Papai Noel chegou adiantado!', desc: 'Preparamos uma super atualização especial de Natal com widget interativo, suporte completo Apple, economia útil na Carteira e muito mais!' },
+      { icon: '📱', title: 'Widget To-Do com Scroll & Marcação Direta (Android)', desc: 'Agora o widget de checklist tem rolagem para ver todas as tarefas do dia e permite marcar ou desmarcar direto na tela inicial — sincronizando XP, pontos e Portais automaticamente!' },
+      { icon: '🍎', title: 'Pronto para Dispositivos Apple (iPhone, iPad & Mac)', desc: 'Safe-areas nativas (Notch / Dynamic Island), áudio otimizado no Safari, guia de instalação em 1 toque e atualizações automáticas direto no app PWA.' },
+      { icon: '🛡️', title: 'Economia Útil, Molduras, 5 Estilos & Estúdio Estético', desc: 'Use moedas em Escudos Anti-Leniência, Poções contra Debuff, Apostas de Honra (2×), Molduras/Títulos no Ranking e 5 Estilos de Árvore Circular + fundo/cores/fontes livres.' },
+      { icon: '⏰', title: 'Falha Automática & Retirar Cumprimento', desc: 'Tarefas não marcadas até a virada do período falham automaticamente (salvo Força Maior ou Pausa), e retirar um cumprimento devolve exatamente o XP e os pontos ganhos.' }
     ];
 
     function maybeShowWhatsNewOnEntry() {
@@ -10529,14 +10659,14 @@
     }
 
     function openWhatsNewModal(manual = false) {
-      openModal(`✨ Novidades do Aegis System v${APP_VERSION}`, `
+      openModal(`🎄 Feliz Natal! Aegis System v${APP_VERSION}`, `
         <div class="space-y-3 text-xs">
           <div class="holo-card rounded-2xl p-3.5 border border-amber-400/40 bg-gradient-to-br from-sky-950/70 via-slate-900/90 to-amber-950/35 flex items-center gap-3">
             <img src="${OWL_SPRITES.celebrate}" alt="Coruja Aegis" class="w-16 h-16 object-contain owl-sprite-float shrink-0" />
             <div class="space-y-1">
-              <span class="inline-block px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono-num text-[10px] font-bold">VERSÃO v${escapeHtml(APP_VERSION)}</span>
-              <div class="font-rpg text-sm font-extrabold text-sky-100">Nova Atualização Aplicada!</div>
-              <p class="text-[11px] text-slate-300">Confira os principais recursos que acabaram de chegar ao Aegis System:</p>
+              <span class="inline-block px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono-num text-[10px] font-bold">EDIÇÃO DE NATAL • v${escapeHtml(APP_VERSION)}</span>
+              <div class="font-rpg text-sm font-extrabold text-sky-100">FELIZ NATAL! Papai Noel chegou adiantado!</div>
+              <p class="text-[11px] text-slate-300">Papai Noel chegou adiantado esse ano e temos atualizações novas para você:</p>
             </div>
           </div>
 
@@ -11368,6 +11498,8 @@
       loadState();
       if (typeof ensureV51EconomyState === 'function') ensureV51EconomyState();
       if (typeof applyAestheticStudioTheme === 'function') applyAestheticStudioTheme();
+      if (typeof window.flushWidgetTogglesFromAndroid === 'function') window.flushWidgetTogglesFromAndroid();
+      if (typeof setupAppleDeviceSupport === 'function') setupAppleDeviceSupport();
       ensureMonthlyBoss();
       setupTreeControls();
       initReparentDragAndDrop();
