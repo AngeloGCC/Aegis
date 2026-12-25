@@ -1040,7 +1040,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.3.1</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.3.2</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -3858,11 +3858,15 @@
         const directBranches = (trunk.children || []).filter(c => c.kind !== 'activity');
 
         titleEl.textContent = `${trunk.icon} Tronco: ${trunk.name}`;
+        const trunkInfoKey = trunk.fixedKey === 'alma' ? 'trunkAlma' : (trunk.fixedKey === 'mente' ? 'trunkMente' : (trunk.fixedKey === 'corpo' ? 'trunkCorpo' : 'pillars'));
         bodyEl.innerHTML = `
           <div class="holo-card rounded-xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <div>
-                <div class="text-xs text-slate-400">Patente do Tronco</div>
+                <div class="text-xs text-slate-400 flex items-center gap-1.5">
+                  <span>Patente do Tronco</span>
+                  <button type="button" class="info-i-btn" onclick="openInfoModal('${trunkInfoKey}')" title="Entenda o significado e as subdivisões de ${escapeHtml(trunk.name)}">i</button>
+                </div>
                 <div class="font-rpg text-3xl font-bold ${eff.secretRank === 7 ? 'text-yellow-200 celestial-badge' : ''}" style="${eff.secretRank === 7 ? '' : `color:${trunk.color}`}">RANK ${dispRank}</div>
               </div>
               <div class="text-right">
@@ -3952,6 +3956,13 @@
         const taskLog = syncedTask && syncedTask.logs && syncedTask.logs[pKey];
         const taskDecay = syncedTask ? getTaskDecayInfo(syncedTask) : null;
 
+        const nodeNormName = normalizeSearchText(node.name || '');
+        const nodeContextInfoKey = (nodeNormName.includes('regime') || nodeNormName.includes('sono') || nodeNormName.includes('nutricao') || nodeNormName.includes('respiracao') || nodeNormName.includes('ascese'))
+          ? 'regime'
+          : (nodeNormName.includes('vigor') ? 'trunkCorpo'
+            : (nodeNormName.includes('astrologia') || nodeNormName.includes('conhecimento') || nodeNormName.includes('inteligencia') ? 'trunkMente'
+              : (nodeNormName.includes('virtude') || nodeNormName.includes('oracao') ? 'trunkAlma' : null)));
+
         titleEl.textContent = `${nodeIcon} ${node.name}`;
         bodyEl.innerHTML = `
           <div class="holo-card rounded-xl p-4 space-y-3">
@@ -3959,6 +3970,7 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs px-2 py-0.5 rounded-full border" style="color:${trunk.color}; border-color:${trunk.color}66; background:${trunk.color}18">${trunk.icon} ${escapeHtml(trunk.name)}</span>
                 <span class="text-[11px] px-2 py-0.5 rounded-full border ${pCfg ? pCfg.badge : 'bg-slate-800 text-slate-300 border-slate-700'}">${escapeHtml(kindLabel)}</span>
+                ${nodeContextInfoKey ? `<button type="button" class="info-i-btn" onclick="openInfoModal('${nodeContextInfoKey}')" title="Por que essa nomenclatura?">i</button>` : ''}
                 ${calibBadge}
               </div>
               <span class="font-mono-num text-xs text-slate-400">Unidade: <strong class="text-slate-200">${escapeHtml(node.unit)}</strong></span>
@@ -6215,7 +6227,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.3.1';
+    const APP_VERSION = '5.3.2';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -10115,16 +10127,68 @@
         ]
       },
       {
-        keys: ['astrologia', 'astronomia', 'fisica', 'ciencias'],
-        title: '🌟 Astrologia / Astronomia & Ciências da Natureza',
+        keys: ['astrologia', 'astronomia', 'cosmo'],
+        title: '🌟 Astrologia (Tradição Clássica)',
         levels: [
-          'F: Curiosidade geral.',
-          'E: Conhece céus, estações e física/ciências básicas.',
-          'D: Estuda astronomia, física, biologia ou ciências naturais com método.',
-          'C: Domínio universitário / observação técnica / experimentos rigorosos.',
-          'B (Admin): Pesquisa científica / pós-graduação / produção técnica avançada.',
-          'A (Admin): Cientista com publicações e impacto reconhecido.',
-          'S (Admin): Histórico (Kepler, Galileu, Newton).'
+          'F: Desconhece os fundamentos clássicos (só conhece signos populares).',
+          'E: Conhece planetas clássicos, signos, casas, elementos e ciclos básicos.',
+          'D: Estuda dignidades essenciais/acidentais, aspectos e leitura técnica de cartas tradicionais.',
+          'C: Lê tratados clássicos (Ptolomeu, Doroteu, Bonatti, Lilly) e aplica técnicas tradicionais com rigor.',
+          'B (Admin): Domínio aprofundado de astrologia horária, eletiva e natal clássica + observação celeste.',
+          'A (Admin): Mestre/pesquisador reconhecido na tradição clássica com ensino ou obras traduzidas/comentadas.',
+          'S (Admin): Referência histórica na arte clássica (Ptolomeu, Abu Ma\'shar, Guido Bonatti, William Lilly).'
+        ]
+      },
+      {
+        keys: ['virtudes'],
+        title: '⚖️ Virtudes Cardeais (Visão Geral)',
+        levels: [
+          'F: Sem prática consciente das virtudes.',
+          'E: Inicia exame de consciência e combate pequenos vícios.',
+          'D: Constância regular em deveres, sobriedade e reflexão semanal.',
+          'C: Hábitos virtuosos firmes há 6+ meses com domínio estável.',
+          'B (Admin): Retidão, coragem e temperança provadas sob pressão por anos.',
+          'A (Admin): Referência moral sólida para família e comunidade.',
+          'S (Admin): Virtude em grau heroico (padrão dos grandes santos e sábios).'
+        ]
+      },
+      {
+        keys: ['conhecimento'],
+        title: '📚 Conhecimento (7 Artes Liberais)',
+        levels: [
+          'F: Formação escolar básica sem estudo autônomo.',
+          'E: Lê e estuda fundamentos regularmente (~50h acumuladas).',
+          'D: Estudo disciplinado em 1–2 artes/áreas com método (~300h).',
+          'C: Domínio avançado em múltiplas disciplinas com autonomia (~1.500h).',
+          'B (Admin): Especialista sólido com produção intelectual própria (~4.000h).',
+          'A (Admin): Erudição e impacto intelectual reconhecido (~10.000h).',
+          'S (Admin): Polímata histórico (Aristóteles, Santo Tomás, Da Vinci).'
+        ]
+      },
+      {
+        keys: ['vigor'],
+        title: '💪 Vigor Físico (Potência Ativa)',
+        levels: [
+          'F: Sedentário / sem rotina física.',
+          'E: Treina 2–3×/sem com condicionamento básico.',
+          'D: Treino consistente 3–5×/sem há meses com boa força e fôlego.',
+          'C: Condicionamento atlético completo (força, resistência e mobilidade acima da média).',
+          'B (Admin): Desempenho competitivo regional ou domínio físico avançado há anos.',
+          'A (Admin): Atleta de nível estadual/nacional ou faixa preta/elite.',
+          'S (Admin): Campeão mundial / olímpico.'
+        ]
+      },
+      {
+        keys: ['regime'],
+        title: '❤️ Regime (Governo Diário do Corpo)',
+        levels: [
+          'F: Sono, alimentação e rotina física desordenados.',
+          'E: Ajusta sono, hidratação e hábitos básicos 3–4×/sem.',
+          'D: Rotina disciplinada de sono (7–8h), comida de verdade e postura na maior parte da semana.',
+          'C: Governo corporal firme (sono fixo, nutrição limpa, respiração e ascese semanal) há 6+ meses.',
+          'B (Admin): Ordem corporal exemplar sustentada há 1+ ano com alta energia.',
+          'A (Admin): Sobriedade e vigor físico-ascético de altíssimo padrão há anos.',
+          'S (Admin): Domínio vitalício exemplar do próprio corpo.'
         ]
       },
       {
@@ -10283,6 +10347,7 @@
       return UNIVERSAL_CALIBRATION_GUIDE;
     }
 
+    const RANK_PERCENTILES = ['Base', 'Top 50%', 'Top 20%', 'Top 5%', 'Top 1%', 'Top 0,1%', 'Top 0,001%'];
     let calibrationSessionList = [];
 
     function openCalibrationModal(preTrunkId = null, preNodeId = null) {
@@ -10313,7 +10378,7 @@
           <div>
             <label class="block text-slate-400 mb-1">Rank Inicial Desejado (ou clique em um nível abaixo)</label>
             <select id="cal-rank" onchange="updateCalibrationRankMode()" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100 font-bold">
-              ${RANKS.map((r, i) => `<option value="${i}">Rank ${r}${i >= 4 ? ' (Exige verificação Admin ✓)' : ' (Auto-calibração imediata 📋)'}</option>`).join('')}
+              ${RANKS.map((r, i) => `<option value="${i}">Rank ${r} — ${RANK_PERCENTILES[i]}${i >= 4 ? ' (Exige verificação Admin ✓)' : ' (Auto-calibração 📋)'}</option>`).join('')}
             </select>
           </div>
           <div class="space-y-1">
@@ -10373,8 +10438,9 @@
       if (guideBox) {
         guideBox.innerHTML = guide.levels.map((line, i) => `
           <div onclick="selectCalibrationRankFromGuide(${i})"
-            class="px-2 py-1.5 rounded-lg cursor-pointer transition-colors ${i === curRank ? 'bg-amber-500/20 border border-amber-400/60 text-amber-100 font-semibold' : 'hover:bg-slate-800/80 text-slate-300 border border-transparent'}">
-            ${escapeHtml(line)}
+            class="px-2 py-1.5 rounded-lg cursor-pointer transition-colors flex items-start justify-between gap-2 ${i === curRank ? 'bg-amber-500/20 border border-amber-400/60 text-amber-100 font-semibold' : 'hover:bg-slate-800/80 text-slate-300 border border-transparent'}">
+            <span>${escapeHtml(line)}</span>
+            <span class="shrink-0 font-mono-num text-[10px] px-1.5 py-0.5 rounded ${i >= 4 ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40' : 'bg-sky-500/15 text-sky-300 border border-sky-400/30'}">${RANK_PERCENTILES[i]}</span>
           </div>
         `).join('');
       }
@@ -10813,11 +10879,62 @@
       pillars: {
         title: '🏛️ Por que Alma (4×), Mente (2×) e Corpo (1×)?',
         body: `
-          <p>A árvore segue a <strong>hierarquia clássica dos bens humanos</strong> (Platão, Aristóteles e Santo Tomás de Aquino):</p>
+          <p>A árvore segue a <strong>hierarquia clássica dos bens humanos</strong> (Platão, Aristóteles e Santo Tomás de Aquino): o corpo serve à mente, e a mente serve à alma.</p>
           <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
-            <li><strong>✨ Alma (Peso 4×):</strong> o fim último e o caráter moral (Oração e as 4 Virtudes Cardeais: Prudência, Justiça, Fortaleza e Temperança).</li>
-            <li><strong>🧠 Mente (Peso 2×):</strong> a inteligência e a formação intelectual pelas <strong>7 Artes Liberais</strong> (<em>Trivium</em>: Gramática, Retórica, Dialética; <em>Quadrivium</em>: Aritmética, Geometria, Música, Astrologia).</li>
-            <li><strong>⚔️ Corpo (Peso 1×):</strong> o instrumento vigoroso que sustenta a vida ativa (<strong>Vigor</strong>: Força, Resistência, Velocidade, Mobilidade, Combate; e <strong>Regime</strong>: Sono, Nutrição, Respiração, Ascese Corporal).</li>
+            <li><strong>✨ Alma (Peso 4×):</strong> o fim último e o caráter moral (Oração e as 4 Virtudes Cardeais).</li>
+            <li><strong>🧠 Mente (Peso 2×):</strong> a inteligência ativa e a formação intelectual pelas <strong>7 Artes Liberais</strong> (<em>Trivium</em> e <em>Quadrivium</em>).</li>
+            <li><strong>⚔️ Corpo (Peso 1×):</strong> o instrumento vigoroso que sustenta a vida ativa, dividido em <strong>Vigor</strong> (potência ativa) e <strong>Regime</strong> (governo diário do corpo).</li>
+          </ul>
+          <div class="grid grid-cols-3 gap-1.5 pt-2">
+            <button type="button" onclick="openInfoModal('trunkAlma')" class="btn-holo py-1.5 rounded-lg text-[11px] font-semibold">✨ Sobre Alma</button>
+            <button type="button" onclick="openInfoModal('trunkMente')" class="btn-holo py-1.5 rounded-lg text-[11px] font-semibold">🧠 Sobre Mente</button>
+            <button type="button" onclick="openInfoModal('trunkCorpo')" class="btn-holo py-1.5 rounded-lg text-[11px] font-semibold">⚔️ Sobre Corpo</button>
+          </div>
+        `
+      },
+      trunkAlma: {
+        title: '✨ Tronco Alma (Peso Fixo 4×)',
+        body: `
+          <p><strong>Por que a Alma tem o maior peso (4×)?</strong><br/>Na antropologia clássica (Aristóteles e Santo Tomás de Aquino), sem reta intenção e caráter firme, inteligência e força física perdem o rumo. Por isso a Alma é o leme do Aegis.</p>
+          <ul class="list-disc pl-4 space-y-1.5 text-slate-300 mt-2">
+            <li><strong>🙏 Oração (Rosário &amp; Orações várias):</strong> relação viva com o fim último, onde se busca luz, ordem interior e perseverança.</li>
+            <li><strong>⚖️ Virtudes Cardeais:</strong> do latim <em>cardo</em> ("dobradiça") — as 4 dobradiças da vida moral: <strong>Prudência</strong> (discernir o bem), <strong>Justiça</strong> (dar a cada um o devido), <strong>Fortaleza</strong> (suportar o difícil sem recuar) e <strong>Temperança</strong> (governar os próprios apetites).</li>
+          </ul>
+        `
+      },
+      trunkMente: {
+        title: '🧠 Tronco Mente (Peso Fixo 2×)',
+        body: `
+          <p><strong>Por que a Mente tem peso 2×?</strong><br/>É a faculdade pela qual conhecemos a realidade, resolvemos problemas e traduzimos princípios em decisões concretas — dirigindo o esforço físico com método e lucidez.</p>
+          <ul class="list-disc pl-4 space-y-1.5 text-slate-300 mt-2">
+            <li><strong>🧠 Inteligência (Raciocínio Lógico &amp; Criatividade):</strong> mede a capacidade ativa da mente de analisar com rigor e sintetizar ideias novas.</li>
+            <li><strong>📚 Conhecimento — 7 Artes Liberais:</strong> currículo clássico dividido em dois ciclos:
+              <br/>• <em>Trivium</em> (artes da palavra e do pensamento): <strong>Gramática</strong> (linguagem/idiomas), <strong>Dialética</strong> (pensamento crítico e filosofia) e <strong>Retórica</strong> (comunicação, ensino e persuasão).
+              <br/>• <em>Quadrivium</em> (artes do número e do cosmos): <strong>Aritmética</strong> (números/finanças), <strong>Geometria</strong> (espaço/forma), <strong>Música</strong> (harmonia/proporção) e <strong>Astrologia (Tradição Clássica)</strong> — o estudo tradicional da ordem celeste, dos ciclos planetários, dignidades, simbologia clássica e correspondências naturais do cosmos (como em Ptolomeu, Bonatti e Lilly, distinto de horóscopos superficiais).
+            </li>
+          </ul>
+        `
+      },
+      trunkCorpo: {
+        title: '⚔️ Tronco Corpo (Peso Fixo 1× — Vigor & Regime)',
+        body: `
+          <p><strong>Por que o Corpo tem peso 1× (mas continua essencial)?</strong><br/>O corpo é o instrumento da vida ativa: sem saúde, energia e resistência, até a melhor mente trava. Ele tem peso 1× por ser meio (não fim), mas a <strong>Trava do Elo Mais Fraco</strong> impede que seja negligenciado.</p>
+          <ul class="list-disc pl-4 space-y-1.5 text-slate-300 mt-2">
+            <li><strong>💪 Vigor:</strong> a <em>potência ativa</em> do corpo — Força, Resistência, Velocidade &amp; Agilidade, Mobilidade &amp; Equilíbrio e Combate.</li>
+            <li><strong>❤️ Regime:</strong> do latim <em>regimen</em> ("governo" ou "regra de vida"), termo clássico da medicina hipocrática e medieval (como o <em>Regimen Sanitatis</em>). <strong>Não significa "fazer dieta para emagrecer"</strong>, mas sim governar sabiamente o corpo no cotidiano: <strong>Sono &amp; Repouso</strong>, <strong>Nutrição &amp; Hidratação</strong>, <strong>Respiração &amp; Postura</strong> e <strong>Ascese Corporal</strong> (jejum, frio e domínio voluntário sobre o conforto).</li>
+          </ul>
+        `
+      },
+      regime: {
+        title: '❤️ Por que a nomenclatura "Regime"?',
+        body: `
+          <p>No Aegis System, <strong>Regime</strong> recupera seu sentido original do latim <strong><em>regimen</em></strong> — que significa <strong>"governo", "direção" ou "regra de vida"</strong> (da tradição clássica hipocrática e medieval, como o célebre <em>Regimen Sanitatis</em>).</p>
+          <p class="mt-1.5">Ele <strong>não</strong> se refere apenas a "fazer dieta para emagrecer", mas ao conjunto dos 4 hábitos vitais que sustentam a saúde e o autodomínio do corpo todos os dias:</p>
+          <ul class="list-disc pl-4 space-y-1 text-slate-300 mt-1.5">
+            <li><strong>💤 Sono &amp; Repouso:</strong> ritmo circadiano e recuperação real.</li>
+            <li><strong>💧 Nutrição &amp; Hidratação:</strong> combustível limpo e sobriedade à mesa.</li>
+            <li><strong>☀️ Respiração &amp; Postura:</strong> alinhamento corporal e calma autonômica.</li>
+            <li><strong>🔥 Ascese Corporal:</strong> jejum, frio e domínio voluntário sobre o conforto para que o corpo obedeça à vontade.</li>
           </ul>
         `
       },
