@@ -3,14 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#020617" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Aegis System" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180.png" />
-  <link rel="apple-touch-icon" href="../icon.png" />
-  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <title>Aegis System — Árvore de Habilidades Circular</title>
 
   <!-- Tailwind CSS (local offline) -->
@@ -470,6 +462,323 @@
     ::-webkit-scrollbar-thumb:hover {
       background: rgba(56, 189, 248, 0.5);
     }
+
+    /* =========================================================================
+       AEGIS v5.4.0 — POP-OUTS, HUD DINÂMICO, MANUAL DE HEPHAESTUS, RUNAS,
+       URGÊNCIA & TEMAS EXPERIMENTAIS COMPLETOS (PREVIEW 2 MIN)
+       ========================================================================= */
+    @media (min-width: 720px) {
+      #inspector-panel.popout-mode-hidden { display: none !important; }
+      #inspector-panel.popout-drawer-open {
+        position: fixed !important;
+        top: 68px !important;
+        right: 14px !important;
+        bottom: 14px !important;
+        left: auto !important;
+        width: 390px !important;
+        max-height: calc(100vh - 84px) !important;
+        border-radius: 18px !important;
+        transform: translateY(0) !important;
+        z-index: 45 !important;
+      }
+    }
+
+    #tree-popout-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    @media (min-width: 720px) {
+      #tree-popout-stage.visible { display: flex; }
+    }
+    .tree-popout-frame {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: min(920px, calc(100% - 28px));
+      gap: clamp(120px, 18vw, 230px);
+    }
+    .tree-popout-card {
+      width: clamp(235px, 31vw, 318px);
+      max-height: calc(100vh - 200px);
+      overflow-y: auto;
+      pointer-events: auto;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+      animation: popoutIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tree-popout-card.kb-active-left {
+      border-color: rgba(56, 189, 248, 0.92) !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 0 26px rgba(56, 189, 248, 0.32), 0 18px 40px rgba(2, 6, 23, 0.65) !important;
+      transform: translateY(-2px);
+    }
+    .tree-popout-card.kb-active-right {
+      border-color: rgba(251, 191, 36, 0.92) !important;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 0 26px rgba(245, 176, 65, 0.32), 0 18px 40px rgba(2, 6, 23, 0.65) !important;
+      transform: translateY(-2px);
+    }
+    .popout-kb-selected {
+      outline: 2px solid #fef08a !important;
+      outline-offset: 2px;
+      box-shadow: 0 0 16px rgba(254, 240, 138, 0.45) !important;
+    }
+    @keyframes popoutIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* HUD Dinâmico de 3 Barras Finas (Canto Superior Esquerdo — sem caixa pesada!) */
+    #dynamic-node-hud {
+      position: absolute;
+      top: 16px;
+      left: 18px;
+      z-index: 16;
+      width: 268px;
+      pointer-events: auto;
+      text-shadow: 0 1px 8px rgba(2, 6, 23, 0.95);
+    }
+    .dyn-hud-bar-track {
+      height: 3.5px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+    .dyn-hud-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Overlay < ASCENSÃO > com Runas e Alfabetos Antigos */
+    #runic-ascend-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, rgba(2,6,23,0.38) 0%, rgba(4,12,30,0.90) 48%, rgba(2,6,23,0.38) 100%);
+      backdrop-filter: blur(4px);
+      cursor: pointer;
+    }
+    #runic-ascend-overlay.open { display: flex; }
+    .runic-rule {
+      height: 1px;
+      width: min(440px, 82vw);
+      background: linear-gradient(90deg, transparent, rgba(245,176,65,0.92), rgba(56,189,248,0.92), rgba(245,176,65,0.92), transparent);
+      box-shadow: 0 0 14px rgba(56,189,248,0.6);
+    }
+    .cipher-char { display: inline-block; transition: color 0.18s ease, text-shadow 0.2s ease; }
+    .cipher-char.glyph-flux { color: #7dd3fc; text-shadow: 0 0 16px rgba(56,189,248,0.92); }
+    .cipher-char.glyph-flash { color: #ffffff; text-shadow: 0 0 28px #ffffff, 0 0 14px #f5b041; }
+    .cipher-char.glyph-locked { color: #ffffff; text-shadow: 0 0 18px rgba(56,189,248,0.55); }
+    .cipher-kicker .glyph-locked { color: #fde68a; }
+    .cipher-sub .glyph-locked { color: #e0f2fe; }
+    @keyframes runicSealSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .runic-seal-spin { transform-origin: center; animation: runicSealSpin 28s linear infinite; }
+
+    /* Manual de Hephaestus */
+    .manual-nav-item {
+      width: 100%;
+      text-align: left;
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+      border: 1px solid transparent;
+      background: transparent;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .manual-nav-item:hover {
+      color: #f8fafc;
+      background: rgba(56, 189, 248, 0.10);
+      border-color: rgba(56, 189, 248, 0.22);
+    }
+    .manual-nav-item.active {
+      color: #fef08a;
+      background: linear-gradient(90deg, rgba(245, 176, 65, 0.20), rgba(56, 189, 248, 0.12));
+      border-color: rgba(245, 176, 65, 0.55);
+      box-shadow: 0 0 14px rgba(245, 176, 65, 0.16);
+      font-weight: 600;
+    }
+    .manual-article-body p { line-height: 1.72; color: #dbeafe; }
+    .manual-article-body ul { margin-top: 0.75rem; }
+    .manual-article-body li { line-height: 1.65; }
+
+    /* Sub-abas compactas */
+    .subtab-pill {
+      padding: 6px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(15, 23, 42, 0.55);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .subtab-pill:hover { color: #e2e8f0; border-color: rgba(56, 189, 248, 0.35); }
+    .subtab-pill.active {
+      color: #e0f2fe;
+      background: rgba(14, 165, 233, 0.22);
+      border-color: rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.18);
+    }
+
+    /* Alertas Críticos de Urgência (Azul vs Vermelho) */
+    #urgency-alert-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 6, 23, 0.80);
+      backdrop-filter: blur(5px);
+    }
+    #urgency-alert-overlay.open { display: flex; }
+    .urgency-card-red {
+      background: linear-gradient(180deg, rgba(69, 10, 26, 0.92), rgba(15, 7, 18, 0.96));
+      border: 1px solid rgba(251, 113, 133, 0.72);
+      box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.28), 0 0 42px rgba(244, 63, 94, 0.36), inset 0 0 28px rgba(244, 63, 94, 0.14);
+    }
+    .urgency-card-blue {
+      background: linear-gradient(180deg, rgba(8, 28, 58, 0.94), rgba(5, 13, 28, 0.97));
+      border: 1px solid rgba(56, 189, 248, 0.72);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25), 0 0 42px rgba(56, 189, 248, 0.30), inset 0 0 28px rgba(56, 189, 248, 0.12);
+    }
+
+    /* Banner Flutuante do Preview Ao Vivo (2 minutos — posicionado limpo no topo!) */
+    #theme-preview-banner {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 75;
+      max-width: calc(100vw - 24px);
+    }
+
+    /* =========================================================================
+       4 TEMAS EXPERIMENTAIS COMPLETOS (APLICADOS NA ÁRVORE E NO SISTEMA INTEIRO)
+       ========================================================================= */
+    @keyframes aegisOrbitSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .aegis-orbit-cw { transform-box: fill-box; transform-origin: center; animation: aegisOrbitSlow 52s linear infinite; }
+
+    /* 1. Brasão Etéreo (Vidro Luminoso Holográfico) */
+    body[data-aegis-theme="ethereal_crest"] {
+      background-color: #0b111c;
+      background-image:
+        radial-gradient(ellipse 85% 65% at 50% 38%, rgba(254, 240, 138, 0.10), transparent 52%),
+        radial-gradient(ellipse 80% 60% at 80% 80%, rgba(56, 189, 248, 0.10), transparent 55%),
+        linear-gradient(160deg, #121826 0%, #090e19 100%) !important;
+    }
+    body[data-aegis-theme="ethereal_crest"] .holo-panel {
+      background: rgba(14, 21, 36, 0.76);
+      border-color: rgba(255, 255, 255, 0.26);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    body[data-aegis-theme="ethereal_crest"] .holo-card {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    /* 2. Névoa Marfim (Monocromático Puro) */
+    body[data-aegis-theme="monochrome_frost"] {
+      background-color: #0c0d10;
+      background-image:
+        radial-gradient(ellipse 82% 68% at 50% 46%, rgba(235, 224, 205, 0.14) 0%, rgba(68, 64, 58, 0.24) 40%, #0c0d10 82%),
+        linear-gradient(160deg, #1a1917 0%, #111216 55%, #090a0d 100%) !important;
+      color: #f8fafc;
+    }
+    body[data-aegis-theme="monochrome_frost"] header {
+      background: rgba(15, 16, 20, 0.86) !important;
+      border-color: rgba(255, 255, 255, 0.16) !important;
+    }
+    body[data-aegis-theme="monochrome_frost"] .holo-panel {
+      background: rgba(18, 19, 24, 0.78);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+    body[data-aegis-theme="monochrome_frost"] .holo-card {
+      background: rgba(255, 255, 255, 0.045);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    body[data-aegis-theme="monochrome_frost"] .btn-holo {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.34);
+      color: #ffffff;
+    }
+    body[data-aegis-theme="monochrome_frost"] .btn-gold {
+      background: linear-gradient(135deg, rgba(245, 232, 198, 0.28), rgba(255, 255, 255, 0.16));
+      border-color: rgba(255, 255, 255, 0.72);
+      color: #ffffff;
+    }
+
+    /* 3. Holograma Azul Celestial */
+    body[data-aegis-theme="celestial_blue"] {
+      background-color: #030916;
+      background-image:
+        radial-gradient(ellipse 84% 70% at 50% 48%, rgba(56, 189, 248, 0.20) 0%, rgba(14, 52, 98, 0.42) 38%, rgba(6, 18, 40, 0.94) 74%, #030916 100%),
+        linear-gradient(155deg, #051226 0%, #071b36 48%, #030a18 100%) !important;
+    }
+    body[data-aegis-theme="celestial_blue"] header {
+      background: rgba(4, 15, 34, 0.84) !important;
+      border-color: rgba(125, 211, 252, 0.26) !important;
+    }
+    body[data-aegis-theme="celestial_blue"] .holo-panel {
+      background: rgba(5, 18, 40, 0.74);
+      border-color: rgba(125, 211, 252, 0.36);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.12), 0 12px 30px rgba(2, 8, 22, 0.55);
+    }
+    body[data-aegis-theme="celestial_blue"] .holo-card {
+      background: rgba(14, 165, 233, 0.08);
+      border-color: rgba(125, 211, 252, 0.24);
+    }
+    body[data-aegis-theme="celestial_blue"] .tree-popout-card {
+      background: radial-gradient(ellipse at center, rgba(4, 15, 34, 0.84) 0%, rgba(4, 15, 34, 0.52) 100%);
+      border-top: 1px solid rgba(186, 230, 253, 0.72) !important;
+      border-bottom: 1px solid rgba(186, 230, 253, 0.52) !important;
+      border-left-color: transparent !important;
+      border-right-color: transparent !important;
+      border-radius: 6px !important;
+    }
+
+    /* 4. Medieval Minimalista (Azul Safira + Ouro Antigo) */
+    body[data-aegis-theme="medieval_hex_gold"] {
+      background-color: #030814;
+      background-image:
+        radial-gradient(ellipse 84% 70% at 50% 48%, rgba(56, 189, 248, 0.17) 0%, rgba(13, 46, 88, 0.44) 38%, rgba(6, 17, 38, 0.95) 75%, #030814 100%),
+        linear-gradient(155deg, #051126 0%, #081c38 48%, #030916 100%) !important;
+    }
+    body[data-aegis-theme="medieval_hex_gold"] header {
+      background: rgba(5, 14, 32, 0.88) !important;
+      border-color: rgba(229, 193, 117, 0.28) !important;
+    }
+    body[data-aegis-theme="medieval_hex_gold"] .holo-panel {
+      background: rgba(6, 17, 38, 0.80);
+      border-color: rgba(229, 193, 117, 0.34);
+      box-shadow: 0 0 22px rgba(229, 193, 117, 0.09), 0 12px 32px rgba(2, 7, 18, 0.6);
+    }
+    body[data-aegis-theme="medieval_hex_gold"] .holo-card {
+      background: rgba(14, 38, 72, 0.36);
+      border-color: rgba(229, 193, 117, 0.22);
+    }
+    body[data-aegis-theme="medieval_hex_gold"] .tree-popout-card {
+      background: radial-gradient(ellipse at center, rgba(4, 15, 34, 0.86) 0%, rgba(4, 15, 34, 0.56) 100%);
+      border-top: 1px solid rgba(243, 217, 155, 0.72) !important;
+      border-bottom: 1px solid rgba(243, 217, 155, 0.52) !important;
+      border-left-color: transparent !important;
+      border-right-color: transparent !important;
+      border-radius: 6px !important;
+    }
+
   </style>
 </head>
 <body class="flex flex-col min-h-screen text-slate-100 selection:bg-sky-500/30 selection:text-sky-100">
@@ -528,7 +837,7 @@
           <span id="hud-cloud-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
           <span id="hud-cloud-label">👤 Perfil</span>
         </button>
-        <button type="button" onclick="openTutorial(0)" title="Abrir Tutorial Guiado do AEGIS" class="tab-btn text-amber-300 border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20">📖</button>
+        <button class="tab-btn border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200" data-tab="manual" onclick="openHephaestusManual(activeManualTopic)" title="Manual de Hephaestus — Enciclopédia do Aegis">📜 Manual</button>
       </nav>
     </div>
   </header>
@@ -613,14 +922,51 @@
           </g>
         </svg>
 
-        <!-- Legenda / Resumo dos Pilares (Desktop apenas) -->
-        <div id="tree-legend" class="absolute top-3 left-3 holo-panel rounded-xl px-3 py-2 text-xs z-10 max-w-xs hidden lg:block">
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-[11px] uppercase tracking-wider text-sky-400 font-semibold">Pilares (Rank &amp; XP)</span>
-            <button type="button" class="info-i-btn" onclick="openInfoModal('pillars')" title="Sobre os 3 Pilares">i</button>
+        <!-- Pop-outs Flutuantes no Visual Atual (Desktop >= 720px — Alt+←/→ foca!) -->
+        <div id="tree-popout-stage">
+          <div class="tree-popout-frame">
+            <div id="popout-left" class="tree-popout-card holo-panel rounded-2xl p-4 space-y-3 border border-sky-400/35 shadow-2xl"></div>
+            <div id="popout-right" class="tree-popout-card holo-panel rounded-2xl p-4 space-y-3 border border-amber-400/35 shadow-2xl"></div>
           </div>
-          <div id="legend-trunks" class="flex flex-wrap gap-x-3 gap-y-1 text-slate-200"></div>
         </div>
+
+        <!-- Barra discreta no topo-centro quando no Núcleo -->
+        <div id="popout-core-bar" class="hidden lg:flex items-center gap-2 absolute top-3 left-1/2 -translate-x-1/2 z-10">
+          <button type="button" onclick="togglePopoutDrawer(true)" class="holo-panel hover:border-sky-300/60 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-sky-200 flex items-center gap-1.5 shadow-lg transition">
+            🛡️ Resumo Global
+          </button>
+          <button type="button" onclick="openHephaestusManual('system')" class="holo-panel hover:border-amber-300/60 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-amber-200 flex items-center gap-1.5 shadow-lg transition">
+            📜 Manual
+          </button>
+        </div>
+
+        <!-- Overlay < ASCENSÃO > com Runas e Alfabetos Antigos (ESC fecha só ele!) -->
+        <div id="runic-ascend-overlay" onclick="closeRunicAscend()">
+          <div class="relative w-full max-w-2xl px-6 py-10 text-center flex flex-col items-center justify-center">
+            <svg viewBox="0 0 240 240" class="w-60 h-60 absolute opacity-25 pointer-events-none runic-seal-spin">
+              <polygon points="120,18 208,69 208,171 120,222 32,171 32,69" fill="none" stroke="#f5b041" stroke-width="1.2" />
+              <circle cx="120" cy="120" r="95" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 7" />
+              <polygon points="120,38 191,79 191,161 120,202 49,161 49,79" fill="none" stroke="#bae6fd" stroke-width="0.9" stroke-dasharray="14 6" />
+            </svg>
+            <div class="runic-rule mb-4"></div>
+            <div id="runic-kicker" class="cipher-kicker font-rpg text-xs sm:text-sm tracking-[0.38em] font-bold"></div>
+            <div id="runic-title" class="font-rpg text-3xl sm:text-5xl font-extrabold tracking-[0.12em] mt-2"></div>
+            <div id="runic-sub" class="cipher-sub font-mono-num text-xs sm:text-sm tracking-[0.16em] mt-3"></div>
+            <div id="runic-meta" class="font-mono-num text-[11px] tracking-[0.18em] text-sky-200/80 mt-1.5"></div>
+            <div class="runic-rule mt-5"></div>
+            <div class="text-[10px] font-mono-num uppercase tracking-[0.2em] text-slate-400/85 mt-5">ESC ou clique para fechar</div>
+          </div>
+        </div>
+
+        <!-- Overlay de Alerta Crítico / Urgência (Semântica instantânea Azul vs Vermelho) -->
+        <div id="urgency-alert-overlay" onclick="if(event.target===this) closeUrgencyAlert()">
+          <div id="urgency-alert-box" class="w-[min(430px,92vw)] rounded-2xl p-6 text-center space-y-4"></div>
+        </div>
+
+
+        <!-- HUD Dinâmico de 3 Barras Finas (Canto Superior Esquerdo — sem caixa pesada!) -->
+        <div id="tree-legend" class="hidden"><div id="legend-trunks"></div></div>
+        <div id="dynamic-node-hud" class="hidden lg:block"></div>
 
         <!-- Mascote Coruja Aegis Flutuante (Reage a eventos + Status rápido) -->
         <button id="owl-companion-btn" type="button" onclick="openOwlStatusModal()" title="Coruja Guardiã Aegis — clique para ver status e som"
@@ -659,7 +1005,7 @@
           <div class="hidden lg:flex items-center gap-2 holo-panel rounded-xl px-3 py-2 text-[11px] text-slate-400">
             <span>⌨️ <strong class="text-sky-300">Setas</strong> navegar</span>
             <span class="text-slate-600">•</span>
-            <span><strong class="text-sky-300">Botão direito 3s</strong> mover nó</span>
+            <span><strong class="text-amber-300">Alt+←/→</strong> pop-outs</span><span class="text-slate-600">•</span><span><strong class="text-sky-300">Alt+↑/↓</strong> +Tarefa/Sub-ramo</span>
             <span class="text-slate-600">•</span>
             <span><strong class="text-sky-300">Esc</strong> núcleo</span>
           </div>
@@ -676,13 +1022,13 @@
 
       <!-- Painel Inspetor (Lateral no Desktop / Bottom Sheet Nativo no Mobile!) -->
       <aside id="inspector-panel"
-        class="fixed lg:static inset-x-0 bottom-0 lg:inset-y-0 lg:right-0 lg:left-auto z-50 lg:z-20 w-full lg:w-96 max-h-[82vh] lg:max-h-none rounded-t-3xl lg:rounded-none holo-panel border-t lg:border-t-0 lg:border-l border-sky-400/35 lg:border-sky-500/20 flex flex-col transform translate-y-full lg:translate-y-0 transition-transform duration-200 ease-out shadow-2xl">
+        class="popout-mode-hidden fixed lg:static inset-x-0 bottom-0 lg:inset-y-0 lg:right-0 lg:left-auto z-50 lg:z-20 w-full lg:w-96 max-h-[82vh] lg:max-h-none rounded-t-3xl lg:rounded-none holo-panel border-t lg:border-t-0 lg:border-l border-sky-400/35 lg:border-sky-500/20 flex flex-col transform translate-y-full lg:translate-y-0 transition-transform duration-200 ease-out shadow-2xl">
         <div id="inspector-drag-handle" onclick="closeInspectorMobile()" class="lg:hidden pt-2.5 pb-1 flex justify-center cursor-pointer">
           <div class="w-11 h-1.5 rounded-full bg-slate-600/80"></div>
         </div>
         <div class="px-4 py-2.5 lg:py-3 border-b border-slate-800/90 flex items-center justify-between gap-2">
           <h2 id="inspector-title" class="font-rpg text-sm font-bold text-sky-200 truncate">🛡️ Núcleo Central</h2>
-          <button onclick="closeInspectorMobile()" class="lg:hidden px-3 py-1.5 rounded-xl bg-slate-800 text-xs text-slate-200 font-semibold">Fechar</button>
+          <button onclick="closeInspectorMobile(); togglePopoutDrawer(false);" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">Fechar</button>
         </div>
         <div id="inspector-content" class="flex-1 overflow-y-auto p-4 pb-8 lg:pb-4 space-y-4"></div>
       </aside>
@@ -738,6 +1084,7 @@
         <button onclick="unfreezeToday()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Descongelar Dia</button>
       </div>
 
+      <div id="daily-quest-urgency-banner" class="rounded-2xl p-4 sm:p-5 border border-sky-400/40 bg-gradient-to-r from-slate-950/95 via-sky-950/55 to-slate-950/95 shadow-xl space-y-3"></div>
       <div id="checkin-tasks-container" class="space-y-4"></div>
     </section>
 
@@ -921,6 +1268,18 @@
 
     <!-- 6. ABA CONFIGURAR -->
     <section id="tab-config" class="tab-section hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5">
+      <div class="holo-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <h2 class="font-rpg text-lg font-bold text-sky-200">⚙️ Configurar</h2>
+          <button type="button" class="info-i-btn" onclick="openHephaestusManual('system')" title="Manual de Hephaestus">i</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5" id="config-subtabs">
+          <button type="button" class="subtab-pill active" data-cfg="account" onclick="setConfigSubtab('account')">☁️ Conta</button>
+          <button type="button" class="subtab-pill" data-cfg="system" onclick="setConfigSubtab('system')">🎯 Sistema</button>
+          <button type="button" class="subtab-pill" data-cfg="alerts" onclick="setConfigSubtab('alerts')">🔔 Alertas</button>
+          <button type="button" class="subtab-pill" data-cfg="data" onclick="setConfigSubtab('data')">💾 Backup</button>
+        </div>
+      </div>
       <!-- Conta na Nuvem & Sincronização -->
       <div class="holo-panel rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1048,7 +1407,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.3.3</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.4.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -1058,6 +1417,47 @@
         <div id="cfg-update-status" class="text-xs text-slate-400">O AEGIS verifica novas versões automaticamente sempre que você estiver conectado.</div>
       </div>
     </section>
+
+    <!-- ABA DEDICADA: MANUAL DE HEPHAESTUS (ÍNDICE LATERAL + TECLADO) -->
+    <section id="tab-manual" class="tab-section hidden max-w-6xl w-full mx-auto px-4 py-6 space-y-4">
+      <div class="holo-panel rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border border-amber-400/30">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">📜</div>
+          <div class="min-w-0">
+            <h2 class="font-rpg text-lg sm:text-xl font-bold text-amber-200 truncate">Manual de Hephaestus</h2>
+            <p class="text-[11px] text-slate-400">Enciclopédia do Aegis System • <strong class="text-sky-300">↑/↓</strong> trocar capítulo • <strong class="text-sky-300">Esc</strong> voltar</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="returnFromManual()" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">← Voltar</button>
+          <button type="button" onclick="openTutorial(0)" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 font-semibold">Tour Guiado</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-4 items-start">
+        <aside class="holo-panel rounded-2xl p-3.5 space-y-3 lg:sticky lg:top-[76px]">
+          <input id="manual-search-input" type="text" placeholder="🔍 Filtrar capítulo..." oninput="renderHephaestusSidebar(this.value)"
+            class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400/70" />
+          <div id="manual-sidebar-list" class="space-y-3 max-h-[64vh] overflow-y-auto pr-1"></div>
+        </aside>
+        <article id="manual-content-panel" class="holo-panel rounded-2xl p-5 sm:p-7 space-y-5 border border-sky-400/20 min-h-[420px]"></article>
+      </div>
+    </section>
+
+    <!-- BANNER FLUTUANTE DO PREVIEW AO VIVO DE TEMA (ATÉ 2 MINUTOS) -->
+    <div id="theme-preview-banner" class="hidden holo-panel rounded-2xl px-4 py-2.5 border border-amber-400/70 bg-slate-950/95 shadow-2xl flex flex-wrap items-center justify-center gap-3">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono-num text-[10px] font-bold">👁️ PREVIEW</span>
+        <strong id="theme-preview-name" class="font-rpg text-slate-100"></strong>
+        <span class="text-slate-500">•</span>
+        <span id="theme-preview-timer" class="font-mono-num text-amber-300 font-extrabold">02:00</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="theme-preview-buy-btn" type="button" onclick="buyPreviewedTheme()" class="btn-gold px-3 py-1.5 rounded-xl text-[11px] font-extrabold">🛒 Comprar</button>
+        <button type="button" onclick="stopThemePreview(true)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 font-semibold">✕ Encerrar</button>
+      </div>
+    </div>
+
   </main>
 
   <!-- =====================================================================
@@ -1156,7 +1556,8 @@
         </span>
         <span class="text-slate-500 text-sm">›</span>
       </button>
-      <button type="button" onclick="closeMobileMoreSheet(); openTutorial(0)" class="w-full holo-card rounded-2xl px-4 py-3.5 flex items-center justify-between text-left">
+      <button type="button" onclick="closeMobileMoreSheet(); openHephaestusManual('system')" class="holo-card rounded-2xl p-3.5 text-left flex items-center gap-3 border border-amber-400/35"><span class="text-xl">📜</span><div><div class="font-bold text-xs text-amber-200">Manual de Hephaestus</div><div class="text-[10px] text-slate-400">Enciclopédia completa do Aegis</div></div></button>
+          <button type="button" onclick="closeMobileMoreSheet(); openTutorial(0)" class="w-full holo-card rounded-2xl px-4 py-3.5 flex items-center justify-between text-left">
         <span class="flex items-center gap-3">
           <span class="text-xl">📖</span>
           <span>
@@ -2529,8 +2930,8 @@
         );
       });
 
-      // Fase 2: Separação global anti-colisão garantindo que NENHUM par de nós se sobreponha
-      resolveTreeLayoutCollisions(baseTreeLayoutNodes);
+      // Fase 2: Órbitas Gravitacionais Equidistantes Adaptativas (Raiz em 0,0)
+      const orbitRadiiMap = applyGravitationalOrbitLayout(baseTreeLayoutNodes);
 
       const byKey = new Map(baseTreeLayoutNodes.map(n => [n.key, n]));
       let maxRadius = 715;
@@ -2539,14 +2940,8 @@
         if (r + 60 > maxRadius) maxRadius = Math.ceil((r + 60) / 130) * 130;
       });
 
-      // Anéis guias dinâmicos cobrindo toda a extensão real da árvore
-      ringsEl.innerHTML = typeof buildTreeRingsMarkup === 'function'
-        ? buildTreeRingsMarkup(activeStyle, maxRadius)
-        : [180, 325, 455, 585, 715].map((r, i) => `
-        <polygon points="${hexPoints(r)}" fill="none"
-          stroke="rgba(56, 189, 248, ${i === 0 ? 0.16 : 0.07})"
-          stroke-width="1" stroke-dasharray="${i === 0 ? '5 7' : '2 9'}" />
-      `).join('');
+      // Sem círculos de órbita visíveis (apenas auras sutis para temas experimentais que usam brilho de fundo)
+      ringsEl.innerHTML = renderGravitationalOrbitRings(activeStyle, orbitRadiiMap);
 
       // Fase 3: Renderiza todas as conexões e nós já nas posições finais sem sobreposição
       let linksMarkup = '';
@@ -2816,7 +3211,7 @@
 
       const hubKey = 'ghost:hub';
       const hubFocused = selectedRef.type === 'ghost';
-      const hubExpanded = ghostMode === 'subbranch' && (selectedRef.type === 'ghost' || selectedRef.type === 'ghost-choice');
+      const hubExpanded = (ghostMode === 'subbranch' || ghostMode === 'branch') && (selectedRef.type === 'ghost' || selectedRef.type === 'ghost-choice');
 
       anchor.childKeys.push(hubKey);
       const hubLayout = {
@@ -2863,13 +3258,13 @@
         const p1 = { x: gx + Math.cos(a1) * cDist, y: gy + Math.sin(a1) * cDist };
         const p2 = { x: gx + Math.cos(a2) * cDist, y: gy + Math.sin(a2) * cDist };
 
-        // A opção mais ACIMA (menor Y) é Novo Sub-ramo; a mais ABAIXO (maior Y) é Nova Tarefa
+        // A opção mais ACIMA (menor Y) é Nova Tarefa (↑); a mais ABAIXO (maior Y) é Novo Sub-ramo (↓)
         const topPos = p1.y <= p2.y ? p1 : p2;
         const botPos = p1.y <= p2.y ? p2 : p1;
 
         const choices = [
-          { choice: 'subbranch', label: 'Novo Sub-ramo', icon: '🌿', pos: topPos },
-          { choice: 'activity',  label: 'Nova Tarefa',   icon: '🎯', pos: botPos }
+          { choice: 'activity',  label: '↑ Nova Tarefa',   icon: '🎯', pos: topPos },
+          { choice: 'subbranch', label: '↓ Novo Sub-ramo', icon: '🌿', pos: botPos }
         ];
 
         choices.forEach(c => {
@@ -4269,7 +4664,10 @@
       triggerHaptic('confirm');
       saveState();
       refreshAll();
-      showToast(`⬆️ ${node.name} ascendeu para RANK ${RANKS[node.rankIndex]}! (+${bonusPts} pts • ${trunk.name}: Rank ${RANKS[trunkEff.index]})`, 'gold');
+      if (typeof showRunicAscension === 'function') {
+        showRunicAscension('ASCENSÃO', node.name, `RANK ${RANKS[node.rankIndex]} DESBLOQUEADO  •  +${bonusPts} PTS`, `PILAR ${trunk.name.toUpperCase()}  •  RANK ${RANKS[trunkEff.index]}`);
+      }
+      showToast(`⬆️ ASCENSÃO: ${node.name} → RANK ${RANKS[node.rankIndex]} (+${bonusPts} pts)`, 'gold');
     }
 
     function revalidateRust(trunkId, nodeId) {
@@ -4291,7 +4689,10 @@
       trunk.lastDecayCheckDate = todayISO();
       saveState();
       refreshAll();
-      showToast(`⚔️ ${trunk.name} ascendeu para RANK ${RANKS[trunk.rankIndex]}! Barra de XP zerada.`, 'gold');
+      if (typeof showRunicAscension === 'function') {
+        showRunicAscension('ASCENSÃO DE PILAR', trunk.name, `RANK ${RANKS[trunk.rankIndex]} ALCANÇADO`, `PILAR FIXO • PESO ${trunk.weight}×`);
+      }
+      showToast(`⚔️ PILAR ${trunk.name} → RANK ${RANKS[trunk.rankIndex]}!`, 'gold');
     }
 
     /* =========================================================================
@@ -6235,7 +6636,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.3.3';
+    const APP_VERSION = '5.4.0';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -9087,6 +9488,9 @@
       recordAchievement('🌀', `Portal Concluído: ${goal.title}`, isEarly ? `⚡ Bônus de Antecipação (+${totalXp} XP • +${totalPts} pts)` : `+${totalXp} XP • +${totalPts} pts`);
       playAegisSfx('portal');
       setOwlReaction('celebrate', isEarly ? `⚡ Portal concluído antes do prazo!` : `🌀 Portal de Ascensão concluído!`, 5000);
+      if (typeof showRunicAscension === 'function') {
+        showRunicAscension('PORTAL CONCLUÍDO', goal.title, `+${totalXp} XP  •  +${totalPts} PTS`, isEarly ? 'BÔNUS DE ANTECIPAÇÃO (+50%)' : 'META DE LONGO PRAZO CUMPRIDA');
+      }
       showToast(
         isEarly
           ? `🌀⚡ PORTAL ANTECIPADO! "${goal.title}" rendeu +${totalXp} XP e +${totalPts} pts${betPayout ? ` (incl. 2× aposta: +${betPayout} pts!)` : ' (+50% bônus)!'}`
@@ -10875,6 +11279,9 @@
       }
       playAegisSfx('rankup');
       setOwlReaction('celebrate', `🏆 Boss "${b.title}" derrotado!`, 4800);
+      if (typeof showRunicAscension === 'function') {
+        showRunicAscension('BOSS DERROTADO', b.title, `+${b.rewardXp} XP  •  +${totalPts} PTS`, 'DESAFIO MENSAL CONCLUÍDO');
+      }
       saveState();
       refreshAll();
       showToast(`🏆 BOSS DERROTADO! "${b.title}" rendeu +${b.rewardXp} XP e +${totalPts} pts${betPayout ? ` (inclui 2× da Aposta de Honra!)` : ''}!`, 'gold');
@@ -11058,16 +11465,12 @@
     /* --- 18.14 CARD DE NOVIDADES DA ATUALIZAÇÃO AO ENTRAR NO APP --- */
     const WHATS_NEW_SEEN_KEY = 'aegis_whats_new_seen_ver_v1';
     const WHATS_NEW_HIGHLIGHTS = [
-      { icon: '🎄', title: 'FELIZ NATAL! Papai Noel chegou adiantado!', desc: 'Preparamos um super pacote de Natal reunindo todas as novidades que acabaram de chegar ao Aegis System!' },
-      { icon: '🦉', title: 'Mascote Coruja Guardiã + Efeitos Sonoros', desc: 'A coruja branca estilizada com escudo luminoso agora acompanha seu humor e progresso no app, notificações e widgets — junto com efeitos sonoros.' },
-      { icon: '📱', title: 'Widget To-Do com Scroll & Marcação Direta (Android)', desc: 'Role todas as tarefas do dia direto na tela inicial e marque ou desmarque sem precisar abrir o app (sincronizando XP, pontos e Portais).' },
-      { icon: '🍎', title: 'Pronto para Dispositivos Apple (iPhone, iPad & Mac)', desc: 'Safe-areas nativas (Notch / Dynamic Island), ícone Apple, áudio otimizado no Safari, guia de instalação e atualização em 1 toque.' },
-      { icon: '🛡️', title: 'Economia Útil da Carteira & Apostas de Honra (2×)', desc: 'Use moedas em Escudos Anti-Leniência (+7 dias), Poções Purificadoras contra Debuff, Força Maior (60 pts), 4ª+ pausa (40 pts) e Apostas de Honra (retorno 2×) em Portais e Bosses.' },
-      { icon: '🖼️', title: 'Foto no Ranking, Molduras, Títulos & Perfil Completo', desc: 'Exiba sua foto da galeria no Ranking Global com 5 molduras exclusivas e títulos de prestígio, além da nova página completa de Perfil com bio, conquistas e Árvore Pública visitável.' },
-      { icon: '🎨', title: '5 Estilos de Árvore Circular + Estúdio Estético', desc: 'Alterne entre Hexágono, Constelação Astral, Vitral/Rosácea, Árvore Orgânica e Círculo Rúnico — e personalize cor ou foto de fundo, cores dos troncos, barras de XP, letras e fontes!' },
-      { icon: '📅', title: 'Missões com Calendário, Portais de Ascensão & Boss Mensal', desc: 'Agende missões para dias específicos da semana/mês/ano, ligue grandes metas a tarefas diárias (+50% bônus se concluir antes do prazo) e enfrente o Boss Mensal ou Rivais Sombra.' },
-      { icon: '⏰', title: 'Falha Automática, Retirar Cumprimento & Pausa/Leniência', desc: 'Tarefas não cumpridas até a virada do período falham automaticamente (salvo Força Maior ou Pausa); retirar um cumprimento devolve exatamente o XP e os pontos ganhos; leniência semanal com debuff em cascata.' },
-      { icon: '🎯', title: 'Calibrador Multi-Nós (F→S), Reparentamento, Barras de XP & Guias', desc: 'Calibre vários nós seguidos com critérios específicos (F→S), mova nós com filhos (botão direito 3s ou Editor), veja barras de XP nos ramos/sub-ramos, controle o desfoque e use os guias + botões ⓘ.' }
+      { icon: '🪐', title: 'Órbitas Gravitacionais Equidistantes', desc: 'Sua árvore agora organiza Pilares, Ramos, Sub-ramos e Tarefas em órbitas concêntricas limpas ao redor da Raiz — com espaçamento uniforme e zero nós embaralhados.' },
+      { icon: '✨', title: 'Pop-outs Flutuantes + HUD Dinâmico + Teclado com Alt', desc: 'Árvore em 100% da tela no desktop! Use Alt + ←/→ para focar os pop-outs, Alt + ↑/↓ para abrir as bolhas + (Tarefa em cima, Sub-ramo em baixo) e acompanhe as 3 barrinhas dinâmicas do nó no topo esquerdo.' },
+      { icon: '📜', title: 'Manual de Hephaestus (Enciclopédia Navegável)', desc: 'Todas as explicações do sistema agora vivem em uma aba própria com índice lateral, busca e navegação por teclado (↑/↓ e Esc). Clicar em qualquer botão ⓘ abre direto o capítulo exato!' },
+      { icon: '🔮', title: 'Animação Rúnica de Ascensão & Quadro de Missão Diária', desc: 'Subir de Rank, concluir Portais ou derrotar Bosses dispara a animação de runas e alfabetos antigos se transformando no título da conquista. O Check-in ganhou contagem regressiva até meia-noite e alertas de urgência.' },
+      { icon: '🎨', title: '4 Novos Temas Completos na Loja + Preview Ao Vivo por 2 min!', desc: 'Experimente qualquer tema (incluindo Brasão Etéreo, Névoa Marfim, Azul Celestial e Medieval Minimalista) adaptado na sua própria árvore e no sistema inteiro por até 2 minutos antes de comprar!' },
+      { icon: '⚙️', title: 'Configurar em 4 Sub-abas Limpas', desc: 'Tela de configurações reorganizada em Conta, Sistema, Alertas e Backup para navegação instantânea e menos poluição visual.' }
     ];
 
     function maybeShowWhatsNewOnEntry() {
@@ -11084,14 +11487,14 @@
     }
 
     function openWhatsNewModal(manual = false) {
-      openModal(`🎄 Feliz Natal! Aegis System v${APP_VERSION}`, `
+      openModal(`✨ Novidades do Aegis System v${APP_VERSION}`, `
         <div class="space-y-3 text-xs">
           <div class="holo-card rounded-2xl p-3.5 border border-amber-400/40 bg-gradient-to-br from-sky-950/70 via-slate-900/90 to-amber-950/35 flex items-center gap-3">
             <img src="${OWL_SPRITES.celebrate}" alt="Coruja Aegis" class="w-16 h-16 object-contain owl-sprite-float shrink-0" />
             <div class="space-y-1">
-              <span class="inline-block px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono-num text-[10px] font-bold">EDIÇÃO DE NATAL • v${escapeHtml(APP_VERSION)}</span>
-              <div class="font-rpg text-sm font-extrabold text-sky-100">FELIZ NATAL! Papai Noel chegou adiantado!</div>
-              <p class="text-[11px] text-slate-300">Papai Noel chegou adiantado esse ano e temos atualizações novas para você:</p>
+              <span class="inline-block px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono-num text-[10px] font-bold">ATUALIZAÇÃO v${escapeHtml(APP_VERSION)}</span>
+              <div class="font-rpg text-sm font-extrabold text-sky-100">Aegis System v${escapeHtml(APP_VERSION)} chegou!</div>
+              <p class="text-[11px] text-slate-300">Órbitas limpas, pop-outs com Alt, Manual de Hephaestus, Ascensão Rúnica e Preview de Temas por 2 minutos:</p>
             </div>
           </div>
 
@@ -11152,11 +11555,15 @@
     ];
 
     const TREE_STYLES_CATALOG = [
-      { id: 'hex',           icon: '⬡', name: 'Hexágono Tático',     cost: 0,   desc: 'Estilo padrão holográfico com nós hexagonais nítidos.' },
-      { id: 'constellation', icon: '✨', name: 'Constelação Astral',  cost: 180, desc: 'Nós como estrelas brilhantes ligadas por traços finos e anéis de astrolábio.' },
-      { id: 'stained_glass', icon: '🏛️', name: 'Vitral / Rosácea',   cost: 240, desc: 'Medalhões circulares ornamentados com aro duplo e raios de rosácea clássica.' },
-      { id: 'organic',       icon: '🌿', name: 'Árvore Orgânica',    cost: 280, desc: 'Galhos orgânicos curvos que afinam do tronco aos brotos com nós em gema.' },
-      { id: 'runic',         icon: '🔮', name: 'Círculo Rúnico',     cost: 350, desc: 'Selos geométricos inscritos com losangos e anéis rúnicos estilo Grancrest.' }
+      { id: 'hex',               icon: '⬡',  name: 'Hexágono Tático',          cost: 0,   badge: 'Padrão',       desc: 'Estilo clássico medieval-holográfico com nós hexagonais nítidos.' },
+      { id: 'constellation',     icon: '✨', name: 'Constelação Astral',        cost: 180, badge: 'Clássico',     desc: 'Nós como estrelas brilhantes ligadas por traços finos celestes.' },
+      { id: 'stained_glass',     icon: '🏛️', name: 'Vitral / Rosácea',         cost: 240, badge: 'Clássico',     desc: 'Medalhões circulares ornamentados com aro duplo clássico.' },
+      { id: 'organic',           icon: '🌿', name: 'Árvore Orgânica',          cost: 280, badge: 'Clássico',     desc: 'Galhos orgânicos curvos que afinam do tronco aos brotos com nós em gema.' },
+      { id: 'runic',             icon: '🔮', name: 'Círculo Rúnico',           cost: 350, badge: 'Clássico',     desc: 'Selos geométricos inscritos com losangos e anéis rúnicos.' },
+      { id: 'ethereal_crest',    icon: '🛡️', name: 'Brasão Etéreo',            cost: 320, badge: 'Experimental', fullSystem: true, desc: 'Tema completo: orbes de vidro luminoso com brasão interno, glifos brancos e atmosfera holográfica.' },
+      { id: 'monochrome_frost',  icon: '✦',  name: 'Névoa Marfim',             cost: 340, badge: 'Experimental', fullSystem: true, desc: 'Tema completo: minimalismo monocromático em vidro fosco, luz marfim/prata pura e nós circulares limpos.' },
+      { id: 'celestial_blue',    icon: '💠', name: 'Holograma Azul Celestial', cost: 360, badge: 'Experimental', fullSystem: true, desc: 'Tema completo: paleta em azul safira e ciano luminoso, nós de vidro azul e pop-outs sem caixas.' },
+      { id: 'medieval_hex_gold', icon: '⚜️', name: 'Medieval Minimalista',     cost: 400, badge: 'Experimental', fullSystem: true, desc: 'Tema completo: fusão azul safira profundo + ouro antigo, hexágonos lapidados com faceta interna e barra dourada.' }
     ];
 
     const STUDIO_BG_PRESETS = [
@@ -11208,6 +11615,9 @@
 
     function getActiveTreeStyle() {
       ensureV51EconomyState();
+      if (typeof activeThemePreview === 'object' && activeThemePreview && activeThemePreview.styleId) {
+        return activeThemePreview.styleId;
+      }
       return (state.cosmetics && state.cosmetics.activeTreeStyle) || 'hex';
     }
 
@@ -11253,6 +11663,13 @@
         .font-rpg { font-family: ${fontSpec.css} !important; }
         ${theme.xpBarColor ? `#inspector-content .bg-sky-400 { background-color: ${theme.xpBarColor} !important; }` : ''}
       `;
+      const activeSt = getActiveTreeStyle();
+      const fullThemes = ['ethereal_crest', 'monochrome_frost', 'celestial_blue', 'medieval_hex_gold'];
+      if (fullThemes.includes(activeSt)) {
+        document.body.setAttribute('data-aegis-theme', activeSt);
+      } else {
+        document.body.removeAttribute('data-aegis-theme');
+      }
     }
 
     /* --- 19.1 GEOMETRIA DOS 5 ESTILOS DE ÁRVORE CIRCULAR --- */
@@ -11352,6 +11769,49 @@
           <circle r="${r}" fill="${fill}" stroke="rgba(148,163,184,0.28)" stroke-width="2" />
           <circle r="${r}" fill="none" stroke="${stroke}" stroke-width="${strokeW}" transform="rotate(-90)"
             stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${circOffset.toFixed(1)}" class="${extraClass}" />
+        `;
+      }
+
+      if (style === 'ethereal_crest') {
+        const w = r * 0.68, topY = -r * 0.62, midY = r * 0.14, botY = r * 0.72;
+        const shieldD = `M 0 ${topY.toFixed(1)} C ${(w*0.5).toFixed(1)} ${(topY+r*0.06).toFixed(1)}, ${w.toFixed(1)} ${(topY+r*0.22).toFixed(1)}, ${w.toFixed(1)} ${(topY+r*0.26).toFixed(1)} L ${(w*0.9).toFixed(1)} ${midY.toFixed(1)} C ${(w*0.76).toFixed(1)} ${(r*0.48).toFixed(1)}, ${(w*0.34).toFixed(1)} ${(r*0.66).toFixed(1)}, 0 ${botY.toFixed(1)} C ${(-w*0.34).toFixed(1)} ${(r*0.66).toFixed(1)}, ${(-w*0.76).toFixed(1)} ${(r*0.48).toFixed(1)}, ${(-w*0.9).toFixed(1)} ${midY.toFixed(1)} L ${(-w).toFixed(1)} ${(topY+r*0.26).toFixed(1)} C ${(-w).toFixed(1)} ${(topY+r*0.22).toFixed(1)}, ${(-w*0.5).toFixed(1)} ${(topY+r*0.06).toFixed(1)}, 0 ${topY.toFixed(1)} Z`;
+        const rOut = r + 5;
+        const cOut = 2 * Math.PI * rOut;
+        const oOut = cOut * (1 - Math.max(0, Math.min(1, pct01)));
+        return `
+          <circle r="${rOut.toFixed(1)}" fill="${stroke}" fill-opacity="0.16" stroke="rgba(255,255,255,0.82)" stroke-width="1.5" />
+          <circle r="${rOut.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${strokeW}" transform="rotate(-90)" stroke-dasharray="${cOut.toFixed(1)}" stroke-dashoffset="${oOut.toFixed(1)}" class="${extraClass}" />
+          <path d="${shieldD}" fill="${stroke}" fill-opacity="0.34" stroke="rgba(255,255,255,0.88)" stroke-width="1.4" />
+        `;
+      }
+
+      if (style === 'monochrome_frost') {
+        return `
+          <circle r="${(r + 4).toFixed(1)}" fill="#ffffff" fill-opacity="0.08" />
+          <circle r="${r}" fill="rgba(22, 24, 30, 0.72)" stroke="rgba(255,255,255,0.62)" stroke-width="1.4" />
+          <circle r="${r}" fill="none" stroke="#ffffff" stroke-width="${strokeW}" transform="rotate(-90)"
+            stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${circOffset.toFixed(1)}" class="${extraClass}" />
+        `;
+      }
+
+      if (style === 'celestial_blue') {
+        return `
+          <circle r="${(r + 5).toFixed(1)}" fill="#38bdf8" fill-opacity="0.12" />
+          <circle r="${r}" fill="rgba(7, 29, 58, 0.74)" stroke="rgba(186,230,253,0.75)" stroke-width="1.5" />
+          <circle r="${r}" fill="none" stroke="#38bdf8" stroke-width="${strokeW}" transform="rotate(-90)"
+            stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${circOffset.toFixed(1)}" class="${extraClass}" />
+        `;
+      }
+
+      if (style === 'medieval_hex_gold') {
+        const hexPerim = 6 * r;
+        const hexOff = hexPerim * (1 - Math.max(0, Math.min(1, pct01)));
+        return `
+          <polygon points="${hexPoints(r + (isCore ? 9 : 6))}" fill="#38bdf8" fill-opacity="0.10" stroke="rgba(243,217,155,0.34)" stroke-width="1" />
+          <polygon points="${hexPoints(r)}" fill="rgba(7, 25, 52, 0.84)" stroke="rgba(186,230,253,0.55)" stroke-width="${isCore ? 2.4 : 1.7}" stroke-linejoin="round" />
+          <polygon points="${hexPoints(r - 4)}" fill="none" stroke="rgba(243,217,155,0.28)" stroke-width="0.9" />
+          <path d="${hexPath(r)}" fill="none" stroke="#f3d99b" stroke-width="${strokeW}" stroke-linejoin="round"
+            stroke-dasharray="${hexPerim.toFixed(1)}" stroke-dashoffset="${hexOff.toFixed(1)}" class="${extraClass}" />
         `;
       }
 
@@ -11517,30 +11977,40 @@
         const theme = getCustomTheme();
         const studioOk = !!state.cosmetics.studioUnlocked;
         dyn.innerHTML = `
-          <!-- 5 Estilos de Árvore Circular -->
+          <!-- Estilos & Temas Completos (com Preview Ao Vivo de 2 minutos!) -->
           <div class="holo-panel rounded-2xl p-5 space-y-4">
-            <div>
-              <h3 class="font-rpg text-base font-bold text-sky-200">🌳 Estilos de Árvore Circular</h3>
-              <p class="text-xs text-slate-400">Transforme completamente o formato visual dos nós, anéis e conexões da sua árvore!</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-rpg text-base font-bold text-sky-200">🌳 Temas da Árvore &amp; Sistema</h3>
+                <p class="text-xs text-slate-400">Teste qualquer tema ao vivo na sua própria árvore e sistema inteiro por até <strong>2 minutos</strong> antes de comprar!</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-mono-num font-bold bg-sky-500/15 border border-sky-400/35 text-sky-200">👁️ Preview Grátis • 2 min</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               ${TREE_STYLES_CATALOG.map(st => {
                 const owned = st.cost === 0 || state.cosmetics.ownedTreeStyles.includes(st.id);
-                const active = state.cosmetics.activeTreeStyle === st.id;
+                const active = state.cosmetics.activeTreeStyle === st.id && !(activeThemePreview && activeThemePreview.styleId);
+                const previewing = !!(activeThemePreview && activeThemePreview.styleId === st.id);
                 return `
-                  <div class="holo-card rounded-2xl p-4 space-y-2.5 flex flex-col justify-between ${active ? 'border-amber-400/70 bg-amber-950/20' : ''}">
+                  <div class="holo-card rounded-2xl p-4 space-y-2.5 flex flex-col justify-between ${previewing ? 'border-sky-400/80 bg-sky-950/30 ring-1 ring-sky-400/40' : (active ? 'border-amber-400/70 bg-amber-950/20' : '')}">
                     <div>
-                      <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center justify-between gap-1.5 flex-wrap">
                         <span class="font-rpg text-sm font-bold text-slate-100">${st.icon} ${escapeHtml(st.name)}</span>
-                        ${active ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Ativo</span>' : ''}
+                        <div class="flex items-center gap-1">
+                          ${st.badge === 'Experimental' ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 border border-amber-400/40 text-amber-200">Tema Completo</span>' : ''}
+                          ${previewing ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/25 text-sky-200">👁️ Preview</span>' : (active ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Ativo</span>' : '')}
+                        </div>
                       </div>
-                      <p class="text-[11px] text-slate-400 mt-1">${escapeHtml(st.desc)}</p>
+                      <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${escapeHtml(st.desc)}</p>
                     </div>
-                    <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800 flex-wrap">
                       <span class="font-mono-num text-xs font-bold ${owned ? 'text-emerald-300' : 'text-amber-300'}">${st.cost === 0 ? 'Grátis' : (owned ? '✓ Seu' : `🪙 ${st.cost} pts`)}</span>
-                      ${owned
-                        ? `<button onclick="equipTreeStyle('${st.id}')" ${active ? 'disabled' : ''} class="btn-holo px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-45">${active ? 'Em uso' : 'Aplicar'}</button>`
-                        : `<button onclick="buyTreeStyle('${st.id}')" ${state.wallet < st.cost ? 'disabled' : ''} class="btn-gold px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-40">Desbloquear</button>`}
+                      <div class="flex items-center gap-1.5">
+                        ${!owned ? `<button type="button" onclick="${previewing ? 'stopThemePreview(true)' : `startThemePreview('${st.id}')`}" class="px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/45 text-sky-200 text-[11px] font-bold">${previewing ? '✕ Parar' : '👁️ Testar 2m'}</button>` : ''}
+                        ${owned
+                          ? `<button onclick="equipTreeStyle('${st.id}')" ${active ? 'disabled' : ''} class="btn-holo px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-45">${active ? 'Em uso' : 'Aplicar'}</button>`
+                          : `<button onclick="buyTreeStyle('${st.id}')" ${state.wallet < st.cost ? 'disabled' : ''} class="btn-gold px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-40">Comprar</button>`}
+                      </div>
                     </div>
                   </div>
                 `;
@@ -11764,23 +12234,27 @@
       ensureV51EconomyState();
       const st = TREE_STYLES_CATALOG.find(s => s.id === styleId);
       if (!st || state.wallet < st.cost) return showToast('Saldo insuficiente.', 'warn');
+      if (typeof stopThemePreview === 'function') stopThemePreview(false);
       state.wallet -= st.cost;
       if (!state.cosmetics.ownedTreeStyles.includes(st.id)) state.cosmetics.ownedTreeStyles.push(st.id);
       state.cosmetics.activeTreeStyle = st.id;
-      state.rewardHistory.unshift({ date: todayISO(), title: `🎨 Estilo de Árvore: ${st.name}`, cost: st.cost });
+      state.rewardHistory.unshift({ date: todayISO(), title: `🎨 Tema: ${st.name}`, cost: st.cost });
       playAegisSfx('rankup');
+      applyAestheticStudioTheme();
       saveState();
       refreshAll();
-      showToast(`🎨 Estilo "${st.name}" ativado na sua Árvore!`, 'gold');
+      showToast(`🎨 Tema "${st.name}" desbloqueado e ativado!`, 'gold');
     }
 
     function equipTreeStyle(styleId) {
       ensureV51EconomyState();
+      if (typeof stopThemePreview === 'function') stopThemePreview(false);
       state.cosmetics.activeTreeStyle = styleId;
+      applyAestheticStudioTheme();
       saveState();
       renderTree();
       renderShop();
-      showToast('🎨 Estilo da Árvore atualizado!', 'sky');
+      showToast('🎨 Tema atualizado!', 'sky');
     }
 
     function unlockAestheticStudio() {
@@ -12725,6 +13199,1053 @@
     }
 
 
+
+    /* =========================================================================
+       21. ENGINE AEGIS v5.4.0 — ÓRBITAS GRAVITACIONAIS, POP-OUTS COM ALT,
+           HUD DINÂMICO 3 BARRAS, MANUAL DE HEPHAESTUS, ASCENSÃO RÚNICA,
+           URGÊNCIA DIÁRIA & PREVIEW DE TEMAS POR 2 MINUTOS
+       ========================================================================= */
+
+    // --- 21.1 PREVIEW AO VIVO DE TEMAS (2 MINUTOS) ---
+    let activeThemePreview = null; // { styleId, expiresAt, intervalId }
+
+    function formatPreviewClock(msLeft) {
+      const totalSec = Math.max(0, Math.ceil(msLeft / 1000));
+      const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateThemePreviewBanner() {
+      const banner = document.getElementById('theme-preview-banner');
+      if (!banner) return;
+      if (!activeThemePreview) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const st = TREE_STYLES_CATALOG.find(s => s.id === activeThemePreview.styleId);
+      const msLeft = activeThemePreview.expiresAt - Date.now();
+      if (msLeft <= 0 || !st) {
+        stopThemePreview(true, true);
+        return;
+      }
+      banner.classList.remove('hidden');
+      const nameEl = document.getElementById('theme-preview-name');
+      const timerEl = document.getElementById('theme-preview-timer');
+      const buyBtn = document.getElementById('theme-preview-buy-btn');
+      if (nameEl) nameEl.textContent = `${st.icon} ${st.name}`;
+      if (timerEl) timerEl.textContent = formatPreviewClock(msLeft);
+      if (buyBtn) {
+        buyBtn.textContent = `🛒 Comprar (🪙 ${st.cost} pts)`;
+        buyBtn.disabled = state.wallet < st.cost;
+        buyBtn.classList.toggle('opacity-45', state.wallet < st.cost);
+      }
+    }
+
+    function startThemePreview(styleId) {
+      const st = TREE_STYLES_CATALOG.find(s => s.id === styleId);
+      if (!st) return;
+      if (activeThemePreview && activeThemePreview.intervalId) {
+        clearInterval(activeThemePreview.intervalId);
+      }
+      activeThemePreview = {
+        styleId: st.id,
+        expiresAt: Date.now() + 120 * 1000,
+        intervalId: setInterval(updateThemePreviewBanner, 1000)
+      };
+      applyAestheticStudioTheme();
+      renderTree();
+      renderShop();
+      updateThemePreviewBanner();
+      switchTab('tree');
+      showToast(`👁️ Preview de "${st.name}" ativo por 2 minutos — navegue pela Árvore e pelas abas!`, 'sky');
+    }
+
+    function stopThemePreview(notify = false, expired = false) {
+      if (!activeThemePreview) return;
+      if (activeThemePreview.intervalId) clearInterval(activeThemePreview.intervalId);
+      const prevName = (TREE_STYLES_CATALOG.find(s => s.id === activeThemePreview.styleId) || {}).name || '';
+      activeThemePreview = null;
+      const banner = document.getElementById('theme-preview-banner');
+      if (banner) banner.classList.add('hidden');
+      applyAestheticStudioTheme();
+      renderTree();
+      renderShop();
+      if (notify) {
+        showToast(expired ? `⏰ Preview de "${prevName}" encerrado. Seu tema anterior foi restaurado.` : '👁️ Preview encerrado. Tema anterior restaurado.', 'sky');
+      }
+    }
+
+    function buyPreviewedTheme() {
+      if (!activeThemePreview) return;
+      buyTreeStyle(activeThemePreview.styleId);
+    }
+
+    // --- 21.2 POP-OUTS FLUTUANTES + ALT NAVIGATION ---
+    let popoutDrawerOpen = false;
+    let popoutFocusSide = null;
+    let popoutFocusIdx = 0;
+
+    function getPopoutItems(side) {
+      const container = document.getElementById(side === 'left' ? 'popout-left' : 'popout-right');
+      if (!container) return [];
+      return Array.from(container.querySelectorAll('button:not(:disabled)'));
+    }
+
+    function updatePopoutFocusVisual() {
+      const leftCard = document.getElementById('popout-left');
+      const rightCard = document.getElementById('popout-right');
+      if (leftCard) leftCard.classList.toggle('kb-active-left', popoutFocusSide === 'left');
+      if (rightCard) rightCard.classList.toggle('kb-active-right', popoutFocusSide === 'right');
+
+      document.querySelectorAll('.popout-kb-selected').forEach(el => el.classList.remove('popout-kb-selected'));
+      if (!popoutFocusSide) return;
+      const items = getPopoutItems(popoutFocusSide);
+      if (!items.length) return;
+      if (popoutFocusIdx < 0) popoutFocusIdx = 0;
+      if (popoutFocusIdx >= items.length) popoutFocusIdx = items.length - 1;
+      const target = items[popoutFocusIdx];
+      if (target) {
+        target.classList.add('popout-kb-selected');
+        target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
+
+    function focusPopoutSide(side) {
+      const stage = document.getElementById('tree-popout-stage');
+      if (!stage || !stage.classList.contains('visible')) return;
+      popoutFocusSide = side;
+      popoutFocusIdx = 0;
+      updatePopoutFocusVisual();
+    }
+
+    function togglePopoutDrawer(open) {
+      const panel = document.getElementById('inspector-panel');
+      if (!panel) return;
+      popoutDrawerOpen = !!open;
+      popoutFocusSide = null;
+      panel.classList.toggle('popout-mode-hidden', !popoutDrawerOpen);
+      panel.classList.toggle('popout-drawer-open', popoutDrawerOpen);
+      if (popoutDrawerOpen) {
+        const stage = document.getElementById('tree-popout-stage');
+        if (stage) stage.classList.remove('visible');
+      } else {
+        renderTreePopouts();
+      }
+    }
+
+    function renderTreePopouts() {
+      const stage = document.getElementById('tree-popout-stage');
+      const leftEl = document.getElementById('popout-left');
+      const rightEl = document.getElementById('popout-right');
+      const coreBar = document.getElementById('popout-core-bar');
+      if (!stage || !leftEl || !rightEl) return;
+
+      if (popoutDrawerOpen || selectedRef.type === 'core' || selectedRef.type === 'ghost' || selectedRef.type === 'ghost-choice') {
+        stage.classList.remove('visible');
+        popoutFocusSide = null;
+        if (coreBar) {
+          coreBar.classList.toggle('lg:flex', selectedRef.type === 'core');
+          coreBar.classList.toggle('lg:hidden', selectedRef.type !== 'core');
+        }
+        return;
+      }
+
+      if (coreBar) {
+        coreBar.classList.remove('lg:flex');
+        coreBar.classList.add('lg:hidden');
+      }
+
+      const isSpec = typeof isSpectatorMode === 'function' && isSpectatorMode();
+
+      if (selectedRef.type === 'trunk') {
+        const trunk = findTrunk(selectedRef.trunkId);
+        if (!trunk) { stage.classList.remove('visible'); return; }
+        const eff = getTrunkEffectiveRank(trunk);
+        const displayRank = getDisplayRank(eff.index, eff.secretRank);
+        const pct = Math.min(100, Math.round(((Number(trunk.xp) || 0) / Math.max(1, getTrunkXpTarget(trunk))) * 100));
+        const infoKey = trunk.fixedKey === 'alma' ? 'trunkAlma' : (trunk.fixedKey === 'mente' ? 'trunkMente' : 'trunkCorpo');
+
+        leftEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-lg">${trunk.icon}</span>
+              <div class="min-w-0">
+                <div class="font-rpg text-sm font-bold text-amber-200 truncate">${escapeHtml(trunk.name)}</div>
+                <div class="text-[10px] text-slate-400">Peso ${trunk.weight}× • Pilar Fixo</div>
+              </div>
+            </div>
+            <button type="button" class="info-i-btn" onclick="openHephaestusManual('${infoKey}')" title="Manual de Hephaestus">i</button>
+          </div>
+          <div class="holo-card rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-rpg text-xl font-extrabold text-amber-300 whitespace-nowrap">RANK ${displayRank}</span>
+              <span class="font-mono-num text-xs text-sky-300">${trunk.xp} XP • ${pct}%</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-slate-900/90 overflow-hidden">
+              <div class="h-full rounded-full" style="width:${pct}%; background:${trunk.color}"></div>
+            </div>
+          </div>
+          <div class="space-y-1">
+            ${trunk.children.map(ch => {
+              const ce = getNodeEffectiveRank(ch, trunk);
+              return `
+                <button type="button" onclick="selectNode('${trunk.id}', '${ch.id}')" class="w-full holo-card hover:border-sky-400/50 rounded-xl px-3 py-2 flex items-center justify-between text-xs transition">
+                  <span class="truncate text-slate-100">${getNodeIcon(ch, trunk)} ${escapeHtml(ch.name)}</span>
+                  <span class="font-mono-num text-sky-300 font-bold shrink-0">${getDisplayRank(ce.index, ce.secretRank)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        rightEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2 pb-1">
+            <span class="font-rpg text-[11px] font-bold uppercase tracking-wider text-sky-200">Ações</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="togglePopoutDrawer(true)" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] text-sky-200 font-semibold">📋 Completo</button>
+              <button type="button" onclick="selectCore()" class="w-6 h-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs text-slate-300 flex items-center justify-center" title="Fechar (Esc)">✕</button>
+            </div>
+          </div>
+          ${!isSpec ? `
+            <div class="grid grid-cols-1 gap-2">
+              <button type="button" onclick="openNodeModal('${trunk.id}', null, 'branch')" class="w-full btn-holo py-2.5 rounded-xl text-xs font-bold">+ Novo Ramo</button>
+              <button type="button" onclick="openCalibratorModal('${trunk.id}', null)" class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold">🎯 Calibrar</button>
+              <button type="button" onclick="openHephaestusManual('${infoKey}')" class="w-full py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs text-slate-200 font-semibold">📜 Ler no Manual</button>
+            </div>
+          ` : `<div class="text-xs text-slate-400">Somente leitura.</div>`}
+        `;
+
+        stage.classList.add('visible');
+        updatePopoutFocusVisual();
+        return;
+      }
+
+      if (selectedRef.type === 'node') {
+        const trunk = findTrunk(selectedRef.trunkId);
+        const node = trunk && findNodeInList(trunk.children, selectedRef.nodeId);
+        if (!trunk || !node) { stage.classList.remove('visible'); return; }
+
+        const eff = getNodeEffectiveRank(node, trunk);
+        const displayRank = getDisplayRank(eff.index, eff.secretRank);
+        const kind = getNodeKind(trunk, node.id);
+        const kindLabel = kind === 'activity' ? 'Tarefa' : (kind === 'subbranch' ? 'Sub-ramo' : 'Ramo');
+        const prog = typeof getNodeProgressInfo === 'function' ? getNodeProgressInfo(node, trunk) : { pct: 0 };
+        const canAsc = canAscendNode(node, trunk);
+        const isLeaf = !node.children || node.children.length === 0;
+        const practicedToday = node.lastManualDate === todayISO();
+
+        leftEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-lg">${getNodeIcon(node, trunk)}</span>
+              <div class="min-w-0">
+                <div class="font-rpg text-sm font-bold text-amber-200 truncate">${escapeHtml(node.name)}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(trunk.name)} • ${kindLabel}</div>
+              </div>
+            </div>
+            <button type="button" class="info-i-btn" onclick="openHephaestusManual('${isLeaf ? 'xpDecay' : 'subdivisions'}')" title="Manual de Hephaestus">i</button>
+          </div>
+
+          <div class="holo-card rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-rpg text-xl font-extrabold text-amber-300 whitespace-nowrap">RANK ${displayRank}</span>
+              <span class="font-mono-num text-xs text-sky-300 font-bold">${prog.pct || 0}% • ${node.xp || 0} XP</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-slate-900/90 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-sky-400" style="width:${prog.pct || 0}%"></div>
+            </div>
+          </div>
+
+          ${node.children && node.children.length ? `
+            <div class="space-y-1 max-h-36 overflow-y-auto pr-0.5">
+              ${node.children.map(ch => {
+                const ce = getNodeEffectiveRank(ch, trunk);
+                return `
+                  <button type="button" onclick="selectNode('${trunk.id}', '${ch.id}')" class="w-full holo-card hover:border-sky-400/50 rounded-xl px-2.5 py-1.5 flex items-center justify-between text-xs transition">
+                    <span class="truncate text-slate-100">${getNodeIcon(ch, trunk)} ${escapeHtml(ch.name)}</span>
+                    <span class="font-mono-num text-sky-300 font-bold shrink-0">${getDisplayRank(ce.index, ce.secretRank)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+        `;
+
+        rightEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2 pb-1">
+            <span class="font-rpg text-[11px] font-bold uppercase tracking-wider text-sky-200">Ações</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="togglePopoutDrawer(true)" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[10px] text-sky-200 font-semibold">📋 Completo</button>
+              <button type="button" onclick="selectCore()" class="w-6 h-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs text-slate-300 flex items-center justify-center" title="Fechar (Esc)">✕</button>
+            </div>
+          </div>
+          ${!isSpec ? `
+            <div class="grid grid-cols-2 gap-2">
+              ${canAsc ? `<button type="button" onclick="ascendNode('${trunk.id}', '${node.id}')" class="col-span-2 btn-gold py-2.5 rounded-xl text-xs font-extrabold">⬆️ Ascender</button>` : ''}
+              ${isLeaf && kind !== 'activity' ? `
+                <button type="button" onclick="${practicedToday ? `undoNodeSession('${trunk.id}', '${node.id}')` : `logNodeSession('${trunk.id}', '${node.id}')`}" class="col-span-2 ${practicedToday ? 'bg-emerald-950/60 border border-emerald-400/50 text-emerald-200' : 'btn-holo'} py-2 rounded-xl text-xs font-bold">
+                  ${practicedToday ? '✅ Feito hoje (Desfazer)' : '✓ Registrar Hoje'}
+                </button>
+              ` : ''}
+              ${kind !== 'activity' ? `<button type="button" onclick="openNodeModal('${trunk.id}', '${node.id}', 'subbranch')" class="btn-holo py-2 rounded-xl text-[11px] font-bold">+ Sub-ramo</button>` : ''}
+              <button type="button" onclick="openActivityModal('${trunk.id}', '${node.id}')" class="btn-gold py-2 rounded-xl text-[11px] font-bold">+ Tarefa</button>
+              <button type="button" onclick="openEditNodeModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-[11px] text-slate-100 font-semibold">✏️ Editar</button>
+              <button type="button" onclick="openCalibratorModal('${trunk.id}', '${node.id}')" class="py-2 rounded-xl bg-amber-950/40 hover:bg-amber-900/50 border border-amber-400/35 text-[11px] text-amber-200 font-semibold">🎯 Calibrar</button>
+              <button type="button" onclick="openNewGoalModal('${trunk.id}', '${node.id}')" class="col-span-2 py-2 rounded-xl bg-sky-950/50 hover:bg-sky-900/50 border border-sky-400/35 text-[11px] text-sky-200 font-semibold">🌀 Portal de Ascensão</button>
+            </div>
+          ` : `<div class="text-xs text-slate-400">Somente leitura.</div>`}
+        `;
+
+        stage.classList.add('visible');
+        updatePopoutFocusVisual();
+      }
+    }
+
+    // --- 21.3 HUD DINÂMICO DE 3 BARRAS FINAS (CANTO SUPERIOR ESQUERDO) ---
+    function computeLeniencyDaysLeft(node) {
+      const today = todayISO();
+      if (typeof isNodePausedOnDate === 'function' && isNodePausedOnDate(node, today)) {
+        return { pct: 100, label: 'Pausado ❄️', color: '#38bdf8' };
+      }
+      if (node.shieldUntilDate && node.shieldUntilDate >= today) {
+        return { pct: 100, label: 'Escudo 🛡️', color: '#38bdf8' };
+      }
+      if (node.debuffActive) {
+        return { pct: 12, label: 'Debuff ⚠️', color: '#f43f5e' };
+      }
+      const refDate = node.lastLogDate || node.lastManualDate || null;
+      if (!refDate) return { pct: 100, label: '7/7 dias', color: '#34d399' };
+      const diffMs = Math.max(0, new Date(today + 'T00:00:00') - new Date(refDate + 'T00:00:00'));
+      const left = Math.max(0, 7 - Math.floor(diffMs / 86400000));
+      const pct = Math.round((left / 7) * 100);
+      const color = left >= 5 ? '#34d399' : (left >= 3 ? '#f5b041' : '#f43f5e');
+      return { pct, label: `${left}/7 dias`, color };
+    }
+
+    function collectDescendantNodes(list, out = []) {
+      (list || []).forEach(n => {
+        out.push(n);
+        if (n.children && n.children.length) collectDescendantNodes(n.children, out);
+      });
+      return out;
+    }
+
+    function renderDynamicNodeHud() {
+      const hud = document.getElementById('dynamic-node-hud');
+      if (!hud) return;
+
+      let iconHtml = '<span class="text-lg">🛡️</span>';
+      let title = (cloudProfile && cloudProfile.displayName) ? cloudProfile.displayName : 'Aegis System';
+      let badgeRight = '';
+      let subline = '';
+      let infoTopic = 'pillars';
+      let bars = [];
+
+      if (selectedRef.type === 'core' || selectedRef.type === 'ghost' || selectedRef.type === 'ghost-choice') {
+        const g = getGlobalRankInfo();
+        badgeRight = `RANK ${g.letter}`;
+        subline = `Global • ${g.avgPct}% p/ próximo grau`;
+        infoTopic = 'pillars';
+        bars = (state.trunks || []).map(tr => {
+          const eff = getTrunkEffectiveRank(tr);
+          const rk = getDisplayRank(eff.index, eff.secretRank);
+          const target = Math.max(1, getTrunkXpTarget(tr));
+          const pct = Math.min(100, Math.round(((Number(tr.xp) || 0) / target) * 100));
+          return {
+            label: tr.name,
+            value: `${rk} · ${tr.xp} XP`,
+            pct: Math.max(pct, tr.xp > 0 ? 6 : 2),
+            color: tr.color,
+            onClick: `selectTrunk('${tr.id}')`
+          };
+        });
+      } else if (selectedRef.type === 'trunk') {
+        const tr = findTrunk(selectedRef.trunkId);
+        if (!tr) return;
+        const eff = getTrunkEffectiveRank(tr);
+        const rk = getDisplayRank(eff.index, eff.secretRank);
+        const target = Math.max(1, getTrunkXpTarget(tr));
+        const xpPct = Math.min(100, Math.round(((Number(tr.xp) || 0) / target) * 100));
+        const branches = tr.children || [];
+        const bRanks = branches.map(b => getNodeEffectiveRank(b, tr).index);
+        const minR = bRanks.length ? Math.min(...bRanks) : 0;
+        const maxR = bRanks.length ? Math.max(...bRanks) : 0;
+        const balPct = bRanks.length ? Math.max(15, Math.round(100 - Math.min(4, maxR - minR) * 22)) : 100;
+        const allDesc = collectDescendantNodes(branches);
+        const healthy = allDesc.filter(n => !n.debuffActive && !(typeof isNodeRusted === 'function' && isNodeRusted(n))).length;
+        const healthPct = allDesc.length ? Math.round((healthy / allDesc.length) * 100) : 100;
+
+        iconHtml = `<span class="text-lg">${tr.icon}</span>`;
+        title = tr.name;
+        badgeRight = `RANK ${rk}`;
+        subline = `Pilar • Peso ${tr.weight}×`;
+        infoTopic = tr.fixedKey === 'alma' ? 'trunkAlma' : (tr.fixedKey === 'mente' ? 'trunkMente' : 'trunkCorpo');
+        bars = [
+          { label: 'XP do Pilar', value: `${tr.xp}/${target}`, pct: xpPct, color: tr.color },
+          { label: 'Equilíbrio', value: maxR - minR <= 1 ? 'Harmônico' : `Δ ${maxR - minR} ranks`, pct: balPct, color: '#38bdf8' },
+          { label: 'Saúde', value: `${healthy}/${allDesc.length} em dia`, pct: healthPct, color: healthPct >= 80 ? '#34d399' : '#f5b041' }
+        ];
+      } else if (selectedRef.type === 'node') {
+        const tr = findTrunk(selectedRef.trunkId);
+        const node = tr && findNodeInList(tr.children, selectedRef.nodeId);
+        if (!tr || !node) return;
+        const eff = getNodeEffectiveRank(node, tr);
+        const rk = getDisplayRank(eff.index, eff.secretRank);
+        const kind = getNodeKind(tr, node.id);
+        const prog = typeof getNodeProgressInfo === 'function' ? getNodeProgressInfo(node, tr) : { pct: 0 };
+        iconHtml = `<span class="text-lg">${getNodeIcon(node, tr)}</span>`;
+        title = node.name;
+
+        if (kind === 'branch') {
+          const subs = node.children || [];
+          const activeSubs = subs.filter(s => (Number(s.rankIndex) || 0) > 0 || (Number(s.xp) || 0) > 0).length;
+          const covPct = subs.length ? Math.round((activeSubs / subs.length) * 100) : 0;
+          const allDesc = collectDescendantNodes(subs);
+          const okDesc = allDesc.filter(n => !n.debuffActive).length;
+          const constPct = allDesc.length ? Math.round((okDesc / allDesc.length) * 100) : 100;
+
+          badgeRight = `RANK ${rk}`;
+          subline = `${tr.name} • Ramo`;
+          infoTopic = normalizeSearchText(node.name).includes('regime') ? 'regime' : 'subdivisions';
+          bars = [
+            { label: 'Progresso Filhos', value: `${prog.pct || 0}%`, pct: prog.pct || 0, color: tr.color },
+            { label: 'Sub-ramos Ativos', value: `${activeSubs}/${subs.length}`, pct: covPct, color: '#38bdf8' },
+            { label: 'Constância', value: `${constPct}%`, pct: constPct, color: constPct >= 75 ? '#34d399' : '#f5b041' }
+          ];
+        } else if (kind === 'subbranch') {
+          const targetXp = Math.max(1, getNodeXpTarget(node));
+          const xpPct = Math.min(100, Math.round(((Number(node.xp) || 0) / targetXp) * 100));
+          const linkedTasks = (state.tasks || []).filter(t => t.nodeId === node.id);
+          const bestStreak = linkedTasks.reduce((m, t) => Math.max(m, Number(t.streak) || 0), 0);
+          const streakPct = Math.min(100, Math.round((Math.max(bestStreak, node.lastManualDate === todayISO() ? 1 : 0) / 7) * 100));
+          const len = computeLeniencyDaysLeft(node);
+
+          badgeRight = `RANK ${rk}`;
+          subline = `${tr.name} • Sub-ramo`;
+          infoTopic = 'xpDecay';
+          bars = [
+            { label: 'XP Ascensão', value: `${node.xp || 0}/${targetXp}`, pct: xpPct, color: tr.color },
+            { label: 'Ritmo', value: bestStreak > 0 ? `${bestStreak} dias` : (node.lastManualDate === todayISO() ? 'Feito hoje' : '0 dias'), pct: streakPct, color: '#38bdf8' },
+            { label: 'Leniência', value: len.label, pct: len.pct, color: len.color }
+          ];
+        } else {
+          const task = (state.tasks || []).find(t => t.id === node.taskId || t.nodeId === node.id);
+          const pCfg = PERIOD_CONFIG[node.period || (task && task.period) || 'daily'] || PERIOD_CONFIG.daily;
+          const periodKey = getPeriodKey(node.period || (task && task.period) || 'daily');
+          const doneNow = task && task.completedPeriodKey === periodKey;
+          const goalPct = doneNow ? 100 : (node.lastManualDate === todayISO() ? 100 : 0);
+          const trIdx = getTrunkEffectiveRank(tr).index;
+          const diff = (Number(node.rankIndex) || 0) - trIdx;
+          const effMult = diff >= 2 ? 200 : (diff === 1 ? 150 : (diff === 0 ? 100 : (diff === -1 ? 50 : 0)));
+          const effPct = Math.min(100, Math.round(effMult / 2));
+          const linkedGoal = (state.goals || []).find(g => g.nodeId === node.id || (task && g.linkedTaskId === task.id));
+          const len = computeLeniencyDaysLeft(node);
+          const bar3 = linkedGoal
+            ? {
+                label: 'Portal Meta',
+                value: `${Math.min(100, Math.round(((Number(linkedGoal.currentProgress)||0)/Math.max(1, Number(linkedGoal.targetTotal)||1))*100))}%`,
+                pct: Math.min(100, Math.round(((Number(linkedGoal.currentProgress)||0)/Math.max(1, Number(linkedGoal.targetTotal)||1))*100)),
+                color: '#a78bfa'
+              }
+            : { label: 'Leniência', value: len.label, pct: len.pct, color: len.color };
+
+          badgeRight = `${pCfg.short} · ${rk}`;
+          subline = `${tr.name} • Tarefa ${pCfg.label}`;
+          infoTopic = 'categories';
+          bars = [
+            { label: 'Meta Período', value: doneNow ? 'Concluída ✓' : 'Pendente', pct: goalPct, color: doneNow ? '#34d399' : tr.color },
+            { label: 'Eficiência XP', value: `${effMult}%`, pct: effPct, color: effMult >= 100 ? '#38bdf8' : '#f5b041' },
+            bar3
+          ];
+        }
+      }
+
+      hud.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-slate-950/65 border border-sky-400/35 flex items-center justify-center shrink-0 mt-0.5 shadow-lg">
+            ${iconHtml}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-rpg text-sm font-bold text-slate-100 truncate">${escapeHtml(title)}</div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="font-mono-num text-[11px] font-extrabold text-amber-300">${escapeHtml(badgeRight)}</span>
+                <button type="button" class="info-i-btn !w-4 !h-4 !text-[9px]" onclick="openHephaestusManual('${infoTopic}')" title="Manual de Hephaestus">i</button>
+              </div>
+            </div>
+            <div class="text-[10px] text-slate-400/90 mb-1.5 truncate">${escapeHtml(subline)}</div>
+            <div class="space-y-1.5">
+              ${bars.map(b => `
+                <div ${b.onClick ? `onclick="${b.onClick}" class="cursor-pointer group"` : ''}>
+                  <div class="flex items-center justify-between text-[10px] leading-none mb-0.5">
+                    <span class="text-slate-300/90 ${b.onClick ? 'group-hover:text-white' : ''}">${escapeHtml(b.label)}</span>
+                    <span class="font-mono-num text-slate-200 font-semibold">${escapeHtml(b.value)}</span>
+                  </div>
+                  <div class="dyn-hud-bar-track">
+                    <div class="dyn-hud-bar-fill" style="width:${Math.max(0, Math.min(100, b.pct))}%; background:${b.color}; box-shadow:0 0 8px ${b.color}88"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 21.4 MANUAL DE HEPHAESTUS (ABA DEDICADA COM ÍNDICE LATERAL + TECLADO) ---
+    const MANUAL_CATEGORIES = [
+      { id: 'foundations', label: 'Fundamentos & Pilares', keys: ['system', 'pillars', 'trunkAlma', 'trunkMente', 'trunkCorpo', 'regime'] },
+      { id: 'progression', label: 'Progressão & XP',       keys: ['globalRank', 'subdivisions', 'xpDecay', 'leniency'] },
+      { id: 'routine',     label: 'Rotina & Desafios',     keys: ['categories', 'missions', 'portals', 'boss'] },
+      { id: 'calib',       label: 'Calibração',            keys: ['calibration'] }
+    ];
+    let activeManualTopic = 'system';
+    let manualReturnTab = 'tree';
+
+    function getOrderedManualKeys() {
+      const out = [];
+      MANUAL_CATEGORIES.forEach(c => c.keys.forEach(k => { if (INFO_TOPICS[k]) out.push(k); }));
+      return out;
+    }
+
+    function openHephaestusManual(topicKey = 'system') {
+      const currentTabEl = document.querySelector('.tab-section:not(.hidden)');
+      if (currentTabEl && currentTabEl.id !== 'tab-manual') {
+        manualReturnTab = currentTabEl.id.replace('tab-', '');
+      }
+      activeManualTopic = INFO_TOPICS[topicKey] ? topicKey : 'system';
+      switchTab('manual');
+      renderHephaestusSidebar(document.getElementById('manual-search-input')?.value || '');
+      renderHephaestusArticle(activeManualTopic);
+    }
+
+    function returnFromManual() {
+      switchTab(manualReturnTab || 'tree');
+    }
+
+    function selectManualTopic(topicKey) {
+      if (!INFO_TOPICS[topicKey]) return;
+      activeManualTopic = topicKey;
+      renderHephaestusSidebar(document.getElementById('manual-search-input')?.value || '');
+      renderHephaestusArticle(topicKey);
+    }
+
+    function renderHephaestusSidebar(query = '') {
+      const listEl = document.getElementById('manual-sidebar-list');
+      if (!listEl) return;
+      const q = String(query || '').trim().toLowerCase();
+      listEl.innerHTML = MANUAL_CATEGORIES.map(cat => {
+        const items = cat.keys.filter(k => {
+          const t = INFO_TOPICS[k];
+          if (!t) return false;
+          if (!q) return true;
+          return t.title.toLowerCase().includes(q) || t.body.toLowerCase().includes(q);
+        });
+        if (!items.length) return '';
+        return `
+          <div class="space-y-1">
+            <div class="px-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">${escapeHtml(cat.label)}</div>
+            ${items.map(k => `
+              <button type="button" onclick="selectManualTopic('${k}')" class="manual-nav-item ${k === activeManualTopic ? 'active' : ''}">
+                <span class="truncate">${escapeHtml(INFO_TOPICS[k].title)}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      }).join('') || '<div class="text-xs text-slate-500 px-2 py-4">Nenhum capítulo encontrado.</div>';
+    }
+
+    function renderHephaestusArticle(topicKey) {
+      const panel = document.getElementById('manual-content-panel');
+      if (!panel) return;
+      const keys = getOrderedManualKeys();
+      const idx = Math.max(0, keys.indexOf(topicKey));
+      const key = keys[idx];
+      const topic = INFO_TOPICS[key];
+      const cat = MANUAL_CATEGORIES.find(c => c.keys.includes(key));
+      const prevKey = idx > 0 ? keys[idx - 1] : null;
+      const nextKey = idx < keys.length - 1 ? keys[idx + 1] : null;
+
+      panel.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800/90">
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 border border-amber-400/35 text-amber-200">
+            ${escapeHtml(cat ? cat.label : 'Manual')} • Cap. ${idx + 1}/${keys.length}
+          </span>
+          <span class="text-[11px] font-mono-num text-slate-500">↑/↓ trocar capítulo • Esc voltar</span>
+        </div>
+        <h3 class="font-rpg text-xl sm:text-2xl font-extrabold text-amber-100 leading-snug">${escapeHtml(topic.title)}</h3>
+        <div class="manual-article-body text-sm space-y-3">${topic.body}</div>
+        <div class="pt-5 mt-4 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-2">
+          ${prevKey ? `<button type="button" onclick="selectManualTopic('${prevKey}')" class="btn-holo px-3.5 py-2 rounded-xl text-xs font-semibold">← ${escapeHtml(INFO_TOPICS[prevKey].title.replace(/^[^ ]+ /, '').slice(0, 26))}</button>` : '<span></span>'}
+          ${nextKey ? `<button type="button" onclick="selectManualTopic('${nextKey}')" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">${escapeHtml(INFO_TOPICS[nextKey].title.replace(/^[^ ]+ /, '').slice(0, 26))} →</button>` : '<span></span>'}
+        </div>
+      `;
+      panel.querySelectorAll('button[onclick*="openInfoModal"]').forEach(btn => {
+        const m = (btn.getAttribute('onclick') || '').match(/openInfoModal\('([^']+)'\)/);
+        if (m) btn.setAttribute('onclick', `selectManualTopic('${m[1]}')`);
+      });
+    }
+
+    openInfoModal = function (topicKey) {
+      openHephaestusManual(topicKey || 'system');
+    };
+
+    // --- 21.5 CONFIGURAR EM 4 SUB-ABAS ---
+    function setConfigSubtab(name) {
+      document.querySelectorAll('#config-subtabs .subtab-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.cfg === name);
+      });
+      const cfg = document.getElementById('tab-config');
+      if (!cfg) return;
+      const cards = Array.from(cfg.children).slice(1);
+      const map = { account: [0], system: [1, 2, 3], alerts: [5], data: [4, 6] };
+      const showSet = new Set(map[name] || [0]);
+      cards.forEach((el, i) => el.classList.toggle('hidden', !showSet.has(i)));
+    }
+
+    // --- 21.6 ANIMAÇÃO RÚNICA DE ASCENSÃO (RUNAS & ALFABETOS ANTIGOS) ---
+    const RUNIC_POOL = Array.from('ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩאבגדהוזחטיכלמנסעפצקרשתДЖЗИЙЛПФЦШЩЭЮЯ✦✧☉☽❖⟁⟡');
+    let runicFrames = [];
+    function clearRunicAnim() { runicFrames.forEach(id => cancelAnimationFrame(id)); runicFrames = []; }
+    function animateRunicText(el, target, { duration = 1200, delay = 0, freezeAt = null } = {}) {
+      if (!el) return;
+      const chars = Array.from(target);
+      const mid = (chars.length - 1) / 2;
+      const locks = chars.map((c, i) => c === ' ' ? 0 : delay + duration * (0.28 + (Math.abs(i - mid) / Math.max(1, mid)) * 0.56 + Math.random() * 0.16));
+      const swaps = new Array(chars.length).fill(-999);
+      const cur = chars.map(c => c === ' ' ? ' ' : RUNIC_POOL[(Math.random() * RUNIC_POOL.length) | 0]);
+      const t0 = performance.now();
+      function draw(elapsed) {
+        let done = true, out = '';
+        for (let i = 0; i < chars.length; i++) {
+          const ch = chars[i];
+          if (ch === ' ') { out += ' '; continue; }
+          if (elapsed >= locks[i]) {
+            const flash = elapsed - locks[i] < 150;
+            out += `<span class="cipher-char ${flash ? 'glyph-flash' : 'glyph-locked'}">${escapeHtml(ch)}</span>`;
+          } else {
+            done = false;
+            if (elapsed - swaps[i] > 46) { cur[i] = RUNIC_POOL[(Math.random() * RUNIC_POOL.length) | 0]; swaps[i] = elapsed; }
+            out += `<span class="cipher-char glyph-flux">${escapeHtml(cur[i])}</span>`;
+          }
+        }
+        el.innerHTML = out;
+        return done;
+      }
+      if (typeof freezeAt === 'number') { draw(freezeAt); return; }
+      function tick(now) { if (!draw(now - t0)) runicFrames.push(requestAnimationFrame(tick)); }
+      runicFrames.push(requestAnimationFrame(tick));
+    }
+
+    function showRunicAscension(kicker, title, sub = '', meta = '', freezeAt = null) {
+      const ov = document.getElementById('runic-ascend-overlay');
+      if (!ov) return;
+      ov.classList.add('open');
+      clearRunicAnim();
+      animateRunicText(document.getElementById('runic-kicker'), `< ${kicker} >`, { duration: 820, delay: 0, freezeAt });
+      animateRunicText(document.getElementById('runic-title'), String(title).toUpperCase(), { duration: 1200, delay: 150, freezeAt });
+      animateRunicText(document.getElementById('runic-sub'), sub, { duration: 1420, delay: 300, freezeAt });
+      animateRunicText(document.getElementById('runic-meta'), meta, { duration: 1560, delay: 440, freezeAt });
+    }
+    function closeRunicAscend() {
+      clearRunicAnim();
+      const ov = document.getElementById('runic-ascend-overlay');
+      if (ov) ov.classList.remove('open');
+    }
+
+    // --- 21.7 ÓRBITAS GRAVITACIONAIS EQUIDISTANTES ADAPTATIVAS (SEM CÍRCULOS VISÍVEIS) ---
+    function applyGravitationalOrbitLayout(nodes) {
+      const byKey = new Map(nodes.map(n => [n.key, n]));
+      const getExactDepth = (node) => {
+        if (!node || node.key === 'core' || !node.parentKey) return 0;
+        let d = 0, cur = node, guard = 0;
+        while (cur && cur.parentKey && guard < 20) {
+          d++;
+          cur = byKey.get(cur.parentKey);
+          guard++;
+        }
+        return d;
+      };
+
+      const byDepth = new Map();
+      nodes.forEach((n, orderIdx) => {
+        n._dfsOrder = orderIdx;
+        n.depth = getExactDepth(n);
+        if (n.depth >= 1) {
+          if (!byDepth.has(n.depth)) byDepth.set(n.depth, []);
+          byDepth.get(n.depth).push(n);
+        }
+      });
+
+      const depths = Array.from(byDepth.keys()).sort((a, b) => a - b);
+      const orbitRadii = {};
+      let prevR = 0;
+
+      for (const d of depths) {
+        const ring = byDepth.get(d);
+        const N = ring.length;
+        if (!N) continue;
+        ring.sort((a, b) => a._dfsOrder - b._dfsOrder);
+
+        const baseR = d === 1 ? 185 : (185 + (d - 1) * 155);
+        const maxHitR = Math.max(...ring.map(n => n.hitR || 26));
+        const minChord = maxHitR * 2 + 34;
+        const minUniformR = N <= 1 ? baseR : Math.ceil(minChord / (2 * Math.sin(Math.PI / N)));
+        const R = Math.max(baseR, prevR + 150, minUniformR);
+        orbitRadii[d] = R;
+        prevR = R;
+
+        const prevCount = d === 1 ? N : ((byDepth.get(d - 1) || []).length || 1);
+        const idealSlots = Math.max(N, Math.round((2 * Math.PI * R) / (minChord + 16)));
+        const useFullCircleN = (d <= 2) || (N >= Math.ceil(prevCount * 0.65));
+        const M = useFullCircleN ? N : idealSlots;
+        const step = (Math.PI * 2) / M;
+
+        if (useFullCircleN) {
+          let offset = -Math.PI / 2;
+          if (d > 1) {
+            let sinSum = 0, cosSum = 0;
+            ring.forEach((n, i) => {
+              const parent = byKey.get(n.parentKey);
+              const pAng = parent && (parent.x !== 0 || parent.y !== 0)
+                ? Math.atan2(parent.y, parent.x)
+                : (-Math.PI / 2 + i * step);
+              const delta = pAng - i * step;
+              sinSum += Math.sin(delta);
+              cosSum += Math.cos(delta);
+            });
+            if (Math.hypot(sinSum, cosSum) > 1e-6) offset = Math.atan2(sinSum, cosSum);
+          }
+          ring.forEach((n, i) => {
+            const ang = offset + i * step;
+            n._ang = ang;
+            n.x = Math.cos(ang) * R;
+            n.y = Math.sin(ang) * R;
+          });
+        } else {
+          const offset = -Math.PI / 2;
+          const occupied = new Set();
+          const byParent = new Map();
+          ring.forEach(n => {
+            const pk = n.parentKey || 'core';
+            if (!byParent.has(pk)) byParent.set(pk, []);
+            byParent.get(pk).push(n);
+          });
+          const normSlot = s => ((s % M) + M) % M;
+          byParent.forEach((siblings, pk) => {
+            const parent = byKey.get(pk);
+            const pAng = parent && (parent.x !== 0 || parent.y !== 0) ? Math.atan2(parent.y, parent.x) : -Math.PI / 2;
+            const centerSlot = Math.round((pAng - offset) / step);
+            const startSlot = centerSlot - Math.floor((siblings.length - 1) / 2);
+            siblings.forEach((n, idx) => {
+              let cand = startSlot + idx;
+              if (occupied.has(normSlot(cand))) {
+                for (let delta = 1; delta < M; delta++) {
+                  if (!occupied.has(normSlot(cand + delta))) { cand = cand + delta; break; }
+                  if (!occupied.has(normSlot(cand - delta))) { cand = cand - delta; break; }
+                }
+              }
+              const finalSlot = normSlot(cand);
+              occupied.add(finalSlot);
+              const ang = offset + finalSlot * step;
+              n._ang = ang;
+              n.x = Math.cos(ang) * R;
+              n.y = Math.sin(ang) * R;
+            });
+          });
+        }
+      }
+      return orbitRadii;
+    }
+
+    function renderGravitationalOrbitRings() {
+      // Sem círculos de órbita visíveis — geometria limpa!
+      return '';
+    }
+
+    // --- 21.8 QUADRO DE MISSÃO DIÁRIA + ALERTAS DE URGÊNCIA ---
+    function getMidnightCountdownStr() {
+      const now = new Date();
+      const end = new Date(now);
+      end.setHours(23, 59, 59, 999);
+      const sec = Math.max(0, Math.floor((end - now) / 1000));
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function findCriticalLeniencyNode() {
+      const today = todayISO();
+      let critical = null;
+      (state.trunks || []).forEach(tr => {
+        collectDescendantNodes(tr.children || []).forEach(n => {
+          if (critical) return;
+          if (n.debuffActive) { critical = { trunk: tr, node: n, reason: 'Debuff de corrosão ativo' }; return; }
+          if (typeof isNodePausedOnDate === 'function' && isNodePausedOnDate(n, today)) return;
+          if (n.shieldUntilDate && n.shieldUntilDate >= today) return;
+          const refDate = n.lastLogDate || n.lastManualDate;
+          if (!refDate) return;
+          const days = Math.floor((new Date(today + 'T00:00:00') - new Date(refDate + 'T00:00:00')) / 86400000);
+          if (days >= 6) critical = { trunk: tr, node: n, reason: 'Últimas 24h antes da perda semanal de XP' };
+        });
+      });
+      return critical;
+    }
+
+    function openUrgencyAlert(critObj = null) {
+      const ov = document.getElementById('urgency-alert-overlay');
+      const box = document.getElementById('urgency-alert-box');
+      if (!ov || !box) return;
+      const crit = critObj || findCriticalLeniencyNode();
+      if (crit) {
+        box.className = 'w-[min(430px,92vw)] rounded-2xl p-6 text-center space-y-4 urgency-card-red';
+        box.innerHTML = `
+          <div class="text-[10.5px] font-mono-num uppercase tracking-[0.3em] text-rose-300 font-bold">⚠️ ALERTA DE SISTEMA</div>
+          <div class="font-rpg text-2xl font-extrabold text-white tracking-wide">ZONA DE LENIÊNCIA</div>
+          <p class="text-xs text-rose-100/90 leading-relaxed">
+            <strong>${escapeHtml(crit.node.name)}</strong> — ${escapeHtml(crit.reason)}.
+          </p>
+          <div class="py-2.5 px-4 rounded-xl bg-rose-950/70 border border-rose-400/40">
+            <div class="text-[9.5px] font-mono-num uppercase tracking-widest text-rose-300">Tempo restante</div>
+            <div id="urgency-countdown" class="font-mono-num text-2xl font-extrabold text-white mt-0.5">${getMidnightCountdownStr()}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" onclick="closeUrgencyAlert(); switchTab('shop'); setShopSubtab('tactical');" class="py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-sky-400/45 text-sky-200 text-xs font-bold">🛡️ Usar Escudo</button>
+            <button type="button" onclick="closeUrgencyAlert(); selectNode('${crit.trunk.id}', '${crit.node.id}'); switchTab('tree');" class="py-2.5 rounded-xl bg-rose-600/85 hover:bg-rose-500 border border-rose-300/70 text-white text-xs font-extrabold">⚔️ Agir Agora</button>
+          </div>
+        `;
+      } else {
+        box.className = 'w-[min(430px,92vw)] rounded-2xl p-6 text-center space-y-4 urgency-card-blue';
+        box.innerHTML = `
+          <div class="text-[10.5px] font-mono-num uppercase tracking-[0.3em] text-sky-300 font-bold">◈ STATUS DO DIA</div>
+          <div class="font-rpg text-2xl font-extrabold text-white tracking-wide">SISTEMA ESTÁVEL</div>
+          <p class="text-xs text-sky-100/90">Nenhum nó em risco iminente de leniência. Mantenha o ritmo!</p>
+          <button type="button" onclick="closeUrgencyAlert()" class="w-full btn-holo py-2.5 rounded-xl text-xs font-extrabold">CONTINUAR</button>
+        `;
+      }
+      ov.classList.add('open');
+    }
+
+    function closeUrgencyAlert() {
+      const ov = document.getElementById('urgency-alert-overlay');
+      if (ov) ov.classList.remove('open');
+    }
+
+    function renderDailyQuestUrgencyBanner() {
+      const el = document.getElementById('daily-quest-urgency-banner');
+      if (!el) return;
+      const daily = (state.tasks || []).filter(t => (t.period || 'daily') === 'daily');
+      const pk = getPeriodKey('daily');
+      const done = daily.filter(t => t.completedPeriodKey === pk).length;
+      const total = daily.length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      const allDone = total > 0 && done >= total;
+      const crit = findCriticalLeniencyNode();
+
+      el.className = crit
+        ? 'rounded-2xl p-4 sm:p-5 border border-rose-400/55 bg-gradient-to-r from-slate-950/95 via-rose-950/45 to-slate-950/95 shadow-xl space-y-3'
+        : (allDone
+          ? 'rounded-2xl p-4 sm:p-5 border border-emerald-400/50 bg-gradient-to-r from-slate-950/95 via-emerald-950/45 to-slate-950/95 shadow-xl space-y-3'
+          : 'rounded-2xl p-4 sm:p-5 border border-sky-400/45 bg-gradient-to-r from-slate-950/95 via-sky-950/50 to-slate-950/95 shadow-xl space-y-3');
+
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="text-[10px] font-mono-num uppercase tracking-[0.26em] ${crit ? 'text-rose-300' : (allDone ? 'text-emerald-300' : 'text-sky-300')} font-bold">
+              ${crit ? '⚠️ ALERTA DE LENIÊNCIA ATIVO' : (allDone ? '✓ REQUISITOS ATENDIDOS' : '◈ MISSÃO DIÁRIA ATIVA')}
+            </div>
+            <div class="font-rpg text-lg font-extrabold text-white tracking-wide">
+              ${allDone ? 'DIA CONCLUÍDO COM HONRA' : `OBJETIVOS DE HOJE: ${done} / ${total}`}
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <div class="text-[9.5px] font-mono-num uppercase tracking-widest text-slate-400">Tempo restante</div>
+              <div id="dq-countdown" class="font-mono-num text-lg font-extrabold ${crit ? 'text-rose-300' : (allDone ? 'text-emerald-300' : 'text-amber-300')}">${getMidnightCountdownStr()}</div>
+            </div>
+            ${crit ? `<button type="button" onclick="openUrgencyAlert()" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/60 text-rose-100 text-[11px] font-extrabold">⚠️ Resolver</button>` : ''}
+          </div>
+        </div>
+        <div class="h-2 rounded-full bg-slate-900/90 overflow-hidden border border-slate-700/70">
+          <div class="h-full rounded-full transition-all duration-300 ${allDone ? 'bg-emerald-400' : 'bg-gradient-to-r from-sky-400 to-amber-300'}" style="width:${pct}%"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 text-sky-200 font-semibold">✨ Recompensa: XP + Pontos + Sequência</span>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-400/40 text-rose-200 font-semibold">⚠️ Penalidade 00:00: Falha automática + Leniência</span>
+        </div>
+      `;
+    }
+
+    setInterval(() => {
+      const s = getMidnightCountdownStr();
+      const cd = document.getElementById('dq-countdown');
+      if (cd) cd.textContent = s;
+      const ucd = document.getElementById('urgency-countdown');
+      if (ucd) ucd.textContent = s;
+    }, 1000);
+
+    // --- 21.9 INTERCEPTADOR DE TECLADO (100% ALT + ESC INTELIGENTE) ---
+    window.addEventListener('keydown', function (e) {
+      // 1. Alerta de urgência aberto: ESC fecha só ele
+      const urgOv = document.getElementById('urgency-alert-overlay');
+      if (urgOv && urgOv.classList.contains('open')) {
+        if (e.key === 'Escape') {
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          closeUrgencyAlert();
+        }
+        return;
+      }
+
+      // 2. Overlay de Ascensão Rúnica aberto: ESC fecha SÓ a Ascensão!
+      const ascOv = document.getElementById('runic-ascend-overlay');
+      if (ascOv && ascOv.classList.contains('open')) {
+        if (e.key === 'Escape') {
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          closeRunicAscend();
+        }
+        return;
+      }
+
+      // 3. Teclado no Manual de Hephaestus
+      const manualSec = document.getElementById('tab-manual');
+      if (manualSec && !manualSec.classList.contains('hidden')) {
+        const isTyping = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+        if (e.key === 'Escape') {
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          returnFromManual();
+          return;
+        }
+        if (isTyping) return;
+        if (e.key === 'ArrowDown' || e.key === 'j' || e.key === 'ArrowRight') {
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          const keys = getOrderedManualKeys();
+          selectManualTopic(keys[(keys.indexOf(activeManualTopic) + 1) % keys.length]);
+          return;
+        }
+        if (e.key === 'ArrowUp' || e.key === 'k' || e.key === 'ArrowLeft') {
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          const keys = getOrderedManualKeys();
+          selectManualTopic(keys[(keys.indexOf(activeManualTopic) - 1 + keys.length) % keys.length]);
+          return;
+        }
+        return;
+      }
+
+      // 4. Árvore: 100% focado em ALT (Alt+←/→ pop-outs; Alt+↑/↓ bolhas + Tarefa/Sub-ramo)
+      const treeSec = document.getElementById('tab-tree');
+      const popStage = document.getElementById('tree-popout-stage');
+      if (treeSec && !treeSec.classList.contains('hidden')) {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+        const altOnly = e.altKey && !e.ctrlKey && !e.metaKey;
+        const isUpKey = e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W';
+        const isDownKey = e.key === 'ArrowDown' || e.key === 's' || e.key === 'S';
+        const isLeftKey = e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A';
+        const isRightKey = e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D';
+
+        if (altOnly && (isUpKey || isDownKey)) {
+          const isNodeOrTrunk = selectedRef.type === 'node' || selectedRef.type === 'trunk' || selectedRef.type === 'ghost' || selectedRef.type === 'ghost-choice';
+          if (isNodeOrTrunk && selectedRef.trunkId) {
+            e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+            popoutFocusSide = null;
+            updatePopoutFocusVisual();
+            if (selectedRef.type === 'trunk') {
+              selectGhostHub('trunk', selectedRef.trunkId, null);
+              return;
+            }
+            const tId = selectedRef.trunkId, nId = selectedRef.nodeId;
+            const tr = findTrunk(tId);
+            const nd = tr && nId ? findNodeInList(tr.children, nId) : null;
+            if (tr && nd) {
+              const kind = getNodeKind(tr, nd.id);
+              if (kind === 'activity') selectGhostHub('activity', tId, nd.id);
+              else selectGhostChoice(isUpKey ? 'activity' : 'subbranch', tId, nd.id);
+            }
+            return;
+          }
+        }
+
+        if (altOnly && (isLeftKey || isRightKey)) {
+          if ((selectedRef.type === 'ghost' || selectedRef.type === 'ghost-choice') && selectedRef.trunkId) {
+            e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+            if (selectedRef.nodeId) selectNode(selectedRef.trunkId, selectedRef.nodeId);
+            else selectTrunk(selectedRef.trunkId);
+            focusPopoutSide(isLeftKey ? 'left' : 'right');
+            return;
+          }
+          if (selectedRef.type === 'node' || selectedRef.type === 'trunk') {
+            e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+            if (popoutDrawerOpen) togglePopoutDrawer(false);
+            renderTreePopouts();
+            focusPopoutSide(isLeftKey ? 'left' : 'right');
+            return;
+          }
+        }
+
+        if (selectedRef.type === 'ghost-choice' || selectedRef.type === 'ghost') {
+          if (e.key === 'Escape') {
+            e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+            if (selectedRef.nodeId) selectNode(selectedRef.trunkId, selectedRef.nodeId);
+            else if (selectedRef.trunkId) selectTrunk(selectedRef.trunkId);
+            else selectCore();
+            return;
+          }
+          if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && selectedRef.nodeId) {
+            e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+            selectGhostChoice(e.key === 'ArrowUp' ? 'activity' : 'subbranch', selectedRef.trunkId, selectedRef.nodeId);
+            return;
+          }
+          if (e.key === 'Enter') {
+            e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+            if (selectedRef.type === 'ghost-choice') handleGhostChoiceClick(selectedRef.choice, selectedRef.trunkId, selectedRef.nodeId);
+            else handleGhostHubClick(selectedRef.ghostMode, selectedRef.trunkId, selectedRef.nodeId || '');
+            return;
+          }
+        }
+
+        if (popStage && popStage.classList.contains('visible') && popoutFocusSide) {
+          const items = getPopoutItems(popoutFocusSide);
+          if (e.key === 'Escape') {
+            e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+            popoutFocusSide = null;
+            updatePopoutFocusVisual();
+            return;
+          }
+          if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+            e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+            popoutFocusIdx = (popoutFocusIdx + 1) % Math.max(1, items.length);
+            updatePopoutFocusVisual();
+            return;
+          }
+          if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+            e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+            popoutFocusIdx = (popoutFocusIdx - 1 + Math.max(1, items.length)) % Math.max(1, items.length);
+            updatePopoutFocusVisual();
+            return;
+          }
+          if (e.key === 'Enter' && items[popoutFocusIdx]) {
+            e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+            items[popoutFocusIdx].click();
+            return;
+          }
+        }
+      }
+    }, true);
+
+    // Hooks em renderInspector & renderCheckin
+    const _v540OrigRenderInspector = renderInspector;
+    renderInspector = function () {
+      _v540OrigRenderInspector();
+      renderTreePopouts();
+      renderDynamicNodeHud();
+    };
+    const _v540OrigRenderCheckin = renderCheckin;
+    renderCheckin = function () {
+      _v540OrigRenderCheckin();
+      renderDailyQuestUrgencyBanner();
+    };
+
     window.onload = function () {
       loadState();
       if (typeof ensureV51EconomyState === 'function') ensureV51EconomyState();
@@ -12737,6 +14258,7 @@
       applyNodeBlurSetting();
       resetCamera();
       refreshAll();
+      if (typeof setConfigSubtab === 'function') setConfigSubtab('account');
       updateOwlCompanion();
       updateMobileInspectorButton();
       initCloudAndUpdates().then(() => {
@@ -12752,6 +14274,5 @@
       }, 60000);
     };
   </script>
-<script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); }); }</script>
 </body>
 </html>
