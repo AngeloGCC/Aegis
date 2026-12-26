@@ -1407,7 +1407,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.4.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.4.1</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -6636,7 +6636,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.4.0';
+    const APP_VERSION = '5.4.1';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -13854,13 +13854,23 @@
       if (ov) ov.classList.remove('open');
     }
 
-    // --- 21.7 ÓRBITAS GRAVITACIONAIS EQUIDISTANTES ADAPTATIVAS (SEM CÍRCULOS VISÍVEIS) ---
+    // --- 21.7 ÓRBITAS GRAVITACIONAIS EQUIDISTANTES ANTI-CRUZAMENTO (SEM CÍRCULOS VISÍVEIS) ---
     function applyGravitationalOrbitLayout(nodes) {
+      const TWO_PI = Math.PI * 2;
+      const TOP_ANG = -Math.PI / 2;
+      const normFromTop = (a) => (((a - TOP_ANG) % TWO_PI) + TWO_PI) % TWO_PI;
+      const shortDiff = (a, b) => {
+        let d = (a - b) % TWO_PI;
+        if (d > Math.PI) d -= TWO_PI;
+        if (d < -Math.PI) d += TWO_PI;
+        return d;
+      };
+
       const byKey = new Map(nodes.map(n => [n.key, n]));
       const getExactDepth = (node) => {
         if (!node || node.key === 'core' || !node.parentKey) return 0;
         let d = 0, cur = node, guard = 0;
-        while (cur && cur.parentKey && guard < 20) {
+        while (cur && cur.parentKey && guard < 24) {
           d++;
           cur = byKey.get(cur.parentKey);
           guard++;
@@ -13868,10 +13878,15 @@
         return d;
       };
 
+      // Indice de irmao dentro do mesmo pai (preserva ordem natural dos filhos)
+      const sibCounter = new Map();
       const byDepth = new Map();
-      nodes.forEach((n, orderIdx) => {
-        n._dfsOrder = orderIdx;
+      nodes.forEach((n) => {
         n.depth = getExactDepth(n);
+        const pk = n.parentKey || 'core';
+        const sIdx = sibCounter.get(pk) || 0;
+        sibCounter.set(pk, sIdx + 1);
+        n._sibIdx = sIdx;
         if (n.depth >= 1) {
           if (!byDepth.has(n.depth)) byDepth.set(n.depth, []);
           byDepth.get(n.depth).push(n);
@@ -13886,73 +13901,201 @@
         const ring = byDepth.get(d);
         const N = ring.length;
         if (!N) continue;
-        ring.sort((a, b) => a._dfsOrder - b._dfsOrder);
 
-        const baseR = d === 1 ? 185 : (185 + (d - 1) * 155);
-        const maxHitR = Math.max(...ring.map(n => n.hitR || 26));
-        const minChord = maxHitR * 2 + 34;
-        const minUniformR = N <= 1 ? baseR : Math.ceil(minChord / (2 * Math.sin(Math.PI / N)));
-        const R = Math.max(baseR, prevR + 150, minUniformR);
-        orbitRadii[d] = R;
-        prevR = R;
-
-        const prevCount = d === 1 ? N : ((byDepth.get(d - 1) || []).length || 1);
-        const idealSlots = Math.max(N, Math.round((2 * Math.PI * R) / (minChord + 16)));
-        const useFullCircleN = (d <= 2) || (N >= Math.ceil(prevCount * 0.65));
-        const M = useFullCircleN ? N : idealSlots;
-        const step = (Math.PI * 2) / M;
-
-        if (useFullCircleN) {
-          let offset = -Math.PI / 2;
-          if (d > 1) {
-            let sinSum = 0, cosSum = 0;
-            ring.forEach((n, i) => {
-              const parent = byKey.get(n.parentKey);
-              const pAng = parent && (parent.x !== 0 || parent.y !== 0)
-                ? Math.atan2(parent.y, parent.x)
-                : (-Math.PI / 2 + i * step);
-              const delta = pAng - i * step;
-              sinSum += Math.sin(delta);
-              cosSum += Math.cos(delta);
-            });
-            if (Math.hypot(sinSum, cosSum) > 1e-6) offset = Math.atan2(sinSum, cosSum);
-          }
+        if (d === 1) {
+          const R = 185;
+          orbitRadii[1] = R;
+          prevR = R;
+          const step = TWO_PI / N;
           ring.forEach((n, i) => {
-            const ang = offset + i * step;
+            const ang = TOP_ANG + i * step;
             n._ang = ang;
+            n._uAng = normFromTop(ang);
             n.x = Math.cos(ang) * R;
             n.y = Math.sin(ang) * R;
           });
-        } else {
-          const offset = -Math.PI / 2;
-          const occupied = new Set();
-          const byParent = new Map();
-          ring.forEach(n => {
-            const pk = n.parentKey || 'core';
-            if (!byParent.has(pk)) byParent.set(pk, []);
-            byParent.get(pk).push(n);
+          continue;
+        }
+
+        // 1) Ordena estritamente pelo ângulo do pai (garante ZERO cruzamento de linhas!)
+        ring.forEach(n => {
+          const p = byKey.get(n.parentKey);
+          n._pUAng = (p && typeof p._uAng === 'number') ? p._uAng : 0;
+        });
+        ring.sort((a, b) => (a._pUAng - b._pUAng) || (a._sibIdx - b._sibIdx));
+
+        // Conta irmãos sob o mesmo pai neste anel
+        const sibGroups = new Map();
+        ring.forEach(n => {
+          const pk = n.parentKey || 'core';
+          if (!sibGroups.has(pk)) sibGroups.set(pk, []);
+          sibGroups.get(pk).push(n);
+        });
+
+        const baseR = 185 + (d - 1) * 155;
+        const maxHitR = Math.max(...ring.map(n => n.hitR || 26));
+        const minChord = maxHitR * 2 + 34;
+        const minUniformR = N <= 1 ? baseR : Math.ceil(minChord / (2 * Math.sin(Math.PI / N)));
+        const minCircumR = N <= 1 ? baseR : Math.ceil((N * (minChord + 8)) / TWO_PI);
+        let R = Math.max(baseR, prevR + 150, minUniformR, minCircumR);
+
+        // Testa se a distribuição 100% equidistante nos 360° mantém TODOS os nós próximos aos seus pais
+        const prevCount = (byDepth.get(d - 1) || []).length || 1;
+        let usedFullCircle = false;
+
+        if (d === 2 || N >= Math.ceil(prevCount * 0.65)) {
+          const step = TWO_PI / N;
+          let sinSum = 0, cosSum = 0;
+          ring.forEach((n, i) => {
+            const delta = n._pUAng - i * step;
+            sinSum += Math.sin(delta);
+            cosSum += Math.cos(delta);
           });
-          const normSlot = s => ((s % M) + M) % M;
-          byParent.forEach((siblings, pk) => {
-            const parent = byKey.get(pk);
-            const pAng = parent && (parent.x !== 0 || parent.y !== 0) ? Math.atan2(parent.y, parent.x) : -Math.PI / 2;
-            const centerSlot = Math.round((pAng - offset) / step);
-            const startSlot = centerSlot - Math.floor((siblings.length - 1) / 2);
-            siblings.forEach((n, idx) => {
-              let cand = startSlot + idx;
-              if (occupied.has(normSlot(cand))) {
-                for (let delta = 1; delta < M; delta++) {
-                  if (!occupied.has(normSlot(cand + delta))) { cand = cand + delta; break; }
-                  if (!occupied.has(normSlot(cand - delta))) { cand = cand - delta; break; }
-                }
-              }
-              const finalSlot = normSlot(cand);
-              occupied.add(finalSlot);
-              const ang = offset + finalSlot * step;
+          const bestOff = Math.hypot(sinSum, cosSum) > 1e-6 ? Math.atan2(sinSum, cosSum) : 0;
+          let maxPull = 0;
+          ring.forEach((n, i) => {
+            const candU = (((bestOff + i * step) % TWO_PI) + TWO_PI) % TWO_PI;
+            const pull = Math.abs(shortDiff(candU, n._pUAng));
+            if (pull > maxPull) maxPull = pull;
+          });
+          // Só usa 360° equidistante se NENHUM nó for puxado longe demais do pai (<= 34°)
+          if (maxPull <= 0.60) {
+            usedFullCircle = true;
+            orbitRadii[d] = R;
+            prevR = R;
+            ring.forEach((n, i) => {
+              const uAng = (((bestOff + i * step) % TWO_PI) + TWO_PI) % TWO_PI;
+              const ang = TOP_ANG + uAng;
+              n._uAng = uAng;
               n._ang = ang;
               n.x = Math.cos(ang) * R;
               n.y = Math.sin(ang) * R;
             });
+          }
+        }
+
+        if (!usedFullCircle) {
+          // Árvore orgânica/assimétrica: expande R suavemente se algum setor estiver denso
+          // e alinha cada grupo de irmãos diretamente acima do seu pai, com espaçamento uniforme e ZERO cruzamentos!
+          const maxSibs = Math.max(1, ...Array.from(sibGroups.values()).map(g => g.length));
+          const neededForFan = Math.min(
+            Math.ceil((maxSibs * (minChord + 6)) / 0.92),
+            Math.max(baseR, prevR + 215)
+          );
+          R = Math.max(R, neededForFan);
+
+          const solveRingAngles = (radius) => {
+            const idealStep = (minChord + 8) / radius;
+            const targets = new Array(N);
+            sibGroups.forEach(group => {
+              const pU = group[0]._pUAng;
+              const k = group.length;
+              group.forEach((n, idx) => {
+                const globalIdx = ring.indexOf(n);
+                targets[globalIdx] = pU + (idx - (k - 1) / 2) * idealStep;
+              });
+            });
+
+            const minAng = minChord / radius;
+            const angs = targets.slice();
+            for (let iter = 0; iter < 80; iter++) {
+              let moved = false;
+              for (let i = 0; i < N; i++) {
+                const j = (i + 1) % N;
+                if (i === j) continue;
+                let diff = angs[j] - angs[i];
+                if (j === 0) diff += TWO_PI;
+                if (diff < minAng) {
+                  const push = (minAng - diff) * 0.52;
+                  angs[i] -= push;
+                  angs[j] += push;
+                  moved = true;
+                }
+              }
+              for (let i = 0; i < N; i++) {
+                const pull = shortDiff(targets[i], angs[i]);
+                angs[i] += pull * 0.08;
+              }
+              if (!moved && iter > 12) break;
+            }
+
+            // Passada final estrita anti-colisão + projeção circular monotônica exata
+            for (let iter = 0; iter < 60; iter++) {
+              let fixed = true;
+              for (let i = 0; i < N; i++) {
+                const j = (i + 1) % N;
+                if (i === j) continue;
+                let diff = angs[j] - angs[i];
+                if (j === 0) diff += TWO_PI;
+                if (diff < minAng) {
+                  const push = (minAng - diff) * 0.55;
+                  angs[i] -= push;
+                  angs[j] += push;
+                  fixed = false;
+                }
+              }
+              if (fixed) break;
+            }
+
+            if (N > 1) {
+              const gaps = new Array(N);
+              let deficit = 0, surplus = 0;
+              for (let i = 0; i < N; i++) {
+                const j = (i + 1) % N;
+                const g = angs[j] - angs[i] + (j === 0 ? TWO_PI : 0);
+                gaps[i] = g;
+                if (g < minAng) deficit += (minAng - g);
+                else surplus += (g - minAng);
+              }
+              if (deficit > 1e-6 && surplus > 1e-6) {
+                const shrink = Math.min(1, deficit / surplus);
+                for (let i = 0; i < N; i++) {
+                  if (gaps[i] < minAng) gaps[i] = minAng;
+                  else gaps[i] = minAng + (gaps[i] - minAng) * (1 - shrink);
+                }
+                const recon = new Array(N);
+                recon[0] = angs[0];
+                for (let i = 1; i < N; i++) recon[i] = recon[i - 1] + gaps[i - 1];
+                let sSin = 0, sCos = 0;
+                for (let i = 0; i < N; i++) {
+                  const dA = targets[i] - recon[i];
+                  sSin += Math.sin(dA);
+                  sCos += Math.cos(dA);
+                }
+                const shift = Math.hypot(sSin, sCos) > 1e-6 ? Math.atan2(sSin, sCos) : 0;
+                for (let i = 0; i < N; i++) angs[i] = recon[i] + shift;
+              }
+            }
+
+            let worstPull = 0;
+            for (let i = 0; i < N; i++) {
+              const uA = ((angs[i] % TWO_PI) + TWO_PI) % TWO_PI;
+              const pDiff = Math.abs(shortDiff(uA, ring[i]._pUAng));
+              if (pDiff > worstPull) worstPull = pDiff;
+            }
+            return { angs, worstPull };
+          };
+
+          // Se alguma corda extrema (árvores 100+ nós muito concentradas) mergulharia no anel anterior,
+          // expande R iterativamente (máx 3x) até todas as cordas ficarem 100% livres de cruzamento!
+          let solved = solveRingAngles(R);
+          for (let grow = 0; grow < 3 && prevR > 0; grow++) {
+            const safeChordAngle = Math.acos(Math.min(0.999, prevR / R)) * 0.92;
+            if (solved.worstPull <= safeChordAngle) break;
+            R = Math.ceil(R * 1.28);
+            solved = solveRingAngles(R);
+          }
+          const angs = solved.angs;
+
+          orbitRadii[d] = R;
+          prevR = R;
+          ring.forEach((n, i) => {
+            const uAng = ((angs[i] % TWO_PI) + TWO_PI) % TWO_PI;
+            const ang = TOP_ANG + uAng;
+            n._uAng = uAng;
+            n._ang = ang;
+            n.x = Math.cos(ang) * R;
+            n.y = Math.sin(ang) * R;
           });
         }
       }
