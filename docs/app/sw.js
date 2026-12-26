@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aegis-pwa-v5.3.2';
+const CACHE_NAME = 'aegis-pwa-v5.3.3';
 const CORE_ASSETS = [
   './',
   './index.html',

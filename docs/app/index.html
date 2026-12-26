@@ -1048,7 +1048,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.3.2</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.3.3</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -6235,7 +6235,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.3.2';
+    const APP_VERSION = '5.3.3';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -7567,7 +7567,7 @@
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 9000);
       try {
-        const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=10`, {
+        const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=50`, {
           headers: { 'Accept': 'application/vnd.github+json' },
           signal: controller.signal
         });
@@ -7577,6 +7577,16 @@
         if (!gh) return null;
         const ver = String(gh.tag_name || '').replace(/^v/i, '');
         if (!ver) return null;
+        const majorNum = ver.split('.')[0] || '5';
+        if (!list.some(rel => String(rel.tag_name || '').toLowerCase() === `v${majorNum}.0.0`)) {
+          try {
+            const majResp = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/tags/v${majorNum}.0.0`, {
+              headers: { 'Accept': 'application/vnd.github+json' },
+              signal: controller.signal
+            });
+            if (majResp.ok) list.push(await majResp.json());
+          } catch (_) {}
+        }
         const newestAssets = Array.isArray(gh.assets) ? gh.assets : [];
         const findInNewest = (re) => (newestAssets.find(a => re.test(a.name || '')) || {}).browser_download_url || '';
         const findAcross = (re) => {
