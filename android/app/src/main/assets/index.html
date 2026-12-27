@@ -1407,7 +1407,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.4.1</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.4.2</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -6636,7 +6636,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.4.1';
+    const APP_VERSION = '5.4.2';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -14119,44 +14119,77 @@
       return `${h}:${m}:${s}`;
     }
 
-    function findCriticalLeniencyNode() {
+    function findAllCriticalLeniencyNodes() {
       const today = todayISO();
-      let critical = null;
+      const todayMs = new Date(today + 'T00:00:00').getTime();
+      const isFrozen = !!(state.frozenDays && state.frozenDays[today]);
+      const out = [];
       (state.trunks || []).forEach(tr => {
         collectDescendantNodes(tr.children || []).forEach(n => {
-          if (critical) return;
-          if (n.debuffActive) { critical = { trunk: tr, node: n, reason: 'Debuff de corrosão ativo' }; return; }
+          if (n.debuffActive) {
+            out.push({ trunk: tr, node: n, kind: 'debuff', reason: 'Debuff de corrosão ativo (0 XP por inatividade)' });
+            return;
+          }
+          if (isFrozen) return;
           if (typeof isNodePausedOnDate === 'function' && isNodePausedOnDate(n, today)) return;
           if (n.shieldUntilDate && n.shieldUntilDate >= today) return;
-          const refDate = n.lastLogDate || n.lastManualDate;
-          if (!refDate) return;
-          const days = Math.floor((new Date(today + 'T00:00:00') - new Date(refDate + 'T00:00:00')) / 86400000);
-          if (days >= 6) critical = { trunk: tr, node: n, reason: 'Últimas 24h antes da perda semanal de XP' };
+          // Leniência semanal aplica-se apenas a nós folha (sem filhos ativos), igual a applyWeeklyLeniencyAndDebuffs
+          const directKids = typeof getNodeDirectChildren === 'function' ? getNodeDirectChildren(n, tr) : (n.children || []);
+          if (directKids && directKids.length > 0) return;
+          const dates = [n.lastLeniencyCheckDate, n.lastLogDate, n.lastManualDate].filter(Boolean);
+          if (!dates.length) return;
+          const latestDate = dates.reduce((a, b) => (a > b ? a : b));
+          const days = Math.floor((todayMs - new Date(latestDate + 'T00:00:00').getTime()) / 86400000);
+          if (days >= 6) {
+            out.push({ trunk: tr, node: n, kind: 'warning', days, reason: `${days} dia(s) sem prática — risco iminente de perda semanal de XP` });
+          }
         });
       });
-      return critical;
+      return out;
+    }
+
+    function findCriticalLeniencyNode() {
+      const all = findAllCriticalLeniencyNodes();
+      return all.length ? all[0] : null;
     }
 
     function openUrgencyAlert(critObj = null) {
       const ov = document.getElementById('urgency-alert-overlay');
       const box = document.getElementById('urgency-alert-box');
       if (!ov || !box) return;
-      const crit = critObj || findCriticalLeniencyNode();
+      const allCrit = critObj ? [critObj] : findAllCriticalLeniencyNodes();
+      const crit = allCrit[0] || null;
       if (crit) {
-        box.className = 'w-[min(430px,92vw)] rounded-2xl p-6 text-center space-y-4 urgency-card-red';
+        const isDebuff = crit.kind === 'debuff' || !!crit.node.debuffActive;
+        const extraCount = allCrit.length > 1 ? ` (+${allCrit.length - 1} outro${allCrit.length - 1 > 1 ? 's' : ''})` : '';
+        const listHtml = allCrit.slice(0, 4).map(c => `
+          <div class="flex items-center justify-between gap-2 text-left px-3 py-2 rounded-xl bg-slate-950/65 border border-rose-400/30">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${escapeHtml(c.node.name)} <span class="text-[10px] font-normal text-slate-400">(${escapeHtml(c.trunk.name)})</span></div>
+              <div class="text-[10.5px] text-rose-200/85 truncate">${escapeHtml(c.reason)}</div>
+            </div>
+            <button type="button" onclick="closeUrgencyAlert(); selectNode('${c.trunk.id}', '${c.node.id}'); switchTab('tree');" class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/45 border border-rose-400/50 text-rose-100 text-[10.5px] font-bold">Abrir</button>
+          </div>
+        `).join('');
+        const resolveHint = isDebuff
+          ? 'Como resolver: conclua 1 prática nesse nó (ou marque a tarefa dele no Check-in) ou use uma 🧪 Poção Purificadora.'
+          : 'Como resolver: registre 1 prática/check-in hoje no nó listado, ou ative um 🛡️ Escudo Anti-Leniência / ❄️ Pausa.';
+        box.className = 'w-[min(450px,92vw)] rounded-2xl p-6 text-center space-y-4 urgency-card-red';
         box.innerHTML = `
           <div class="text-[10.5px] font-mono-num uppercase tracking-[0.3em] text-rose-300 font-bold">⚠️ ALERTA DE SISTEMA</div>
-          <div class="font-rpg text-2xl font-extrabold text-white tracking-wide">ZONA DE LENIÊNCIA</div>
-          <p class="text-xs text-rose-100/90 leading-relaxed">
-            <strong>${escapeHtml(crit.node.name)}</strong> — ${escapeHtml(crit.reason)}.
-          </p>
-          <div class="py-2.5 px-4 rounded-xl bg-rose-950/70 border border-rose-400/40">
+          <div class="font-rpg text-2xl font-extrabold text-white tracking-wide">ZONA DE LENIÊNCIA${extraCount}</div>
+          <div class="space-y-1.5 max-h-44 overflow-y-auto">${listHtml}</div>
+          <p class="text-[11px] text-rose-100/85 leading-relaxed">${resolveHint}</p>
+          <div class="py-2 px-4 rounded-xl bg-rose-950/70 border border-rose-400/40">
             <div class="text-[9.5px] font-mono-num uppercase tracking-widest text-rose-300">Tempo restante</div>
-            <div id="urgency-countdown" class="font-mono-num text-2xl font-extrabold text-white mt-0.5">${getMidnightCountdownStr()}</div>
+            <div id="urgency-countdown" class="font-mono-num text-xl font-extrabold text-white mt-0.5">${getMidnightCountdownStr()}</div>
           </div>
           <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <button type="button" onclick="closeUrgencyAlert(); switchTab('shop'); setShopSubtab('tactical');" class="py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-sky-400/45 text-sky-200 text-xs font-bold">🛡️ Usar Escudo</button>
-            <button type="button" onclick="closeUrgencyAlert(); selectNode('${crit.trunk.id}', '${crit.node.id}'); switchTab('tree');" class="py-2.5 rounded-xl bg-rose-600/85 hover:bg-rose-500 border border-rose-300/70 text-white text-xs font-extrabold">⚔️ Agir Agora</button>
+            ${isDebuff
+              ? `<button type="button" onclick="closeUrgencyAlert(); usePurifyPotionOnNode('${crit.trunk.id}', '${crit.node.id}');" class="py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-emerald-400/50 text-emerald-200 text-xs font-bold">🧪 Curar Debuff</button>`
+              : `<button type="button" onclick="closeUrgencyAlert(); switchTab('shop'); setShopSubtab('tactical');" class="py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-sky-400/45 text-sky-200 text-xs font-bold">🛡️ Usar Escudo</button>`
+            }
+            <button type="button" onclick="closeUrgencyAlert(); selectNode('${crit.trunk.id}', '${crit.node.id}'); switchTab('tree');" class="py-2.5 rounded-xl bg-rose-600/85 hover:bg-rose-500 border border-rose-300/70 text-white text-xs font-extrabold">⚔️ Ir ao Nó</button>
           </div>
         `;
       } else {
@@ -14179,19 +14212,44 @@
     function renderDailyQuestUrgencyBanner() {
       const el = document.getElementById('daily-quest-urgency-banner');
       if (!el) return;
-      const daily = (state.tasks || []).filter(t => (t.period || 'daily') === 'daily');
-      const pk = getPeriodKey('daily');
-      const done = daily.filter(t => t.completedPeriodKey === pk).length;
-      const total = daily.length;
+      const today = todayISO();
+      const tasks = Array.isArray(state.tasks) ? state.tasks : [];
+      const isDueToday = (t) =>
+        (typeof isTaskScheduledForDate !== 'function' || isTaskScheduledForDate(t, today)) &&
+        !(typeof isTaskPausedOnDate === 'function' && isTaskPausedOnDate(t, today));
+
+      let targetPeriod = 'daily';
+      let list = tasks.filter(t => (t.period || 'daily') === 'daily' && isDueToday(t));
+      let headingPrefix = 'OBJETIVOS DE HOJE';
+
+      // Se o jogador não tiver tarefas diárias hoje, acompanha o período ativo (semanal/mensal/etc.)
+      if (!list.length) {
+        const fallbackP = (typeof activeCheckinPeriod === 'string' && PERIOD_CONFIG[activeCheckinPeriod]) ? activeCheckinPeriod : 'daily';
+        const altList = tasks.filter(t => (t.period || 'daily') === fallbackP && isDueToday(t));
+        if (altList.length) {
+          targetPeriod = fallbackP;
+          list = altList;
+          if (fallbackP !== 'daily') headingPrefix = `OBJETIVOS (${PERIOD_CONFIG[fallbackP].label.toUpperCase()})`;
+        }
+      }
+
+      const pk = getPeriodKey(targetPeriod);
+      const done = list.filter(t => t.logs && t.logs[pk] && t.logs[pk].status === 'done').length;
+      const total = list.length;
       const pct = total ? Math.round((done / total) * 100) : 0;
       const allDone = total > 0 && done >= total;
-      const crit = findCriticalLeniencyNode();
+      const allCrit = findAllCriticalLeniencyNodes();
+      const crit = allCrit[0] || null;
 
       el.className = crit
         ? 'rounded-2xl p-4 sm:p-5 border border-rose-400/55 bg-gradient-to-r from-slate-950/95 via-rose-950/45 to-slate-950/95 shadow-xl space-y-3'
         : (allDone
           ? 'rounded-2xl p-4 sm:p-5 border border-emerald-400/50 bg-gradient-to-r from-slate-950/95 via-emerald-950/45 to-slate-950/95 shadow-xl space-y-3'
           : 'rounded-2xl p-4 sm:p-5 border border-sky-400/45 bg-gradient-to-r from-slate-950/95 via-sky-950/50 to-slate-950/95 shadow-xl space-y-3');
+
+      const subtitleText = crit
+        ? `${crit.node.name}${allCrit.length > 1 ? ` +${allCrit.length - 1}` : ''} • ${crit.reason}`
+        : '';
 
       el.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -14200,8 +14258,9 @@
               ${crit ? '⚠️ ALERTA DE LENIÊNCIA ATIVO' : (allDone ? '✓ REQUISITOS ATENDIDOS' : '◈ MISSÃO DIÁRIA ATIVA')}
             </div>
             <div class="font-rpg text-lg font-extrabold text-white tracking-wide">
-              ${allDone ? 'DIA CONCLUÍDO COM HONRA' : `OBJETIVOS DE HOJE: ${done} / ${total}`}
+              ${allDone ? 'DIA CONCLUÍDO COM HONRA' : (total > 0 ? `${headingPrefix}: ${done} / ${total}` : 'NENHUMA MISSÃO AGENDADA HOJE')}
             </div>
+            ${subtitleText ? `<div class="text-[11px] text-rose-200/85">${escapeHtml(subtitleText)}</div>` : ''}
           </div>
           <div class="flex items-center gap-3">
             <div class="text-right">
