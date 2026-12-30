@@ -1407,7 +1407,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.4.2</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.4.3</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -5189,37 +5189,84 @@
       refreshAll();
     }
 
+    const FREE_FREEZE_DAYS_PER_WEEK = 2;
+    const PAID_FREEZE_COST = 60;
+
+    function getFrozenDaysInWeekCount(refDateIso = todayISO()) {
+      const refDate = new Date(refDateIso + 'T12:00:00');
+      const weekKey = getPeriodKey('weekly', refDate);
+      const frozen = state.frozenDays || {};
+      return Object.keys(frozen).filter(dIso => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dIso)) return false;
+        return getPeriodKey('weekly', new Date(dIso + 'T12:00:00')) === weekKey;
+      }).length;
+    }
+
+    function getTodayFreezePricing() {
+      const today = todayISO();
+      const alreadyFrozen = !!(state.frozenDays && state.frozenDays[today]);
+      const usedThisWeek = getFrozenDaysInWeekCount(today);
+      const freeLeft = Math.max(0, FREE_FREEZE_DAYS_PER_WEEK - usedThisWeek);
+      const isFree = !alreadyFrozen && freeLeft > 0;
+      const cost = isFree ? 0 : PAID_FREEZE_COST;
+      return { alreadyFrozen, usedThisWeek, freeLeft, isFree, cost };
+    }
+
     function openFreezeModal() {
-      const cost = 60;
-      const canAfford = (Number(state.wallet) || 0) >= cost;
+      const { alreadyFrozen, usedThisWeek, freeLeft, isFree, cost } = getTodayFreezePricing();
+      if (alreadyFrozen) {
+        return openModal('❄️ Modo Força Maior (Ativo Hoje)', `
+          <div class="space-y-3 text-xs">
+            <p class="text-slate-300">O dia de hoje já está congelado (${escapeHtml(String(state.frozenDays[todayISO()]))}).</p>
+            <div class="holo-card rounded-xl p-3 flex items-center justify-between">
+              <span class="text-slate-300">Uso nesta semana:</span>
+              <span class="font-mono-num font-bold text-sky-300">${usedThisWeek} / ${FREE_FREEZE_DAYS_PER_WEEK} gratuitos</span>
+            </div>
+            <button onclick="unfreezeToday(); closeModal();" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs font-bold text-slate-100">Descongelar Dia</button>
+          </div>
+        `);
+      }
+      const canAfford = isFree || (Number(state.wallet) || 0) >= cost;
       openModal('❄️ Modo Força Maior (Congelar Dia)', `
         <div class="space-y-3 text-xs">
           <p class="text-slate-300">Doença, emergência familiar ou imprevisto real congelam o dia de hoje (0 ganhos, 0 perdas) sem gerar punições.</p>
-          <div class="holo-card rounded-xl p-3 flex items-center justify-between">
-            <span class="text-slate-300">Custo de ativação:</span>
-            <span class="font-mono-num font-bold ${canAfford ? 'text-amber-300' : 'text-rose-300'}">🪙 ${cost} pts (Saldo: ${state.wallet} pts)</span>
+          <div class="holo-card rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Dias gratuitos na semana:</span>
+              <span class="font-mono-num font-bold ${freeLeft > 0 ? 'text-emerald-300' : 'text-slate-400'}">${freeLeft} de ${FREE_FREEZE_DAYS_PER_WEEK} restante(s)</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Custo de ativação:</span>
+              ${isFree
+                ? `<span class="font-mono-num font-bold text-emerald-300">GRATUITO (0 pts)</span>`
+                : `<span class="font-mono-num font-bold ${canAfford ? 'text-amber-300' : 'text-rose-300'}">🪙 ${cost} pts (Saldo: ${state.wallet} pts)</span>`}
+            </div>
           </div>
           <input id="freeze-reason-input" type="text" placeholder="Justificativa objetiva..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-slate-100" />
-          <button onclick="confirmFreezeToday()" ${canAfford ? '' : 'disabled'} class="w-full btn-gold py-2.5 rounded-xl text-xs font-bold disabled:opacity-40">❄️ Congelar Dia de Hoje (🪙 ${cost} pts)</button>
-          ${!canAfford ? `<p class="text-[11px] text-rose-300 text-center">Saldo insuficiente (precisa de ${cost} pts na Carteira).</p>` : ''}
+          <button onclick="confirmFreezeToday()" ${canAfford ? '' : 'disabled'} class="w-full ${isFree ? 'btn-holo' : 'btn-gold'} py-2.5 rounded-xl text-xs font-bold disabled:opacity-40">
+            ${isFree ? '❄️ Congelar Dia de Hoje (Gratuito)' : `❄️ Congelar Dia de Hoje (🪙 ${cost} pts)`}
+          </button>
+          ${!canAfford ? `<p class="text-[11px] text-rose-300 text-center">Você já usou os ${FREE_FREEZE_DAYS_PER_WEEK} dias gratuitos desta semana. Precisa de ${cost} pts na Carteira para um dia extra.</p>` : ''}
         </div>
       `);
     }
 
     function confirmFreezeToday() {
-      const cost = 60;
-      if ((Number(state.wallet) || 0) < cost) {
-        return showToast(`Saldo insuficiente! O Modo Força Maior custa ${cost} pts.`, 'warn');
+      const today = todayISO();
+      const { alreadyFrozen, isFree, cost } = getTodayFreezePricing();
+      if (alreadyFrozen) return showToast('O dia de hoje já está congelado.', 'sky');
+      if (!isFree && (Number(state.wallet) || 0) < cost) {
+        return showToast(`Você já usou os ${FREE_FREEZE_DAYS_PER_WEEK} dias gratuitos desta semana. Um dia extra custa ${cost} pts.`, 'warn');
       }
       const reason = document.getElementById('freeze-reason-input').value.trim() || 'Força maior registrada';
-      state.wallet -= cost;
-      state.frozenDays[todayISO()] = reason;
-      state.rewardHistory.unshift({ date: todayISO(), title: `❄️ Força Maior (${reason})`, cost });
+      if (!isFree) state.wallet -= cost;
+      state.frozenDays[today] = reason;
+      state.rewardHistory.unshift({ date: today, title: `❄️ Força Maior${isFree ? ' (Gratuito)' : ''} (${reason})`, cost });
       playAegisSfx('click');
       saveState();
       closeModal();
       refreshAll();
-      showToast(`❄️ Dia congelado (-${cost} pts).`, 'sky');
+      showToast(isFree ? '❄️ Dia congelado gratuitamente.' : `❄️ Dia congelado (-${cost} pts).`, 'sky');
     }
 
     function unfreezeToday() {
@@ -6636,7 +6683,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.4.2';
+    const APP_VERSION = '5.4.3';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -11900,7 +11947,7 @@
 
           <div class="holo-panel rounded-2xl p-5 space-y-2 text-xs text-slate-300">
             <div class="font-rpg text-sm font-bold text-amber-200">❄️ Outros usos diretos das Moedas no Aegis</div>
-            <div>• <strong>Modo Força Maior (congelar o dia):</strong> custa <strong class="text-amber-300">🪙 60 pts</strong> (ativado pelo botão ❄️ Força Maior no Check-in).</div>
+            <div>• <strong>Modo Força Maior (congelar o dia):</strong> até <strong class="text-emerald-300">2 dias gratuitos por semana</strong>; dias extras custam <strong class="text-amber-300">🪙 60 pts</strong> (ativado pelo botão ❄️ Força Maior no Check-in).</div>
             <div>• <strong>Pausar 4ª+ atividade simultânea:</strong> as 3 primeiras pausas são gratuitas; a partir da 4ª custa <strong class="text-amber-300">🪙 40 pts</strong>.</div>
             <div>• <strong>🤝 Apostas de Honra:</strong> aposte moedas ao abrir um <strong>Portal de Ascensão</strong> ou <strong>Boss Mensal</strong> — cumpriu no prazo, recebe <strong>2× de volta</strong>!</div>
           </div>
