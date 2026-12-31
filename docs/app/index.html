@@ -566,6 +566,94 @@
       cursor: pointer;
     }
     #runic-ascend-overlay.open { display: flex; }
+
+    /* Overlay de Vitória Diária (Todas as tarefas do dia concluídas + Aegis voando feliz) */
+    #day-complete-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 62;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 44%, rgba(16, 185, 129, 0.22) 0%, rgba(14, 165, 233, 0.16) 30%, rgba(2, 6, 23, 0.92) 72%);
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+      overflow: hidden;
+    }
+    #day-complete-overlay.open { display: flex; }
+    .aegis-fly-stage {
+      position: relative;
+      width: min(520px, 92vw);
+      height: 120px;
+      pointer-events: none;
+      margin-bottom: -10px;
+    }
+    .aegis-fly-owl {
+      position: absolute;
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      left: 50%;
+      top: 50%;
+      filter: drop-shadow(0 0 18px rgba(253, 224, 71, 0.72)) drop-shadow(0 0 34px rgba(56, 189, 248, 0.55));
+      animation: aegisFlyHappy 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    @keyframes aegisFlyHappy {
+      0%   { transform: translate(-260px, 34px) rotate(-14deg) scale(0.86); opacity: 0; }
+      14%  { opacity: 1; }
+      32%  { transform: translate(-110px, -22px) rotate(10deg) scale(1.04); }
+      50%  { transform: translate(-48px, 6px) rotate(-7deg) scale(1.10); }
+      68%  { transform: translate(28px, -28px) rotate(11deg) scale(1.06); }
+      84%  { transform: translate(115px, -4px) rotate(-8deg) scale(1.00); opacity: 1; }
+      100% { transform: translate(210px, -34px) rotate(14deg) scale(0.86); opacity: 0; }
+    }
+    .aegis-fly-trail {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .dc-spark {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #fef08a 0%, #38bdf8 65%, transparent 100%);
+      box-shadow: 0 0 12px rgba(253, 224, 71, 0.85);
+      animation: dcSparkRise 2.4s ease-out infinite;
+      opacity: 0;
+    }
+    @keyframes dcSparkRise {
+      0%   { transform: translateY(18px) scale(0.4); opacity: 0; }
+      22%  { opacity: 0.95; }
+      100% { transform: translateY(-96px) scale(1.25); opacity: 0; }
+    }
+    .dc-rule {
+      height: 1px;
+      width: min(460px, 84vw);
+      background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.92), rgba(253, 224, 71, 0.95), rgba(56, 189, 248, 0.92), transparent);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.65);
+    }
+    #day-complete-overlay .cipher-char.glyph-locked {
+      color: #fef08a;
+      text-shadow: 0 0 18px rgba(52, 211, 153, 0.72), 0 0 32px rgba(253, 224, 71, 0.38);
+    }
+    #day-complete-overlay #dc-kicker .cipher-char.glyph-locked {
+      color: #6ee7b7;
+    }
+    #day-complete-overlay #dc-sub .cipher-char.glyph-locked {
+      color: #fde68a;
+    }
+    #day-complete-overlay #dc-meta .cipher-char.glyph-locked {
+      color: #bae6fd;
+    }
+    #day-complete-overlay .cipher-char.glyph-flux {
+      color: #34d399;
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+    }
+    .dc-title-glow {
+      color: #fef08a;
+      filter: drop-shadow(0 0 22px rgba(52, 211, 153, 0.48));
+    }
     .runic-rule {
       height: 1px;
       width: min(440px, 82vw);
@@ -1073,6 +1161,7 @@
             <div id="debuff-banner-text" class="text-xs text-rose-200/90"></div>
           </div>
         </div>
+        <button type="button" onclick="openUrgencyAlert()" class="px-3 py-1.5 rounded-xl bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/60 text-rose-100 text-xs font-bold shrink-0">⚠️ Resolver</button>
       </div>
 
       <!-- Banner de Dia Congelado -->
@@ -1084,7 +1173,7 @@
         <button onclick="unfreezeToday()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Descongelar Dia</button>
       </div>
 
-      <div id="daily-quest-urgency-banner" class="rounded-2xl p-4 sm:p-5 border border-sky-400/40 bg-gradient-to-r from-slate-950/95 via-sky-950/55 to-slate-950/95 shadow-xl space-y-3"></div>
+      <div id="daily-quest-urgency-banner" class="hidden rounded-2xl p-4 sm:p-5 border border-sky-400/40 bg-gradient-to-r from-slate-950/95 via-sky-950/55 to-slate-950/95 shadow-xl space-y-3"></div>
       <div id="checkin-tasks-container" class="space-y-4"></div>
     </section>
 
@@ -1407,7 +1496,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.4.3</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.5.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -1704,7 +1793,7 @@
     ];
 
     const TASK_CATEGORIES = {
-      anchor: { label: 'Âncora', win: 5, lose: 10, badge: 'bg-sky-500/15 text-sky-300 border-sky-400/40' },
+      anchor: { label: 'Âncora', win: 5, lose: 20, badge: 'bg-sky-500/15 text-sky-300 border-sky-400/40' },
       focus: { label: 'Bloco de Foco', win: 10, lose: 10, badge: 'bg-amber-500/15 text-amber-300 border-amber-400/40' },
       boost: { label: 'Superação', win: 15, lose: 0, badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40' }
     };
@@ -4496,6 +4585,7 @@
                       <button onclick="completeTask('${syncedTask.id}', document.getElementById('insp-act-val').value)" ${nodePaused ? 'disabled' : ''} class="flex-1 btn-holo py-1.5 rounded-lg text-xs font-semibold disabled:opacity-40">✅ Cumprir</button>
                     </div>`
                 }
+                ${typeof buildTaskProgressionDetailsHtml === 'function' ? buildTaskProgressionDetailsHtml(syncedTask, node, true) : ''}
               </div>
             ` : ''}
 
@@ -4707,36 +4797,248 @@
     function getTaskDecayInfo(task) {
       const trunk = findTrunk(task.trunkId);
       const cat = TASK_CATEGORIES[task.category] || TASK_CATEGORIES.focus;
-      if (!trunk) return { xp: 0, walletPts: cat.win, label: 'Sem tronco', pct: 0, walletPct: 100, diff: 0 };
-      const refRank = getTrunkEffectiveRank(trunk).index;
+      if (!trunk) return { xp: 0, walletPts: cat.win, label: 'Sem tronco', pct: 0, walletPct: 100, diff: 0, refName: '' };
+      // Compara o Grau da tarefa com o Rank do PRÓPRIO nó/ramo (evita que um ramo forte como Regime bloqueie o XP de um ramo F como Vigor!)
+      const linkedNode = task.nodeId ? findNodeInList(trunk.children, task.nodeId) : null;
+      const subNode = !linkedNode && task.subbranchId ? findNodeInList(trunk.children, task.subbranchId) : null;
+      const refNode = linkedNode || subNode || null;
+      const refRank = refNode ? getNodeEffectiveRank(refNode, trunk).index : getTrunkEffectiveRank(trunk).index;
+      const refName = refNode ? refNode.name : trunk.name;
       const diff = (Number(task.grade) || 0) - refRank;
       if (diff >= 2) {
         return {
           xp: 4 * trunk.weight,
           walletPts: Math.round(cat.win * 1.5),
-          label: '🔥 200% XP • +50% Carteira (2+ graus acima)',
+          label: `🔥 200% XP • +50% Carteira (2+ acima de ${refName})`,
           pct: 200,
           walletPct: 150,
-          diff
+          diff,
+          refRank,
+          refName
         };
       }
       if (diff === 1) {
         return {
           xp: 3 * trunk.weight,
           walletPts: Math.round(cat.win * 1.25),
-          label: '⚡ 150% XP • +25% Carteira (1 grau acima)',
+          label: `⚡ 150% XP • +25% Carteira (1 acima de ${refName})`,
           pct: 150,
           walletPct: 125,
-          diff
+          diff,
+          refRank,
+          refName
         };
       }
       if (diff === 0) {
-        return { xp: 2 * trunk.weight, walletPts: cat.win, label: '100% XP', pct: 100, walletPct: 100, diff };
+        return { xp: 2 * trunk.weight, walletPts: cat.win, label: `100% XP (vs. ${refName})`, pct: 100, walletPct: 100, diff, refRank, refName };
       }
       if (diff === -1) {
-        return { xp: 1 * trunk.weight, walletPts: cat.win, label: '50% XP (Decaimento)', pct: 50, walletPct: 100, diff };
+        return { xp: 1 * trunk.weight, walletPts: cat.win, label: `50% XP (1 abaixo de ${refName})`, pct: 50, walletPct: 100, diff, refRank, refName };
       }
-      return { xp: 0, walletPts: cat.win, label: '0% XP (Manutenção)', pct: 0, walletPct: 100, diff };
+      return { xp: 0, walletPts: cat.win, label: `0% XP (Manutenção vs. ${refName})`, pct: 0, walletPct: 100, diff, refRank, refName };
+    }
+
+    /* --- PROGRESSÃO DE METAS, TOTAL ACUMULADO & SEQUÊNCIA (STREAK) --- */
+    function parseTaskNumericValue(v) {
+      if (v === null || v === undefined) return null;
+      const m = String(v).trim().replace(',', '.').match(/-?\d+(\.\d+)?/);
+      if (!m) return null;
+      const n = parseFloat(m[0]);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function isNonNumericTaskUnit(unit) {
+      const u = String(unit || '').trim().toLowerCase();
+      return !u || ['sim/não', 'sim/nao', 'check', 'checklist', 'ok', 'feito', 'concluído', 'concluido'].includes(u);
+    }
+
+    function formatTaskNumBR(n) {
+      const num = Number(n) || 0;
+      return num.toLocaleString('pt-BR', { maximumFractionDigits: Number.isInteger(num) ? 0 : 1 });
+    }
+
+    function formatDateBRShort(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(String(iso))) return String(iso || '');
+      const [y, m, d] = String(iso).split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function ensureTaskTargetHistory(task, node = null) {
+      const src = (task && Array.isArray(task.targetHistory) && task.targetHistory.length)
+        ? task.targetHistory
+        : ((node && Array.isArray(node.targetHistory) && node.targetHistory.length) ? node.targetHistory : null);
+      const baseTarget = String((task && task.targetValue) || (node && node.targetValue) || '1');
+      const baseUnit = String((task && task.unit) || (node && node.unit) || '');
+      const baseDate = (task && task.createdDate) || (node && node.createdDate) || todayISO();
+      const hist = src ? src.slice() : [{ date: baseDate, value: baseTarget, prevValue: null, unit: baseUnit }];
+      if (task) task.targetHistory = hist;
+      if (node) node.targetHistory = hist.map(h => ({ ...h }));
+      return hist;
+    }
+
+    function recordTargetProgressionChange(task, node, prevTarget, newTarget, unit) {
+      const oldStr = String(prevTarget || '1').trim();
+      const newStr = String(newTarget || '1').trim();
+      const hist = ensureTaskTargetHistory(task, node);
+      if (oldStr === newStr) return false;
+      const today = todayISO();
+      const oldNum = parseTaskNumericValue(oldStr);
+      const newNum = parseTaskNumericValue(newStr);
+      const isUpgrade = (oldNum !== null && newNum !== null && newNum > oldNum);
+      const entry = { date: today, value: newStr, prevValue: oldStr, unit: String(unit || ''), upgraded: isUpgrade };
+      hist.push(entry);
+      if (hist.length > 60) hist.splice(0, hist.length - 60);
+      if (task) task.targetHistory = hist;
+      if (node) node.targetHistory = hist.map(h => ({ ...h }));
+      if (isUpgrade && typeof recordAchievement === 'function') {
+        const label = (task && task.title) || (node && node.name) || 'Tarefa';
+        const uSuffix = unit ? ` ${unit}` : '';
+        recordAchievement('📈', `Evolução de Meta: ${label}`, `${oldStr} → ${newStr}${uSuffix}`);
+        showToast(`🏆 Conquista registrada! Meta de "${label}" subiu: ${oldStr} → ${newStr}${uSuffix}!`, 'gold');
+      }
+      return isUpgrade;
+    }
+
+    function getTaskCumulativeTotal(task) {
+      const logs = (task && task.logs) || {};
+      const nonNumeric = isNonNumericTaskUnit(task && task.unit);
+      let total = 0;
+      let completions = 0;
+      Object.values(logs).forEach(lg => {
+        if (!lg || lg.status !== 'done') return;
+        completions += 1;
+        if (!nonNumeric) {
+          const val = parseTaskNumericValue(lg.value !== undefined ? lg.value : task.targetValue);
+          total += (val !== null && val > 0) ? val : 1;
+        }
+      });
+      if (nonNumeric) {
+        return { total: completions, completions, isNumeric: false, label: `${formatTaskNumBR(completions)}×` };
+      }
+      const unitStr = (task && task.unit) ? ` ${task.unit}` : '';
+      return { total: Math.round(total * 100) / 100, completions, isNumeric: true, label: `${formatTaskNumBR(total)}${unitStr}` };
+    }
+
+    function getTaskStreakInfo(task) {
+      if (!task) return { current: 0, best: 0, unitLabel: 'd' };
+      const period = task.period || 'daily';
+      const logs = task.logs || {};
+      const isDoneKey = (k) => !!(logs[k] && logs[k].status === 'done');
+
+      if (period !== 'daily') {
+        const stepUnit = period === 'weekly' ? 'sem' : (period === 'monthly' ? 'mês' : 'ano');
+        const fmtStep = (d) => {
+          const dt = new Date(d);
+          if (period === 'weekly') dt.setDate(dt.getDate() - 7);
+          else if (period === 'monthly') dt.setMonth(dt.getMonth() - 1);
+          else dt.setFullYear(dt.getFullYear() - 1);
+          return dt;
+        };
+        let current = 0;
+        let cursor = new Date();
+        let curKey = getPeriodKey(period, cursor);
+        if (!isDoneKey(curKey)) {
+          cursor = fmtStep(cursor);
+          curKey = getPeriodKey(period, cursor);
+        }
+        let guard = 0;
+        while (isDoneKey(curKey) && guard < 365) {
+          current += 1;
+          cursor = fmtStep(cursor);
+          curKey = getPeriodKey(period, cursor);
+          guard++;
+        }
+        const doneCount = Object.values(logs).filter(l => l && l.status === 'done').length;
+        return { current, best: Math.max(current, Math.min(doneCount, current || (doneCount ? 1 : 0))), unitLabel: stepUnit };
+      }
+
+      const toISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const isExcused = (iso) => {
+        if (state && state.frozenDays && state.frozenDays[iso]) return true;
+        if (typeof isTaskPausedOnDate === 'function' && isTaskPausedOnDate(task, iso)) return true;
+        if (typeof isTaskScheduledForDate === 'function' && !isTaskScheduledForDate(task, iso)) return true;
+        return false;
+      };
+      const doneDates = Object.keys(logs).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && isDoneKey(k)).sort();
+      if (!doneDates.length) return { current: 0, best: 0, unitLabel: 'd' };
+
+      const today = todayISO();
+      const earliest = doneDates[0];
+      const cursor = new Date(today + 'T12:00:00');
+      let current = 0;
+      // Se hoje ainda não foi cumprido, mantém a sequência viva contando a partir de ontem
+      if (!isDoneKey(today)) cursor.setDate(cursor.getDate() - 1);
+      let guard = 0;
+      while (guard < 1500) {
+        const iso = toISO(cursor);
+        if (iso < earliest) break;
+        if (isDoneKey(iso)) {
+          current += 1;
+        } else if (!isExcused(iso)) {
+          break;
+        }
+        cursor.setDate(cursor.getDate() - 1);
+        guard++;
+      }
+
+      // Recorde histórico (também pula dias congelados/pausados/não agendados)
+      let best = current;
+      let run = 0;
+      const startD = new Date(earliest + 'T12:00:00');
+      const endD = new Date(today + 'T12:00:00');
+      for (let d = new Date(startD), g = 0; d <= endD && g < 2000; d.setDate(d.getDate() + 1), g++) {
+        const iso = toISO(d);
+        if (isDoneKey(iso)) {
+          run += 1;
+          if (run > best) best = run;
+        } else if (!isExcused(iso)) {
+          run = 0;
+        }
+      }
+      return { current, best, unitLabel: 'd' };
+    }
+
+    function buildTaskProgressionDetailsHtml(task, node = null, openDefault = false) {
+      if (!task && !node) return '';
+      const targetTask = task || { targetValue: node.targetValue, unit: node.unit, logs: {}, targetHistory: node.targetHistory, period: node.period };
+      const hist = ensureTaskTargetHistory(task, node);
+      const tot = getTaskCumulativeTotal(targetTask);
+      const stk = getTaskStreakInfo(targetTask);
+      const unitTxt = targetTask.unit && !isNonNumericTaskUnit(targetTask.unit) ? ` ${targetTask.unit}` : '';
+      const rowsHtml = hist.slice().reverse().map((h, idx) => {
+        const isCurrent = idx === 0;
+        const label = h.prevValue
+          ? `<span class="text-slate-400">${escapeHtml(h.prevValue)} →</span> <strong class="${h.upgraded ? 'text-amber-300' : 'text-slate-100'}">${escapeHtml(h.value)}${escapeHtml(h.unit && !isNonNumericTaskUnit(h.unit) ? ' ' + h.unit : unitTxt)}</strong> ${h.upgraded ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold">🏆 Conquista</span>' : ''}`
+          : `Meta inicial: <strong class="text-sky-200">${escapeHtml(h.value)}${escapeHtml(h.unit && !isNonNumericTaskUnit(h.unit) ? ' ' + h.unit : unitTxt)}</strong>`;
+        return `
+          <div class="flex items-start justify-between gap-2 text-[11px] py-1 border-b border-slate-800/70 last:border-b-0">
+            <span class="font-mono-num text-slate-400 shrink-0">${formatDateBRShort(h.date)}</span>
+            <span class="text-right text-slate-200 leading-tight break-words">${label}${isCurrent && hist.length > 1 ? ' <span class="text-[9.5px] text-emerald-300 font-bold">(atual)</span>' : ''}</span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <details class="rounded-lg bg-slate-950/60 border border-slate-700/60 px-2.5 py-1.5" ${openDefault ? 'open' : ''}>
+          <summary class="cursor-pointer select-none flex items-center justify-between gap-2 text-[11px] font-semibold text-sky-200">
+            <span>📈 Progressão &amp; Total (${escapeHtml(tot.label)})</span>
+            <span class="font-mono-num text-[10px] text-amber-300">🔥 ${stk.current}${stk.unitLabel} ${hist.length > 1 ? `• ${hist.length} marcos` : ''}</span>
+          </summary>
+          <div class="mt-2 pt-1.5 border-t border-slate-800/80 space-y-1.5">
+            <div class="grid grid-cols-2 gap-1.5 text-[10.5px]">
+              <div class="rounded-md bg-slate-900/90 border border-slate-800 px-2 py-1">
+                <div class="text-slate-400">Total acumulado</div>
+                <div class="font-mono-num font-bold text-emerald-300">${escapeHtml(tot.label)}</div>
+              </div>
+              <div class="rounded-md bg-slate-900/90 border border-slate-800 px-2 py-1">
+                <div class="text-slate-400">Dias seguidos</div>
+                <div class="font-mono-num font-bold text-amber-300">🔥 ${stk.current}${stk.unitLabel} <span class="text-slate-500 font-normal">(rec: ${stk.best}${stk.unitLabel})</span></div>
+              </div>
+            </div>
+            <div class="max-h-32 overflow-y-auto pr-0.5">${rowsHtml}</div>
+          </div>
+        </details>
+      `;
     }
 
     function renderCheckin() {
@@ -4853,13 +5155,21 @@
                 const isMission = task.mission && task.mission.type && task.mission.type !== 'regular';
                 const missionLabel = isMission && typeof formatMissionScheduleLabel === 'function' ? formatMissionScheduleLabel(task) : '';
                 const disabledAction = !!(frozenReason || paused || !scheduledToday);
+                const progTot = getTaskCumulativeTotal(task);
+                const progStk = getTaskStreakInfo(task);
+                const progHist = ensureTaskTargetHistory(task);
+                const streakClass = progStk.current >= 14
+                  ? 'bg-amber-400/20 border-amber-300/60 text-amber-200'
+                  : (progStk.current >= 3 ? 'bg-amber-500/15 border-amber-400/40 text-amber-300' : 'bg-slate-900/70 border-slate-700/70 text-slate-400');
                 return `
                   <div class="holo-card rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 ${paused ? 'border-sky-400/45 bg-sky-950/20 opacity-85' : (!scheduledToday ? 'opacity-65 border-slate-700/60' : (done ? 'border-emerald-500/50 bg-emerald-950/20' : (failed ? 'border-rose-500/50 bg-rose-950/20' : '')))}">
-                    <div class="space-y-0.5 min-w-[200px] flex-1">
+                    <div class="space-y-1 min-w-[200px] flex-1">
                       <div class="flex items-center gap-2 flex-wrap">
                         <span class="font-semibold text-sm text-slate-100">${escapeHtml(task.title)}</span>
                         ${trunk ? `<span class="text-[11px] px-2 py-0.5 rounded-full" style="background:${trunk.color}22; color:${trunk.color}">${trunk.icon} ${escapeHtml(trunk.name)}</span>` : ''}
                         <span class="text-[11px] font-mono-num px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">Grau ${RANKS[task.grade]}</span>
+                        <span class="text-[10.5px] font-mono-num px-1.5 py-0.5 rounded border ${streakClass}" title="Sequência atual (recorde: ${progStk.best}${progStk.unitLabel})">🔥 ${progStk.current}${progStk.unitLabel}</span>
+                        ${progTot.completions > 0 ? `<span class="text-[10.5px] font-mono-num px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-400/30 text-emerald-200" title="Total acumulado até hoje">Total: ${escapeHtml(progTot.label)}</span>` : ''}
                         ${isMission ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/45 text-amber-200 font-bold">📅 Missão: ${escapeHtml(missionLabel)}</span>` : ''}
                         ${paused ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/45 text-sky-200 font-bold">❄️ Pausada até ${escapeHtml(task.pause.endDate)}</span>` : ''}
                       </div>
@@ -4869,6 +5179,7 @@
                         ${paused && task.pause.reason ? `<span class="text-sky-300">Motivo: ${escapeHtml(task.pause.reason)}</span>` : ''}
                         ${!paused && !scheduledToday ? `<span class="text-amber-300/90">⏳ Não agendada para hoje</span>` : ''}
                       </div>
+                      ${progHist.length > 1 ? buildTaskProgressionDetailsHtml(task, null, false) : ''}
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
                       ${paused ? `
@@ -4885,7 +5196,7 @@
                           <button onclick="undoTaskCompletion('${task.id}')" ${disabledAction ? 'disabled' : ''} title="Retirar cumprimento completo (devolve XP e pontos ganhos)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-semibold disabled:opacity-40">↩️ Retirar</button>
                         </div>
                       ` :
-                        failed ? `<span class="text-xs font-bold text-rose-300 px-2.5 py-1 rounded-lg bg-rose-500/15">❌ ${log.autoFailed ? 'Falha automática' : 'Falhada'}</span>` : `
+                        failed ? `<span class="text-xs font-bold text-rose-300 px-2.5 py-1 rounded-lg bg-rose-500/15">❌ ${log.autoFailed ? 'Falha automática' : 'Falhada'}${log.loss ? ` (-${log.loss} pts)` : ''}</span>` : `
                         <input id="task-val-${task.id}" type="text" value="${escapeHtml(task.targetValue)}" title="Valor real executado (${escapeHtml(task.unit)})"
                           class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-slate-100 font-mono-num text-center" />
                         <button onclick="completeTask('${task.id}', document.getElementById('task-val-${task.id}').value)" ${disabledAction ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-semibold disabled:opacity-40">✅ Cumprir</button>
@@ -4966,6 +5277,9 @@
           : `✅ ${task.title} (${finalVal} ${task.unit}): +${decay.walletPts} pts e +${decay.xp} XP!`,
         decay.diff > 0 ? 'gold' : 'sky'
       );
+      if (period === 'daily' && typeof maybeTriggerDailyVictoryOverlay === 'function') {
+        maybeTriggerDailyVictoryOverlay();
+      }
     }
 
     function addExtraToTask(taskId, rawExtra = '1') {
@@ -5070,6 +5384,9 @@
         }
       }
       delete task.logs[pKey];
+      if (period === 'daily' && state.dailyVictoryOverlayDate === today) {
+        state.dailyVictoryOverlayDate = null;
+      }
       if (typeof updateGoalsForTaskDelta === 'function') updateGoalsForTaskDelta(task.id, -prevTotal);
       if (typeof playAegisSfx === 'function') playAegisSfx('warn');
       triggerHaptic('tick');
@@ -5704,6 +6021,49 @@
         candidates.map(a => `<option value="${a.id}" ${a.id === selectedParentId ? 'selected' : ''}>${escapeHtml(a.icon || '🎯')} ${escapeHtml(a.name)} (${PERIOD_CONFIG[a.period]?.label})</option>`).join('');
     }
 
+    function renderActivityRankGuideCard(trunkId = null, openDefault = false, refNodeId = null) {
+      const tr = trunkId ? findTrunk(trunkId) : null;
+      const eff = tr ? getTrunkEffectiveRank(tr) : null;
+      const rNode = (tr && refNodeId) ? findNodeInList(tr.children, refNodeId) : null;
+      const rEff = (tr && rNode) ? getNodeEffectiveRank(rNode, tr) : null;
+      const trunkHint = (tr && rNode && rEff)
+        ? `<div class="text-[10.5px] text-sky-200/95 bg-sky-500/10 border border-sky-400/25 rounded-lg px-2.5 py-1">Referência de XP desta tarefa: <strong>${escapeHtml(rNode.name)}</strong> está no <strong class="text-amber-300">Rank ${getDisplayRank(rEff.index, rEff.secretRank)}</strong> <span class="text-slate-400">(tronco ${escapeHtml(tr.name)}: ${getDisplayRank(eff.index, eff.secretRank)})</span> — outro ramo mais alto <strong>não</strong> bloqueia seu XP aqui!</div>`
+        : (tr && eff
+          ? `<div class="text-[10.5px] text-sky-200/95 bg-sky-500/10 border border-sky-400/25 rounded-lg px-2.5 py-1">Seu tronco <strong>${escapeHtml(tr.icon || '')} ${escapeHtml(tr.name)}</strong> está no <strong class="text-amber-300">Rank ${getDisplayRank(eff.index, eff.secretRank)}</strong>. Quando ligada a um ramo/sub-ramo, o XP compara com <strong>esse ramo</strong>, não com o tronco inteiro!</div>`
+          : '');
+      return `
+        <details class="rounded-xl bg-slate-900/80 border border-sky-400/35 p-2.5 text-[11px] leading-relaxed" ${openDefault ? 'open' : ''}>
+          <summary class="cursor-pointer select-none font-semibold text-sky-200 flex items-center justify-between gap-2">
+            <span>🧭 Como escolher o Ranking desta atividade?</span>
+            <span class="text-[10px] text-amber-300 font-normal">novo vs. já tenho</span>
+          </summary>
+          <div class="mt-2.5 space-y-2 text-slate-300">
+            ${trunkHint}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="rounded-lg bg-emerald-950/35 border border-emerald-400/30 p-2 space-y-1">
+                <div class="font-bold text-emerald-300">🌱 Hábito que você QUER ter</div>
+                <p>Comece pelo <strong>degrau inicial real</strong> (geralmente <strong>F ou E</strong>).</p>
+                <p class="text-[10.5px] text-emerald-100/80">Não infle o Rank para ganhar mais XP — constância primeiro. Quando ficar fácil, suba a meta/Grau e registre a conquista!</p>
+              </div>
+              <div class="rounded-lg bg-sky-950/35 border border-sky-400/30 p-2 space-y-1">
+                <div class="font-bold text-sky-300">🛡️ Hábito que você JÁ tem</div>
+                <p>Classifique pela <strong>exigência real hoje</strong>:</p>
+                <div class="text-[10.5px] text-sky-100/85 space-y-0.5">
+                  <div>• <strong>F / E:</strong> leve / manutenção</div>
+                  <div>• <strong>D / C:</strong> disciplina firme</div>
+                  <div>• <strong>B / A / S:</strong> avançado / elite</div>
+                </div>
+              </div>
+            </div>
+            <div class="rounded-lg bg-slate-950/80 border border-amber-400/25 px-2.5 py-1.5 text-[10.5px] text-amber-100/90 flex items-center justify-between gap-2 flex-wrap">
+              <span>⚡ <strong>XP vs. próprio nó/ramo:</strong> acima = <strong>150–200%</strong> • igual = <strong>100%</strong> • 1 abaixo = <strong>50%</strong> • 2+ abaixo = <strong>0%</strong></span>
+              <button type="button" onclick="openTaskChoiceGuideCard(false)" class="text-sky-300 hover:text-sky-200 underline font-semibold">Guia completo</button>
+            </div>
+          </div>
+        </details>
+      `;
+    }
+
     function openActivityModal(trunkId, subbranchId, preselectedParentActivityId = null) {
       if (typeof isSpectatorMode === 'function' && isSpectatorMode()) return showToast('👀 Modo somente leitura — volte à sua árvore para editar.', 'sky');
       const trunk = findTrunk(trunkId);
@@ -5739,7 +6099,7 @@
             <div>
               <label class="block text-xs text-slate-400 mb-1">Categoria no Check-in</label>
               <select id="act-cat" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
-                <option value="anchor">Âncora (+5 / -10)</option>
+                <option value="anchor">Âncora (+5 / -20 pts)</option>
                 <option value="focus" selected>Bloco de Foco (+10 / -10)</option>
                 <option value="boost">Superação (+15 / 0)</option>
               </select>
@@ -5766,6 +6126,7 @@
               <input id="act-unit" value="${escapeHtml(sub.unit || 'min')}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
             </div>
           </div>
+          ${renderActivityRankGuideCard(trunkId, true, subbranchId)}
           ${typeof renderMissionScheduleFields === 'function' ? renderMissionScheduleFields('act', null) : ''}
           <details class="rounded-xl bg-slate-900/75 border border-amber-400/25 p-2.5">
             <summary class="cursor-pointer text-xs font-semibold text-amber-300 select-none">🎯 Marcos de Ascensão (E → S) — opcional</summary>
@@ -5800,8 +6161,11 @@
       const taskId = uid('task');
       const mission = typeof readMissionScheduleFromForm === 'function' ? readMissionScheduleFromForm('act') : { type: 'regular' };
       const act = makeActivityNode(name, period, unit, targetValue, category, grade, icon, parentActivityId, taskId);
+      const initHist = [{ date: todayISO(), value: String(targetValue), prevValue: null, unit: String(unit || '') }];
       act.milestones = milestones;
       act.mission = mission;
+      act.createdDate = todayISO();
+      act.targetHistory = initHist.map(h => ({ ...h }));
       sub.children.push(act);
 
       state.tasks.push({
@@ -5817,6 +6181,7 @@
         unit,
         mission,
         createdDate: todayISO(),
+        targetHistory: initHist.map(h => ({ ...h })),
         logs: {}
       });
 
@@ -5870,7 +6235,7 @@
             <div>
               <label class="block text-xs text-slate-400 mb-1">Categoria</label>
               <select id="act-cat" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
-                <option value="anchor" ${act.category === 'anchor' ? 'selected' : ''}>Âncora (+5 / -10)</option>
+                <option value="anchor" ${act.category === 'anchor' ? 'selected' : ''}>Âncora (+5 / -20 pts)</option>
                 <option value="focus" ${act.category === 'focus' ? 'selected' : ''}>Bloco de Foco (+10 / -10)</option>
                 <option value="boost" ${act.category === 'boost' ? 'selected' : ''}>Superação (+15 / 0)</option>
               </select>
@@ -5896,7 +6261,9 @@
               <input id="act-unit" value="${escapeHtml(act.unit || 'sessões')}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
             </div>
           </div>
+          ${renderActivityRankGuideCard(trunkId, false, activityId)}
           ${typeof renderMissionScheduleFields === 'function' ? renderMissionScheduleFields('act', (syncedTask && syncedTask.mission) || act.mission || null) : ''}
+          ${typeof buildTaskProgressionDetailsHtml === 'function' ? buildTaskProgressionDetailsHtml(syncedTask, act, false) : ''}
           <div class="text-xs font-semibold text-amber-300 pt-1">Marcos de Ascensão (opcional — exibido ao bater 100% de XP):</div>
           ${['E','D','C','B','A','S'].map((letter, i) => `
             <input id="e-mile-${i}" value="${escapeHtml(milestones[i] || '')}" placeholder="Marco para Rank ${letter} (opcional)" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-1.5 text-xs text-slate-200" />
@@ -5911,6 +6278,7 @@
       const trunk = findTrunk(trunkId);
       const act = trunk && findNodeInList(trunk.children, activityId);
       if (!act) return;
+      const prevTarget = act.targetValue || '1';
       act.name = document.getElementById('act-name').value.trim() || act.name;
       act.icon = document.getElementById('act-icon').value.trim() || act.icon;
       act.period = document.getElementById('act-period').value || act.period;
@@ -5925,6 +6293,7 @@
 
       const synced = state.tasks.find(t => t.id === act.taskId || t.nodeId === act.id);
       if (synced) {
+        const oldTaskTarget = synced.targetValue || prevTarget;
         synced.title = act.name;
         synced.period = act.period;
         synced.category = act.category;
@@ -5932,6 +6301,11 @@
         synced.targetValue = act.targetValue;
         synced.unit = act.unit;
         synced.mission = mission;
+        if (typeof recordTargetProgressionChange === 'function') {
+          recordTargetProgressionChange(synced, act, oldTaskTarget, act.targetValue, act.unit);
+        }
+      } else if (typeof recordTargetProgressionChange === 'function') {
+        recordTargetProgressionChange(null, act, prevTarget, act.targetValue, act.unit);
       }
 
       const repVal = document.getElementById('act-reparent')?.value;
@@ -6075,7 +6449,7 @@
               <div>
                 <label class="block text-[11px] text-slate-400 mb-1">Categoria</label>
                 <select id="rec-cat" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100">
-                  <option value="anchor">Âncora (+5 / -10)</option>
+                  <option value="anchor">Âncora (+5 / -20 pts)</option>
                   <option value="focus" selected>Bloco de Foco (+10 / -10)</option>
                   <option value="boost">Superação (+15 / 0)</option>
                 </select>
@@ -6192,6 +6566,7 @@
         const unit = (document.getElementById('rec-unit')?.value || node.unit || 'sessões').trim() || 'sessões';
         const taskId = uid('task');
 
+        const initHist = [{ date: todayISO(), value: String(targetValue), prevValue: null, unit: String(unit || '') }];
         node.kind = 'activity';
         node.period = period;
         node.category = category;
@@ -6200,6 +6575,8 @@
         node.unit = unit;
         node.parentActivityId = null;
         node.taskId = taskId;
+        node.createdDate = node.createdDate || todayISO();
+        node.targetHistory = initHist.map(h => ({ ...h }));
 
         const parentInfo = findSubbranchOfActivity(trunk, node.id);
         const containerId = (parentInfo && parentInfo.subbranch && parentInfo.subbranch.id) || null;
@@ -6216,6 +6593,7 @@
           targetValue,
           unit,
           createdDate: todayISO(),
+          targetHistory: initHist.map(h => ({ ...h })),
           logs: {}
         });
       }
@@ -6292,7 +6670,7 @@
             <div>
               <label class="block text-xs text-slate-400 mb-1">Categoria</label>
               <select id="t-cat" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
-                <option value="anchor">Âncora (+5 / -10)</option>
+                <option value="anchor">Âncora (+5 / -20 pts)</option>
                 <option value="focus" selected>Bloco de Foco (+10 / -10)</option>
                 <option value="boost">Superação (+15 / 0)</option>
               </select>
@@ -6314,6 +6692,7 @@
               <input id="t-unit" value="min" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
             </div>
           </div>
+          ${renderActivityRankGuideCard(state.trunks[0] ? state.trunks[0].id : null, true)}
           ${typeof renderMissionScheduleFields === 'function' ? renderMissionScheduleFields('t', null) : ''}
           <button onclick="saveNewTask()" class="w-full btn-holo py-2 rounded-xl text-xs font-bold">Criar Tarefa / Missão</button>
         </div>
@@ -6343,6 +6722,7 @@
 
       const taskId = uid('task');
       const mission = typeof readMissionScheduleFromForm === 'function' ? readMissionScheduleFromForm('t') : { type: 'regular' };
+      const initHist = [{ date: todayISO(), value: String(targetValue), prevValue: null, unit: String(unit || '') }];
       let nodeId = null;
 
       if (subbranchId) {
@@ -6351,6 +6731,8 @@
         if (sub) {
           const act = makeActivityNode(title, period, unit, targetValue, category, grade, sub.icon || PERIOD_CONFIG[period].icon, null, taskId);
           act.mission = mission;
+          act.createdDate = todayISO();
+          act.targetHistory = initHist.map(h => ({ ...h }));
           sub.children.push(act);
           nodeId = act.id;
         }
@@ -6369,6 +6751,7 @@
         unit,
         mission,
         createdDate: todayISO(),
+        targetHistory: initHist.map(h => ({ ...h })),
         logs: {}
       });
       activeCheckinPeriod = period;
@@ -6579,7 +6962,7 @@
         onEnter: () => {
           switchTab('checkin');
         },
-        body: '<div class="space-y-1.5"><div><strong>Grau (F→S):</strong> escolha pela exigência real. Tarefas <strong>acima do seu tronco</strong> rendem até <strong class="text-amber-300">200% XP</strong>; fáceis demais sofrem decaimento.</div><div><strong>⚓ Âncora (+5/−10):</strong> mínimo inegociável do dia • <strong>🎯 Bloco de Foco (+10/−10):</strong> treino/estudo principal • <strong>🚀 Superação (+15/0):</strong> esforço extra sem punição.</div><button type="button" onclick="closeTutorial(true); openTaskChoiceGuideCard(false);" class="mt-1.5 btn-holo px-2.5 py-1 rounded-lg text-[11px] font-semibold">📖 Ler Guia Completo + Portais</button></div>'
+        body: '<div class="space-y-1.5"><div><strong>Grau (F→S):</strong> escolha pela exigência real. O XP compara com o <strong>próprio nó/ramo</strong> (nunca deixando outro ramo mais alto bloquear o seu progresso!), rendendo até <strong class="text-amber-300">200% XP</strong>.</div><div><strong>⚓ Âncora (+5/−20 pts):</strong> mínimo inegociável do dia • <strong>🎯 Bloco de Foco (+10/−10):</strong> treino/estudo principal • <strong>🚀 Superação (+15/0):</strong> esforço extra sem punição.</div><button type="button" onclick="closeTutorial(true); openTaskChoiceGuideCard(false);" class="mt-1.5 btn-holo px-2.5 py-1 rounded-lg text-[11px] font-semibold">📖 Ler Guia Completo + Portais</button></div>'
       }
     ];
 
@@ -6683,7 +7066,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.4.3';
+    const APP_VERSION = '5.5.0';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -8747,6 +9130,20 @@
           tone(329.63, 0.22, 'triangle', 0.11, 0);
           tone(440, 0.28, 'triangle', 0.11, 0.1);
           tone(659.25, 0.45, 'sine', 0.11, 0.2);
+        } else if (kind === 'dayComplete') {
+          // Fanfarra harmônica luminosa (C maj9 ascendente + brilho cristalino) para liberar dopamina
+          tone(130.81, 1.35, 'sine', 0.08, 0.0);
+          tone(196.00, 1.25, 'triangle', 0.055, 0.04);
+          const arp = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+          arp.forEach((f, i) => {
+            const d = i * 0.095;
+            tone(f, 0.62, 'triangle', 0.095, d);
+            tone(f * 2, 0.36, 'sine', 0.04, d + 0.02);
+          });
+          // Acorde final brilhante sustentado
+          tone(1046.50, 0.95, 'sine', 0.075, 0.66);
+          tone(1318.51, 0.95, 'sine', 0.06, 0.72);
+          tone(1567.98, 1.15, 'triangle', 0.07, 0.78);
         } else if (kind === 'warn') {
           tone(340, 0.26, 'sawtooth', 0.06, 0, 240);
           tone(250, 0.30, 'triangle', 0.07, 0.12, 190);
@@ -11431,7 +11828,7 @@
         title: '✅ Âncora, Bloco de Foco e Superação',
         body: `
           <ul class="list-disc pl-4 space-y-2 text-slate-300">
-            <li><strong>⚓ Âncora (+5 / −10 pts):</strong> hábito mínimo inegociável que mantém o dia de pé (ex.: oração da manhã, arrumar a cama, beber água).</li>
+            <li><strong>⚓ Âncora (+5 / −20 pts):</strong> hábito mínimo inegociável que mantém o dia de pé (ex.: oração da manhã, arrumar a cama, beber água).</li>
             <li><strong>🎯 Bloco de Foco (+10 / −10 pts):</strong> trabalho profundo ou treino principal que constrói seu Rank de fato.</li>
             <li><strong>🚀 Superação (+15 / 0 pts):</strong> esforço extra acima do padrão — recompensa generosa quando feito e sem penalidade se não puder fazer no dia.</li>
           </ul>
@@ -11442,7 +11839,7 @@
         body: `
           <p>Baseado nos estudos de <strong>Anders Ericsson</strong> sobre aquisição de maestria:</p>
           <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
-            <li><strong>Grau acima do seu tronco:</strong> bônus de <strong>150% a 200% XP</strong> e <strong>+25% a +50% na Carteira</strong>.</li>
+            <li><strong>Grau acima do próprio nó/ramo:</strong> bônus de <strong>150% a 200% XP</strong> e <strong>+25% a +50% na Carteira</strong> (outro ramo mais forte no mesmo tronco não bloqueia o seu XP).</li>
             <li><strong>Mesmo grau:</strong> 100% de XP (crescimento sólido).</li>
             <li><strong>1 grau abaixo:</strong> 50% de XP (zona de conforto).</li>
             <li><strong>2+ graus abaixo:</strong> 0% de XP (apenas manutenção — ainda rende pontos na Carteira).</li>
@@ -12393,14 +12790,14 @@
               <div>• <strong>B / A / S:</strong> especialista, elite ou padrão histórico.</div>
             </div>
             <div class="rounded-lg bg-slate-950/75 border border-sky-400/25 p-2 text-[11px] text-sky-200 mt-1">
-              ⚡ <strong>Regra de Ouro:</strong> tarefas <strong>acima do seu tronco</strong> rendem <strong>150% a 200% XP</strong> e até <strong>+50% pts</strong>; 1 grau abaixo rende 50% XP; 2+ abaixo rende 0% XP (só manutenção).
+              ⚡ <strong>Regra de Ouro:</strong> o XP compara o Grau da tarefa com o <strong>Rank do próprio nó/ramo</strong> (nunca deixando um ramo forte bloquear um ramo iniciante!). Acima rende <strong>150% a 200% XP</strong> e até <strong>+50% pts</strong>; 1 grau abaixo rende 50% XP; 2+ abaixo rende 0% XP (só manutenção).
             </div>
           </div>
 
           <div class="holo-card rounded-xl p-3 space-y-1.5 border border-amber-400/35">
             <div class="font-rpg text-xs font-bold text-sky-300">2. Âncora, Bloco de Foco ou Superação?</div>
             <div class="text-[11px] text-slate-300 space-y-1.5">
-              <div>• <strong class="text-sky-200">⚓ Âncora (+5 / −10 pts):</strong> mínimo inegociável que mantém o dia de pé mesmo nos dias ruins. Falhar dói porque quebra a base.</div>
+              <div>• <strong class="text-sky-200">⚓ Âncora (+5 / −20 pts):</strong> mínimo inegociável que mantém o dia de pé mesmo nos dias ruins. Falhar dói porque quebra a base.</div>
               <div>• <strong class="text-amber-200">🎯 Bloco de Foco (+10 / −10 pts):</strong> sua sessão principal de estudo ou treino — onde você sobe de Rank de verdade.</div>
               <div>• <strong class="text-emerald-200">🚀 Superação (+15 / 0 pts):</strong> esforço extra nos dias bons. Alta recompensa sem punição se não puder fazer.</div>
             </div>
@@ -13504,6 +13901,12 @@
             </div>
           </div>
 
+          ${kind === 'activity' ? (() => {
+            const pTask = state.tasks.find(t => t.id === node.taskId || t.nodeId === node.id);
+            if (!pTask || typeof buildTaskProgressionDetailsHtml !== 'function') return '';
+            return buildTaskProgressionDetailsHtml(pTask, node, false);
+          })() : ''}
+
           ${node.children && node.children.length ? `
             <div class="space-y-1 max-h-36 overflow-y-auto pr-0.5">
               ${node.children.map(ch => {
@@ -13682,9 +14085,8 @@
           const periodKey = getPeriodKey(node.period || (task && task.period) || 'daily');
           const doneNow = task && task.completedPeriodKey === periodKey;
           const goalPct = doneNow ? 100 : (node.lastManualDate === todayISO() ? 100 : 0);
-          const trIdx = getTrunkEffectiveRank(tr).index;
-          const diff = (Number(node.rankIndex) || 0) - trIdx;
-          const effMult = diff >= 2 ? 200 : (diff === 1 ? 150 : (diff === 0 ? 100 : (diff === -1 ? 50 : 0)));
+          const decayHud = task && typeof getTaskDecayInfo === 'function' ? getTaskDecayInfo(task) : null;
+          const effMult = decayHud ? decayHud.pct : 100;
           const effPct = Math.min(100, Math.round(effMult / 2));
           const linkedGoal = (state.goals || []).find(g => g.nodeId === node.id || (task && g.linkedTaskId === task.id));
           const len = computeLeniencyDaysLeft(node);
@@ -14256,31 +14658,83 @@
       if (ov) ov.classList.remove('open');
     }
 
+    function getDailyVictoryStats() {
+      const today = todayISO();
+      const tasks = Array.isArray(state && state.tasks) ? state.tasks : [];
+      const daily = tasks.filter(t =>
+        (t.period || 'daily') === 'daily' &&
+        (typeof isTaskScheduledForDate !== 'function' || isTaskScheduledForDate(t, today)) &&
+        !(typeof isTaskPausedOnDate === 'function' && isTaskPausedOnDate(t, today))
+      );
+      const pk = getPeriodKey('daily');
+      let done = 0;
+      let totalXpToday = 0;
+      let totalPtsToday = 0;
+      daily.forEach(t => {
+        const lg = t.logs && t.logs[pk];
+        if (lg && lg.status === 'done') {
+          done += 1;
+          totalXpToday += (Number(lg.baseXpAwarded) || 0) + (Number(lg.extraXpAwarded) || 0);
+          totalPtsToday += (Number(lg.basePtsAwarded) || 0) + (Number(lg.extraPtsAwarded) || 0);
+        }
+      });
+      return { total: daily.length, done, totalXpToday, totalPtsToday, allDone: daily.length > 0 && done >= daily.length };
+    }
+
+    function showDayCompleteCelebration(stats = null, freezeAt = null) {
+      const ov = document.getElementById('day-complete-overlay');
+      if (!ov) return;
+      const st = stats || getDailyVictoryStats();
+      const owlImg = document.getElementById('dc-owl-img');
+      if (owlImg && typeof OWL_SPRITES !== 'undefined') {
+        owlImg.src = OWL_SPRITES.celebrate || OWL_SPRITES.happy;
+      }
+      ov.classList.add('open');
+      clearRunicAnim();
+      const doneLabel = st.total > 0 ? st.total : 1;
+      animateRunicText(document.getElementById('dc-kicker'), '< REQUISITOS ATENDIDOS >', { duration: 760, delay: 0, freezeAt });
+      animateRunicText(document.getElementById('dc-title'), 'DIA CONCLUÍDO!', { duration: 1080, delay: 140, freezeAt });
+      animateRunicText(document.getElementById('dc-sub'), `TODAS AS ${doneLabel} TAREFA${doneLabel > 1 ? 'S' : ''} DE HOJE CUMPRIDAS`, { duration: 1280, delay: 280, freezeAt });
+      const metaStr = (st.totalXpToday > 0 || st.totalPtsToday > 0)
+        ? `+${st.totalXpToday} XP  •  +${st.totalPtsToday} PTS  •  SEQUÊNCIA PRESERVADA`
+        : 'SEQUÊNCIA PRESERVADA  •  DESCANSE COM HONRA';
+      animateRunicText(document.getElementById('dc-meta'), metaStr, { duration: 1420, delay: 420, freezeAt });
+      if (typeof playAegisSfx === 'function' && freezeAt === null) playAegisSfx('dayComplete');
+      if (typeof setOwlReaction === 'function') setOwlReaction('celebrate', '🏆 Todas as tarefas do dia concluídas!');
+      if (typeof triggerHaptic === 'function') triggerHaptic('confirm');
+    }
+
+    function closeDayCompleteCelebration() {
+      clearRunicAnim();
+      const ov = document.getElementById('day-complete-overlay');
+      if (ov) ov.classList.remove('open');
+    }
+
+    function maybeTriggerDailyVictoryOverlay() {
+      const today = todayISO();
+      const st = getDailyVictoryStats();
+      if (!st.allDone) return false;
+      if (state.dailyVictoryOverlayDate === today) return false;
+      state.dailyVictoryOverlayDate = today;
+      saveState();
+      showDayCompleteCelebration(st);
+      return true;
+    }
+
     function renderDailyQuestUrgencyBanner() {
       const el = document.getElementById('daily-quest-urgency-banner');
       if (!el) return;
+      const now = new Date();
+      // Painel de contagem regressiva só aparece faltando 2h para a meia-noite (a partir das 22h)
+      const inFinalTwoHours = now.getHours() >= 22;
       const today = todayISO();
       const tasks = Array.isArray(state.tasks) ? state.tasks : [];
       const isDueToday = (t) =>
         (typeof isTaskScheduledForDate !== 'function' || isTaskScheduledForDate(t, today)) &&
         !(typeof isTaskPausedOnDate === 'function' && isTaskPausedOnDate(t, today));
 
-      let targetPeriod = 'daily';
-      let list = tasks.filter(t => (t.period || 'daily') === 'daily' && isDueToday(t));
-      let headingPrefix = 'OBJETIVOS DE HOJE';
-
-      // Se o jogador não tiver tarefas diárias hoje, acompanha o período ativo (semanal/mensal/etc.)
-      if (!list.length) {
-        const fallbackP = (typeof activeCheckinPeriod === 'string' && PERIOD_CONFIG[activeCheckinPeriod]) ? activeCheckinPeriod : 'daily';
-        const altList = tasks.filter(t => (t.period || 'daily') === fallbackP && isDueToday(t));
-        if (altList.length) {
-          targetPeriod = fallbackP;
-          list = altList;
-          if (fallbackP !== 'daily') headingPrefix = `OBJETIVOS (${PERIOD_CONFIG[fallbackP].label.toUpperCase()})`;
-        }
-      }
-
-      const pk = getPeriodKey(targetPeriod);
+      const list = tasks.filter(t => (t.period || 'daily') === 'daily' && isDueToday(t));
+      const pk = getPeriodKey('daily');
       const done = list.filter(t => t.logs && t.logs[pk] && t.logs[pk].status === 'done').length;
       const total = list.length;
       const pct = total ? Math.round((done / total) * 100) : 0;
@@ -14288,55 +14742,75 @@
       const allCrit = findAllCriticalLeniencyNodes();
       const crit = allCrit[0] || null;
 
+      if (!inFinalTwoHours || allDone || total === 0) {
+        el.className = 'hidden';
+        el.innerHTML = '';
+        return;
+      }
+
       el.className = crit
         ? 'rounded-2xl p-4 sm:p-5 border border-rose-400/55 bg-gradient-to-r from-slate-950/95 via-rose-950/45 to-slate-950/95 shadow-xl space-y-3'
-        : (allDone
-          ? 'rounded-2xl p-4 sm:p-5 border border-emerald-400/50 bg-gradient-to-r from-slate-950/95 via-emerald-950/45 to-slate-950/95 shadow-xl space-y-3'
-          : 'rounded-2xl p-4 sm:p-5 border border-sky-400/45 bg-gradient-to-r from-slate-950/95 via-sky-950/50 to-slate-950/95 shadow-xl space-y-3');
+        : 'rounded-2xl p-4 sm:p-5 border border-amber-400/50 bg-gradient-to-r from-slate-950/95 via-amber-950/40 to-slate-950/95 shadow-xl space-y-3';
 
       const subtitleText = crit
         ? `${crit.node.name}${allCrit.length > 1 ? ` +${allCrit.length - 1}` : ''} • ${crit.reason}`
-        : '';
+        : 'Reta final do dia! Conclua as pendências antes da meia-noite.';
 
       el.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="space-y-0.5">
-            <div class="text-[10px] font-mono-num uppercase tracking-[0.26em] ${crit ? 'text-rose-300' : (allDone ? 'text-emerald-300' : 'text-sky-300')} font-bold">
-              ${crit ? '⚠️ ALERTA DE LENIÊNCIA ATIVO' : (allDone ? '✓ REQUISITOS ATENDIDOS' : '◈ MISSÃO DIÁRIA ATIVA')}
+            <div class="text-[10px] font-mono-num uppercase tracking-[0.26em] ${crit ? 'text-rose-300' : 'text-amber-300'} font-bold">
+              ${crit ? '⚠️ ÚLTIMAS 2H • ALERTA DE LENIÊNCIA ATIVO' : '⏳ ÚLTIMAS 2H DO DIA'}
             </div>
             <div class="font-rpg text-lg font-extrabold text-white tracking-wide">
-              ${allDone ? 'DIA CONCLUÍDO COM HONRA' : (total > 0 ? `${headingPrefix}: ${done} / ${total}` : 'NENHUMA MISSÃO AGENDADA HOJE')}
+              OBJETIVOS DE HOJE: ${done} / ${total}
             </div>
-            ${subtitleText ? `<div class="text-[11px] text-rose-200/85">${escapeHtml(subtitleText)}</div>` : ''}
+            <div class="text-[11px] ${crit ? 'text-rose-200/85' : 'text-amber-100/80'}">${escapeHtml(subtitleText)}</div>
           </div>
           <div class="flex items-center gap-3">
             <div class="text-right">
               <div class="text-[9.5px] font-mono-num uppercase tracking-widest text-slate-400">Tempo restante</div>
-              <div id="dq-countdown" class="font-mono-num text-lg font-extrabold ${crit ? 'text-rose-300' : (allDone ? 'text-emerald-300' : 'text-amber-300')}">${getMidnightCountdownStr()}</div>
+              <div id="dq-countdown" class="font-mono-num text-lg font-extrabold ${crit ? 'text-rose-300' : 'text-amber-300'}">${getMidnightCountdownStr()}</div>
             </div>
             ${crit ? `<button type="button" onclick="openUrgencyAlert()" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/60 text-rose-100 text-[11px] font-extrabold">⚠️ Resolver</button>` : ''}
           </div>
         </div>
         <div class="h-2 rounded-full bg-slate-900/90 overflow-hidden border border-slate-700/70">
-          <div class="h-full rounded-full transition-all duration-300 ${allDone ? 'bg-emerald-400' : 'bg-gradient-to-r from-sky-400 to-amber-300'}" style="width:${pct}%"></div>
+          <div class="h-full rounded-full transition-all duration-300 bg-gradient-to-r from-sky-400 to-amber-300" style="width:${pct}%"></div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 text-sky-200 font-semibold">✨ Recompensa: XP + Pontos + Sequência</span>
-          <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-400/40 text-rose-200 font-semibold">⚠️ Penalidade 00:00: Falha automática + Leniência</span>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-400/40 text-rose-200 font-semibold">⚠️ Penalidade 00:00: Falha automática + Âncora -20 pts</span>
         </div>
       `;
     }
 
+    let _lastBanner22hFlag = null;
     setInterval(() => {
       const s = getMidnightCountdownStr();
       const cd = document.getElementById('dq-countdown');
       if (cd) cd.textContent = s;
       const ucd = document.getElementById('urgency-countdown');
       if (ucd) ucd.textContent = s;
+      const is22h = new Date().getHours() >= 22;
+      if (_lastBanner22hFlag !== is22h) {
+        _lastBanner22hFlag = is22h;
+        renderDailyQuestUrgencyBanner();
+      }
     }, 1000);
 
     // --- 21.9 INTERCEPTADOR DE TECLADO (100% ALT + ESC INTELIGENTE) ---
     window.addEventListener('keydown', function (e) {
+      // 0. Overlay de Vitória Diária aberto: ESC fecha SÓ ele
+      const dcOv = document.getElementById('day-complete-overlay');
+      if (dcOv && dcOv.classList.contains('open')) {
+        if (e.key === 'Escape') {
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          closeDayCompleteCelebration();
+        }
+        return;
+      }
+
       // 1. Alerta de urgência aberto: ESC fecha só ele
       const urgOv = document.getElementById('urgency-alert-overlay');
       if (urgOv && urgOv.classList.contains('open')) {
@@ -14523,5 +14997,38 @@
       }, 60000);
     };
   </script>
+
+  <!-- Overlay de Vitória Diária (todas as atividades do dia cumpridas + Aegis voando feliz) -->
+  <div id="day-complete-overlay" onclick="closeDayCompleteCelebration()">
+    <div class="relative w-full max-w-2xl px-6 py-8 text-center flex flex-col items-center justify-center">
+      <svg viewBox="0 0 260 260" class="w-64 h-64 absolute opacity-25 pointer-events-none runic-seal-spin">
+        <polygon points="130,16 228,73 228,187 130,244 32,187 32,73" fill="none" stroke="#34d399" stroke-width="1.3" />
+        <circle cx="130" cy="130" r="102" fill="none" stroke="#fde047" stroke-width="1.1" stroke-dasharray="5 7" />
+        <polygon points="130,38 209,84 209,176 130,222 51,176 51,84" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="14 6" />
+      </svg>
+      <div class="aegis-fly-stage" aria-hidden="true">
+        <div class="aegis-fly-trail">
+          <span class="dc-spark" style="left:16%; top:76%; animation-delay:0s;"></span>
+          <span class="dc-spark" style="left:28%; top:64%; animation-delay:0.35s;"></span>
+          <span class="dc-spark" style="left:41%; top:78%; animation-delay:0.7s;"></span>
+          <span class="dc-spark" style="left:54%; top:60%; animation-delay:0.2s;"></span>
+          <span class="dc-spark" style="left:66%; top:72%; animation-delay:0.95s;"></span>
+          <span class="dc-spark" style="left:79%; top:62%; animation-delay:0.5s;"></span>
+          <span class="dc-spark" style="left:88%; top:74%; animation-delay:1.15s;"></span>
+        </div>
+        <img id="dc-owl-img" src="" alt="Aegis voando feliz" class="aegis-fly-owl" />
+      </div>
+      <div class="dc-rule mb-4"></div>
+      <div id="dc-kicker" class="font-rpg text-xs sm:text-sm tracking-[0.36em] font-bold text-emerald-300"></div>
+      <div id="dc-title" class="dc-title-glow font-rpg text-3xl sm:text-5xl font-extrabold tracking-[0.1em] mt-2"></div>
+      <div id="dc-sub" class="font-mono-num text-xs sm:text-sm tracking-[0.12em] text-amber-200 mt-3"></div>
+      <div id="dc-meta" class="font-mono-num text-[11px] tracking-[0.15em] text-sky-200/85 mt-1.5"></div>
+      <div class="dc-rule mt-5"></div>
+      <div class="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/45 text-[11px] font-bold text-emerald-200">
+        ✨ Disciplina preservada • Aegis orgulhosa de você!
+      </div>
+      <div class="text-[10px] font-mono-num uppercase tracking-[0.26em] text-slate-400 mt-3">ESC ou clique para fechar</div>
+    </div>
+  </div>
 </body>
 </html>
