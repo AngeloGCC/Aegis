@@ -1496,7 +1496,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.5.0</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.5.1</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -7066,7 +7066,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.5.0';
+    const APP_VERSION = '5.5.1';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
@@ -9438,10 +9438,15 @@
             if (isNodePausedOnDate(node, today)) return;
             if (node.shieldUntilDate && node.shieldUntilDate >= today) return;
             const children = getNodeDirectChildren(node, trunk);
+            const isActivityNode = (typeof getNodeKind === 'function' ? getNodeKind(trunk, node.id) : node.kind) === 'activity';
             if (children.length) {
+              if (node.debuffActive) { node.debuffActive = false; changed = true; }
               processChildrenList(node, children);
+            } else if (!isActivityNode) {
+              // Zona de Leniência aplica-se APENAS a tarefas (atividades), nunca a ramos ou sub-ramos
+              if (node.debuffActive) { node.debuffActive = false; changed = true; }
             } else {
-              // Nó folha: verifica 1 semana de leniência = perde 1 dia de cumprimento em XP
+              // Tarefa (atividade): verifica 1 semana de leniência = perde 1 dia de cumprimento em XP
               const lastRef = node.lastLeniencyCheckDate || node.lastLogDate;
               if (lastRef) {
                 const inactiveDays = daysBetweenISO(lastRef, today);
@@ -14066,10 +14071,14 @@
         } else if (kind === 'subbranch') {
           const targetXp = Math.max(1, getNodeXpTarget(node));
           const xpPct = Math.min(100, Math.round(((Number(node.xp) || 0) / targetXp) * 100));
-          const linkedTasks = (state.tasks || []).filter(t => t.nodeId === node.id);
-          const bestStreak = linkedTasks.reduce((m, t) => Math.max(m, Number(t.streak) || 0), 0);
+          const subKids = Array.isArray(node.children) ? node.children : [];
+          const subActs = subKids.filter(k => k.kind === 'activity');
+          const linkedTasks = (state.tasks || []).filter(t => t.subbranchId === node.id || t.nodeId === node.id);
+          const bestStreak = linkedTasks.reduce((m, t) => Math.max(m, (typeof getTaskStreakInfo === 'function' ? getTaskStreakInfo(t).current : (Number(t.streak) || 0))), 0);
           const streakPct = Math.min(100, Math.round((Math.max(bestStreak, node.lastManualDate === todayISO() ? 1 : 0) / 7) * 100));
-          const len = computeLeniencyDaysLeft(node);
+          const activeCount = subKids.length;
+          const tasksLabel = subActs.length ? `${subActs.length} tarefa${subActs.length > 1 ? 's' : ''}` : `${activeCount} item${activeCount === 1 ? '' : 'ns'}`;
+          const tasksPct = activeCount > 0 ? Math.min(100, Math.round((subActs.length / Math.max(1, activeCount)) * 100)) : 0;
 
           badgeRight = `RANK ${rk}`;
           subline = `${tr.name} • Sub-ramo`;
@@ -14077,7 +14086,7 @@
           bars = [
             { label: 'XP Ascensão', value: `${node.xp || 0}/${targetXp}`, pct: xpPct, color: tr.color },
             { label: 'Ritmo', value: bestStreak > 0 ? `${bestStreak} dias` : (node.lastManualDate === todayISO() ? 'Feito hoje' : '0 dias'), pct: streakPct, color: '#38bdf8' },
-            { label: 'Leniência', value: len.label, pct: len.pct, color: len.color }
+            { label: 'Tarefas', value: tasksLabel, pct: tasksPct || (activeCount > 0 ? 100 : 0), color: '#34d399' }
           ];
         } else {
           const task = (state.tasks || []).find(t => t.id === node.taskId || t.nodeId === node.id);
@@ -14575,6 +14584,9 @@
       const out = [];
       (state.trunks || []).forEach(tr => {
         collectDescendantNodes(tr.children || []).forEach(n => {
+          // Zona de Leniência aplica-se APENAS a tarefas (atividades), nunca a ramos ou sub-ramos
+          const kind = typeof getNodeKind === 'function' ? getNodeKind(tr, n.id) : n.kind;
+          if (kind !== 'activity') return;
           if (n.debuffActive) {
             out.push({ trunk: tr, node: n, kind: 'debuff', reason: 'Debuff de corrosão ativo (0 XP por inatividade)' });
             return;
@@ -14582,9 +14594,6 @@
           if (isFrozen) return;
           if (typeof isNodePausedOnDate === 'function' && isNodePausedOnDate(n, today)) return;
           if (n.shieldUntilDate && n.shieldUntilDate >= today) return;
-          // Leniência semanal aplica-se apenas a nós folha (sem filhos ativos), igual a applyWeeklyLeniencyAndDebuffs
-          const directKids = typeof getNodeDirectChildren === 'function' ? getNodeDirectChildren(n, tr) : (n.children || []);
-          if (directKids && directKids.length > 0) return;
           const dates = [n.lastLeniencyCheckDate, n.lastLogDate, n.lastManualDate].filter(Boolean);
           if (!dates.length) return;
           const latestDate = dates.reduce((a, b) => (a > b ? a : b));
