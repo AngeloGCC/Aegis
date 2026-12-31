@@ -19,7 +19,8 @@ fi
 TOKEN="$(cat "$TOKEN_FILE")"
 AUTH_B64="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
 
-cd /home/angelo/Apps/aegis-rpg
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_DIR"
 SHA=$(sha256sum src/index.html | awk '{print $1}')
 MAJOR="${VER%%.*}"
 TMP_DIR=$(mktemp -d /tmp/aegis-ota-pub-XXXXXX)
@@ -66,7 +67,10 @@ done
 
 # Anexa também o APK mais recente (~3.5 MB) para que players em versões Major antigas (ex.: v4.x)
 # consigam atualizar no Android em 1 clique dentro do próprio app sem abrir o GitHub!
-APK_LOCAL="/home/angelo/AEGIS-RPG/Android/AEGIS-App-Android.apk"
+APK_LOCAL="$REPO_DIR/../builds-e-midia/Android/AEGIS-App-Android.apk"
+if [ ! -f "$APK_LOCAL" ]; then
+  APK_LOCAL="/home/angelo/AEGIS-RPG/Android/AEGIS-App-Android.apk"
+fi
 if [ -f "$APK_LOCAL" ]; then
   curl -sS -X POST \
     -H "Authorization: Bearer $TOKEN" \
