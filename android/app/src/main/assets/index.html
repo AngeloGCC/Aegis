@@ -1496,7 +1496,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-rpg text-base font-bold text-amber-200">🚀 Versão &amp; Atualizações</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.5.1</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
+            <p class="text-xs text-slate-400 mt-0.5">Versão instalada: <strong id="cfg-app-version" class="font-mono-num text-sky-200">v5.5.2</strong> • Plataforma: <span id="cfg-app-platform" class="text-slate-300">—</span></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openWhatsNewModal(true)" class="btn-gold px-3.5 py-2 rounded-xl text-xs font-bold">✨ Novidades da Versão</button>
@@ -6021,7 +6021,7 @@
         candidates.map(a => `<option value="${a.id}" ${a.id === selectedParentId ? 'selected' : ''}>${escapeHtml(a.icon || '🎯')} ${escapeHtml(a.name)} (${PERIOD_CONFIG[a.period]?.label})</option>`).join('');
     }
 
-    function renderActivityRankGuideCard(trunkId = null, openDefault = false, refNodeId = null) {
+    function buildActivityRankGuideInnerHtml(trunkId = null, refNodeId = null) {
       const tr = trunkId ? findTrunk(trunkId) : null;
       const eff = tr ? getTrunkEffectiveRank(tr) : null;
       const rNode = (tr && refNodeId) ? findNodeInList(tr.children, refNodeId) : null;
@@ -6032,36 +6032,56 @@
           ? `<div class="text-[10.5px] text-sky-200/95 bg-sky-500/10 border border-sky-400/25 rounded-lg px-2.5 py-1">Seu tronco <strong>${escapeHtml(tr.icon || '')} ${escapeHtml(tr.name)}</strong> está no <strong class="text-amber-300">Rank ${getDisplayRank(eff.index, eff.secretRank)}</strong>. Quando ligada a um ramo/sub-ramo, o XP compara com <strong>esse ramo</strong>, não com o tronco inteiro!</div>`
           : '');
       return `
-        <details class="rounded-xl bg-slate-900/80 border border-sky-400/35 p-2.5 text-[11px] leading-relaxed" ${openDefault ? 'open' : ''}>
-          <summary class="cursor-pointer select-none font-semibold text-sky-200 flex items-center justify-between gap-2">
+        <div class="space-y-2 text-[11px] leading-relaxed text-slate-300">
+          ${trunkHint}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="rounded-lg bg-emerald-950/35 border border-emerald-400/30 p-2 space-y-1">
+              <div class="font-bold text-emerald-300">🌱 Hábito que você QUER ter</div>
+              <p>Comece pelo <strong>degrau inicial real</strong> (geralmente <strong>F ou E</strong>).</p>
+              <p class="text-[10.5px] text-emerald-100/80">Não infle o Rank para ganhar mais XP — constância primeiro. Quando ficar fácil, suba a meta/Grau e registre a conquista!</p>
+            </div>
+            <div class="rounded-lg bg-sky-950/35 border border-sky-400/30 p-2 space-y-1">
+              <div class="font-bold text-sky-300">🛡️ Hábito que você JÁ tem</div>
+              <p>Classifique pela <strong>exigência real hoje</strong>:</p>
+              <div class="text-[10.5px] text-sky-100/85 space-y-0.5">
+                <div>• <strong>F / E:</strong> leve / manutenção</div>
+                <div>• <strong>D / C:</strong> disciplina firme</div>
+                <div>• <strong>B / A / S:</strong> avançado / elite</div>
+              </div>
+            </div>
+          </div>
+          <div class="rounded-lg bg-slate-950/80 border border-amber-400/25 px-2.5 py-1.5 text-[10.5px] text-amber-100/90 flex items-center justify-between gap-2 flex-wrap">
+            <span>⚡ <strong>XP vs. próprio nó/ramo:</strong> acima = <strong>150–200%</strong> • igual = <strong>100%</strong> • 1 abaixo = <strong>50%</strong> • 2+ abaixo = <strong>0%</strong></span>
+            <button type="button" onclick="openTaskChoiceGuideCard(false)" class="text-sky-300 hover:text-sky-200 underline font-semibold">Guia completo</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderActivityRankGuideCard(trunkId = null, openDefault = true, refNodeId = null) {
+      return `
+        <details id="activity-rank-guide-details" class="rounded-xl bg-slate-900/80 border border-sky-400/35 p-2.5" ${openDefault ? 'open' : ''}>
+          <summary class="cursor-pointer select-none font-semibold text-xs text-sky-200 flex items-center justify-between gap-2">
             <span>🧭 Como escolher o Ranking desta atividade?</span>
             <span class="text-[10px] text-amber-300 font-normal">novo vs. já tenho</span>
           </summary>
-          <div class="mt-2.5 space-y-2 text-slate-300">
-            ${trunkHint}
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div class="rounded-lg bg-emerald-950/35 border border-emerald-400/30 p-2 space-y-1">
-                <div class="font-bold text-emerald-300">🌱 Hábito que você QUER ter</div>
-                <p>Comece pelo <strong>degrau inicial real</strong> (geralmente <strong>F ou E</strong>).</p>
-                <p class="text-[10.5px] text-emerald-100/80">Não infle o Rank para ganhar mais XP — constância primeiro. Quando ficar fácil, suba a meta/Grau e registre a conquista!</p>
-              </div>
-              <div class="rounded-lg bg-sky-950/35 border border-sky-400/30 p-2 space-y-1">
-                <div class="font-bold text-sky-300">🛡️ Hábito que você JÁ tem</div>
-                <p>Classifique pela <strong>exigência real hoje</strong>:</p>
-                <div class="text-[10.5px] text-sky-100/85 space-y-0.5">
-                  <div>• <strong>F / E:</strong> leve / manutenção</div>
-                  <div>• <strong>D / C:</strong> disciplina firme</div>
-                  <div>• <strong>B / A / S:</strong> avançado / elite</div>
-                </div>
-              </div>
-            </div>
-            <div class="rounded-lg bg-slate-950/80 border border-amber-400/25 px-2.5 py-1.5 text-[10.5px] text-amber-100/90 flex items-center justify-between gap-2 flex-wrap">
-              <span>⚡ <strong>XP vs. próprio nó/ramo:</strong> acima = <strong>150–200%</strong> • igual = <strong>100%</strong> • 1 abaixo = <strong>50%</strong> • 2+ abaixo = <strong>0%</strong></span>
-              <button type="button" onclick="openTaskChoiceGuideCard(false)" class="text-sky-300 hover:text-sky-200 underline font-semibold">Guia completo</button>
-            </div>
+          <div id="activity-rank-guide-inner" class="mt-2.5">
+            ${buildActivityRankGuideInnerHtml(trunkId, refNodeId)}
           </div>
         </details>
       `;
+    }
+
+    function jumpToActivityRankGuide(trunkId = null, refNodeId = null) {
+      const det = document.getElementById('activity-rank-guide-details');
+      if (det) {
+        det.open = true;
+        det.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        det.classList.add('ring-2', 'ring-sky-400/70');
+        setTimeout(() => det.classList.remove('ring-2', 'ring-sky-400/70'), 1400);
+        return;
+      }
+      openTaskChoiceGuideCard(false);
     }
 
     function openActivityModal(trunkId, subbranchId, preselectedParentActivityId = null) {
@@ -6112,7 +6132,7 @@
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Grau (F–S)</label>
+              <label class="flex items-center gap-1.5 text-xs text-slate-400 mb-1">Grau (F–S) <button type="button" class="info-i-btn" onclick="jumpToActivityRankGuide('${trunkId}', '${subbranchId}')" title="Como escolher o Ranking">i</button></label>
               <select id="act-grade" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
                 ${RANKS.map((r, i) => `<option value="${i}">Rank ${r}</option>`).join('')}
               </select>
@@ -6247,7 +6267,7 @@
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Grau (F–S)</label>
+              <label class="flex items-center gap-1.5 text-xs text-slate-400 mb-1">Grau (F–S) <button type="button" class="info-i-btn" onclick="jumpToActivityRankGuide('${trunkId}', '${activityId}')" title="Como escolher o Ranking">i</button></label>
               <select id="act-grade" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
                 ${RANKS.map((r, i) => `<option value="${i}" ${i === (act.grade || 0) ? 'selected' : ''}>Rank ${r}</option>`).join('')}
               </select>
@@ -6261,7 +6281,7 @@
               <input id="act-unit" value="${escapeHtml(act.unit || 'sessões')}" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100" />
             </div>
           </div>
-          ${renderActivityRankGuideCard(trunkId, false, activityId)}
+          ${renderActivityRankGuideCard(trunkId, true, activityId)}
           ${typeof renderMissionScheduleFields === 'function' ? renderMissionScheduleFields('act', (syncedTask && syncedTask.mission) || act.mission || null) : ''}
           ${typeof buildTaskProgressionDetailsHtml === 'function' ? buildTaskProgressionDetailsHtml(syncedTask, act, false) : ''}
           <div class="text-xs font-semibold text-amber-300 pt-1">Marcos de Ascensão (opcional — exibido ao bater 100% de XP):</div>
@@ -6457,7 +6477,7 @@
             </div>
             <div class="grid grid-cols-3 gap-2">
               <div>
-                <label class="block text-[11px] text-slate-400 mb-1">Grau (F–S)</label>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-400 mb-1">Grau (F–S) <button type="button" class="info-i-btn" onclick="jumpToActivityRankGuide('${trunkId}', '${node.id}')" title="Como escolher o Ranking">i</button></label>
                 <select id="rec-grade" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100">
                   ${RANKS.map((r, i) => `<option value="${i}" ${i === (node.rankIndex || 0) ? 'selected' : ''}>Rank ${r}</option>`).join('')}
                 </select>
@@ -6471,6 +6491,7 @@
                 <input id="rec-unit" value="${escapeHtml(node.unit || 'sessões')}" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2 text-xs text-slate-100" />
               </div>
             </div>
+            ${renderActivityRankGuideCard(trunkId, true, node.id)}
             ${(node.children || []).length ? `<p class="text-[11px] text-amber-300">ℹ️ Este nó possui ${node.children.length} filho(s) — eles serão movidos com segurança para o nó pai para não se perderem.</p>` : ''}
           </div>
 
@@ -6641,6 +6662,14 @@
       });
     }
 
+    function refreshTaskModalRankGuide() {
+      const inner = document.getElementById('activity-rank-guide-inner');
+      const trEl = document.getElementById('t-trunk');
+      const ndEl = document.getElementById('t-node');
+      if (!inner || !trEl) return;
+      inner.innerHTML = buildActivityRankGuideInnerHtml(trEl.value || null, (ndEl && ndEl.value) || null);
+    }
+
     function openNewTaskModal() {
       openModal('Nova Tarefa de Check-in', `
         <div class="space-y-3">
@@ -6664,7 +6693,7 @@
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">Sub-ramo Vinculado (cria Nó de Atividade na Árvore)</label>
-            <select id="t-node" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100"></select>
+            <select id="t-node" onchange="refreshTaskModalRankGuide()" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100"></select>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -6676,7 +6705,7 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Grau de Exigência</label>
+              <label class="flex items-center gap-1.5 text-xs text-slate-400 mb-1">Grau de Exigência <button type="button" class="info-i-btn" onclick="jumpToActivityRankGuide()" title="Como escolher o Ranking">i</button></label>
               <select id="t-grade" class="w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-slate-100">
                 ${RANKS.map((r, i) => `<option value="${i}">Rank ${r}</option>`).join('')}
               </select>
@@ -6707,6 +6736,7 @@
       const subs = getSubbranchesOfTrunk(trunk);
       sel.innerHTML = `<option value="">(Avulsa — sem nó na árvore)</option>` +
         subs.map(({ subbranch, pathLabel }) => `<option value="${subbranch.id}">${escapeHtml(pathLabel)}</option>`).join('');
+      if (typeof refreshTaskModalRankGuide === 'function') refreshTaskModalRankGuide();
     }
 
     function saveNewTask() {
@@ -7066,7 +7096,7 @@
     /* =========================================================================
        16. CONTA NA NUVEM (SUPABASE), SINCRONIZAÇÃO, RANKING GLOBAL & AUTO-UPDATE
        ========================================================================= */
-    const APP_VERSION = '5.5.1';
+    const APP_VERSION = '5.5.2';
     const REQUIRED_ANDROID_BINARY_VERSION = '5.2.2';
     const SUPABASE_URL = 'https://zghapyvdinaeimgvwrti.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_Wbpy7JTWbQ2e-x_vTos0CQ_6GOXAVYW';
